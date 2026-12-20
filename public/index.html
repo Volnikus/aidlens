@@ -195,24 +195,24 @@
         </table>
       </div>
       <button type="button" id="add-aid">+ Add aid</button>
-
     </section>
 
     <section id="plan" aria-labelledby="step3" hidden>
-      <h2 id="step3">3. What this costs over 4 years</h2>
-      <p>To plan the loans and payments for all four years, we send your college, major, home state and the names and amounts of your aid to GradBuddy. We don't store them, and GradBuddy says it doesn't either.</p>
-      <form id="plan-form" class="plan-form">
-        <label>Your home state
+      <h2 id="step3"><span>3</span>Your 4-year plan</h2>
+      <p>Estimate your debt and monthly payments after graduation.</p>
+      <form id="plan-form" class="plan-form" aria-describedby="plan-privacy">
+        <label>Home state
           <select id="home-state" required><option value="">Choose…</option></select>
         </label>
-        <label>Major you plan to study
+        <label>Planned major
           <input id="major" type="text" placeholder="e.g. Economics" maxlength="120" required>
         </label>
-        <label>Your family can pay each year ($)
+        <label>Family contribution per year ($)
           <input id="family-pays" type="number" min="0" value="0" inputmode="numeric">
         </label>
         <button type="submit" class="primary">Show my plan</button>
       </form>
+      <p class="notes" id="plan-privacy">We send your college, major, home state, costs, family contribution and aid details to GradBuddy to calculate your plan. We don’t store them, and GradBuddy says it doesn’t either.</p>
       <div id="pick" hidden>
         <p id="pick-label" aria-live="polite"></p>
         <div id="pick-options" class="choices"></div>
@@ -221,7 +221,7 @@
       <div id="plan-result" hidden>
         <h3 id="plan-title" class="plan-title"></h3>
         <p id="plan-lead"></p>
-        <dl id="plan-numbers" class="numbers"></dl>
+        <dl id="plan-numbers" aria-label="Estimated debt and repayment"></dl>
         <div id="plan-loans-box" hidden>
           <h4>Where the borrowed money comes from</h4>
           <ul id="plan-loans"></ul>
@@ -232,15 +232,17 @@
           <div id="plan-fixes"></div>
         </div>
         <ul id="plan-notes" class="notes"></ul>
-        <p><a id="plan-link" target="_blank" rel="noopener" hidden>Open and adjust this plan on GradBuddy ↗</a></p>
-        <button type="button" id="save-offer" class="primary">Add to comparison</button>
+        <div class="plan-actions">
+          <a id="plan-link" target="_blank" rel="noopener" hidden>Adjust this plan on GradBuddy ↗</a>
+          <button type="button" id="save-offer" class="primary">Add to comparison</button>
+        </div>
       </div>
     </section>
 
     <section id="compare" aria-labelledby="step4" hidden>
-      <h2 id="step4">4. Compare your offers</h2>
+      <h2 id="step4"><span>4</span>Compare your offers</h2>
       <p>Plans that fit your budget come first, then the lowest debt. Keep the same home state and major for every letter so the numbers compare fairly. Up to 4 letters; nothing is saved when you leave.</p>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="step4">
         <table id="compare-table" class="compare"></table>
       </div>
       <button type="button" id="add-letter">+ Check another letter</button>

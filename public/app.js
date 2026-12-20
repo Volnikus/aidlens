@@ -265,12 +265,12 @@ function showPlan(view) {
   $('#plan-title').textContent = view.title ?? '';
   $('#plan-lead').textContent = view.lead ?? '';
   const numbers = [
-    ['Borrowed over 4 years', view.borrowed],
-    [view.feasible ? 'Monthly payment after you graduate' : 'Lowest monthly payment that works', view.monthly_payment],
+    ['Borrowed over 4 years', view.borrowed, 'net'],
+    [view.feasible ? 'Monthly payment after graduation' : 'Lowest monthly payment that works', view.monthly_payment, 'listed'],
     ['Total you would pay back', view.total_repaid],
     [`Expected starting salary${view.salary_year ? ` (${view.salary_year} data)` : ''}`, view.starting_salary],
   ].filter(([, value]) => typeof value === 'number');
-  $('#plan-numbers').replaceChildren(...numbers.flatMap(([term, value]) => [el('dt', term), el('dd', money(value))]));
+  $('#plan-numbers').replaceChildren(...numbers.map(([term, value, className]) => metric(term, money(value), className)));
   const loans = view.loans ?? [];
   $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
   $('#plan-loans-box').hidden = !loans.length;
@@ -384,7 +384,13 @@ function renderCompare() {
     }),
   );
   const caption = Object.assign(el('caption', 'Your offers: plans that fit your budget first, then lowest debt'), { className: 'sr-only' });
-  $('#compare-table').replaceChildren(caption, head, ...rows, removeRow);
+  const thead = document.createElement('thead');
+  thead.append(head);
+  const tbody = document.createElement('tbody');
+  tbody.append(...rows);
+  const tfoot = document.createElement('tfoot');
+  tfoot.append(removeRow);
+  $('#compare-table').replaceChildren(caption, thead, tbody, tfoot);
 }
 
 // ---------- editable tables ----------

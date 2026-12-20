@@ -331,25 +331,68 @@ th { font-size: .85rem; color: var(--muted); font-weight: 600; }
   .flags { grid-template-columns: auto; }
   .flag { padding: 14px; }
 }
-.plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
-.plan-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
-button.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; padding: 8px 14px; }
-.choices { display: flex; flex-wrap: wrap; gap: 8px; }
-.plan-title { font-size: 1.3rem; margin: 20px 0 4px; }
-h4 { font-size: 1rem; margin: 18px 0 6px; }
-.fix { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
-.fix p { margin: 4px 0 0; }
-.notes { color: var(--muted); font-size: 0.9rem; }
 
-#save-offer { margin-top: 4px; }
-#save-offer:disabled { background: #fff; color: var(--muted); border-color: var(--line); cursor: default; }
-.compare { min-width: 480px; }
-.compare th[scope="col"] { color: var(--ink); font-size: 0.95rem; vertical-align: bottom; }
-.compare th[scope="row"] { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
-.compare td { font-weight: 700; }
-.tag { display: block; width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #e7f6ec; color: #116329; font-size: 0.8rem; }
-#add-letter { margin-top: 12px; }
+/* Four-year plan */
+.plan-form { display: grid; grid-template-columns: 1fr 1.1fr 1.25fr auto; align-items: end; gap: 16px; }
+.plan-form label { display: grid; gap: 6px; min-width: 0; }
+.plan-form button::after { margin-left: 4px; }
+.choices, .plan-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#pick-label { margin-bottom: 12px; color: var(--deep); font-weight: 600; }
+#plan-result { scroll-margin-top: 24px; }
+.plan-title { font-size: 1.5rem; }
+#plan-numbers:not(:empty) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#plan-numbers dd { margin-top: auto; }
+#plan-numbers div { display: flex; flex-direction: column; gap: 6px; }
+#plan-loans, #plan-details:not(:empty) { margin-block: 12px; }
+#plan-fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 12px; }
+.fix { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.fix p { margin-top: 6px; }
+.notes:not(:empty) { margin-top: 16px; color: var(--muted); font-size: .875rem; }
+.plan-actions { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); align-items: center; justify-content: space-between; }
+#save-offer { margin-left: auto; }
 
+/* Only the offers scroll. Keep the metric names beside the values. */
+#compare .table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.compare { border-collapse: separate; border-spacing: 0; }
+.compare th, .compare td { padding: 14px 16px; text-align: center; background: white; }
+.compare tr > :first-child {
+  position: sticky;
+  left: 0;
+  min-width: 150px;
+  width: 23%;
+  text-align: left;
+  border-right: 1px solid var(--line);
+}
+.compare thead th, .compare thead td { background: #f1f6f5; color: var(--ink); font-size: 1rem; }
+.compare th[scope="col"] { min-width: 160px; vertical-align: bottom; }
+.compare tbody :is(th, td), .compare tfoot td { border-top: 1px solid var(--line); }
+.compare tbody th { font-size: .94rem; }
+.compare tbody td { font-weight: 650; }
+.compare tbody tr:nth-child(2) > * { color: var(--deep); background: var(--mint); font-weight: 700; }
+.compare tbody tr:nth-child(2) td { font-size: 1.25rem; }
+.compare tfoot td { padding-block: 4px; }
+.tag { display: block; width: fit-content; margin: 8px auto 0; padding: 3px 10px; border-radius: 6px; background: var(--deep); color: white; font-size: .8rem; }
+#add-letter { margin-top: 20px; }
+@media (max-width: 960px) {
+  .plan-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  .compare th, .compare td { padding: 12px 10px; }
+  .compare tr > :first-child { min-width: 120px; width: 41%; }
+  .compare th[scope="col"] { min-width: 130px; }
+  .compare:has(th:nth-child(3)) th[scope="col"] { min-width: 160px; }
+  .compare tbody th, .compare thead th { font-size: .875rem; }
+  .compare tbody td { font-size: .94rem; }
+  .compare tbody tr:nth-child(2) td { font-size: 1.1rem; }
+  #plan-numbers .listed { grid-column: 1 / -1; }
+  #plan-numbers .listed dd { font-size: 1.75rem; }
+}
+@media (max-width: 580px) {
+  .plan-form { grid-template-columns: 1fr; }
+  .plan-actions { justify-content: center; }
+  .plan-title { font-size: 1.25rem; }
+  #save-offer, #add-letter { width: 100%; }
+}
 
 @media (max-width: 1100px) {
   .campus { left: 42%; }
