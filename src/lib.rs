@@ -1,7 +1,22 @@
 //! Reading a college financial aid letter with Grok and checking what comes back.
 
+pub mod plan;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use vercel_runtime::{Error, Response};
+
+/// JSON reply for the Vercel functions
+pub fn json_response(status: u16, body: Value) -> Result<Response<Value>, Error> {
+    Ok(Response::builder()
+        .status(status)
+        .header("content-type", "application/json")
+        .body(body)?)
+}
+
+pub fn error_response(status: u16, error: &str) -> Result<Response<Value>, Error> {
+    json_response(status, json!({ "error": error }))
+}
 
 pub const GROK_URL: &str = "https://api.grok.com/v1/responses";
 pub const GROK_MODEL: &str = "grok-4.20-0309-non-reasoning";

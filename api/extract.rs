@@ -1,4 +1,4 @@
-use aidlens::{check_pages, extract};
+use aidlens::{check_pages, error_response as reply, extract, json_response};
 use http_body_util::{BodyExt, Limited};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -43,15 +43,4 @@ async fn handler(req: Request) -> Result<Response<Value>, Error> {
             reply(502, "Couldn't read the letter. Try a clearer photo or enter it by hand.")
         }
     }
-}
-
-fn reply(status: u16, error: &str) -> Result<Response<Value>, Error> {
-    json_response(status, json!({ "error": error }))
-}
-
-fn json_response(status: u16, body: Value) -> Result<Response<Value>, Error> {
-    Ok(Response::builder()
-        .status(status)
-        .header("content-type", "application/json")
-        .body(body)?)
 }

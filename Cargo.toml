@@ -22,3 +22,7 @@ path = "api/health.rs"
 [[bin]]
 name = "extract"
 path = "api/extract.rs"
+
+[[bin]]
+name = "plan"
+path = "api/plan.rs"
