@@ -83,6 +83,7 @@ button:hover { background: #fff; color: var(--teal); box-shadow: 0 12px 24px rgb
   border-radius: var(--pill);
   box-shadow: var(--shadow);
 }
+a.brand { text-decoration: none; color: inherit; }
 .brand { display: flex; align-items: center; font: 600 1.4rem/1 var(--text); letter-spacing: -.045em; }
 .brand svg { width: 24px; margin-right: 8px; }
 .brand span, .brand svg { color: var(--teal); }
@@ -130,7 +131,7 @@ h1 svg { position: absolute; left: 0; width: 100%; bottom: -.12em; }
   flex-wrap: wrap;
   justify-content: center;
   list-style: none;
-  padding: 36px 0 0;
+  padding: 128px 0 0; /* clears the floating nav: the steps are the top of their own page */
   gap: 6px;
   font-size: .95rem;
   font-weight: 500;

@@ -632,43 +632,46 @@ async function copyQuestions() {
 
 // ---------- wiring ----------
 
-$('#file').addEventListener('change', (e) => {
-  const files = [...e.target.files];
-  e.target.value = ''; // lets the same file be picked again
-  if (files.length) handleUpload(files);
-});
-document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
-$('#manual').addEventListener('click', () => {
-  latest++; // drop any answer still on its way
-  showPreview([]);
-  setStatus('');
-  load(emptyLetter());
-});
-$('#college').addEventListener('input', (e) => {
-  letter.college_name = e.target.value;
-  collegeOverride = null;
-  stalePlan();
-});
-for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
-$('#plan-form').addEventListener('input', stalePlan);
-$('#save-offer').addEventListener('click', saveOffer);
-$('#copy-questions').addEventListener('click', copyQuestions);
-$('#add-letter').addEventListener('click', () => {
-  $('#step1').scrollIntoView();
-  $('#file').focus({ preventScroll: true });
-});
-$('#plan-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  handlePlan();
-});
-$('#add-cost').addEventListener('click', () => {
-  letter.costs.push({ label: '', amount: 0, kind: 'other' });
-  renderTables();
-});
-$('#add-aid').addEventListener('click', () => {
-  letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
-  renderTables();
-});
+// The landing page has no step form, so wire the app only where it exists.
+if ($('#file')) {
+  $('#file').addEventListener('change', (e) => {
+    const files = [...e.target.files];
+    e.target.value = ''; // lets the same file be picked again
+    if (files.length) handleUpload(files);
+  });
+  document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
+  $('#manual').addEventListener('click', () => {
+    latest++; // drop any answer still on its way
+    showPreview([]);
+    setStatus('');
+    load(emptyLetter());
+  });
+  $('#college').addEventListener('input', (e) => {
+    letter.college_name = e.target.value;
+    collegeOverride = null;
+    stalePlan();
+  });
+  for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
+  $('#plan-form').addEventListener('input', stalePlan);
+  $('#save-offer').addEventListener('click', saveOffer);
+  $('#copy-questions').addEventListener('click', copyQuestions);
+  $('#add-letter').addEventListener('click', () => {
+    $('#step1').scrollIntoView();
+    $('#file').focus({ preventScroll: true });
+  });
+  $('#plan-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    handlePlan();
+  });
+  $('#add-cost').addEventListener('click', () => {
+    letter.costs.push({ label: '', amount: 0, kind: 'other' });
+    renderTables();
+  });
+  $('#add-aid').addEventListener('click', () => {
+    letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
+    renderTables();
+  });
+}
 
 // Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
 // Only JS-observed elements are ever hidden, so anything rendered later still shows without it.
