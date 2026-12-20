@@ -1,0 +1,68 @@
+{
+  "college_name": "Ohio State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 28540,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Room and Board",
+      "amount": 10140,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1240,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 880,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1620,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 42420,
+  "aid": [
+    {
+      "label": "Honors Award",
+      "amount": 9760,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal Work Study Program",
+      "amount": 2040,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Subsidized",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 17300,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 25120
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": false
+  }
+}

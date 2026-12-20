@@ -1,0 +1,68 @@
+{
+  "college_name": "Penn State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 45760,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 10120,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books, Course Materials, Supplies",
+      "amount": 760,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 400,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1040,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 58080,
+  "aid": [
+    {
+      "label": "Presidential Scholarship",
+      "amount": 1180,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Dean's Scholarship",
+      "amount": 13720,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Direct Subsidized Award",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 20400,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 37680
+  },
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": true
+  }
+}

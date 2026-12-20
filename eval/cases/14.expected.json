@@ -1,0 +1,45 @@
+{
+  "college_name": "The University of Texas at Austin",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "University Grant",
+      "amount": 8440,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Honors Award",
+      "amount": 4220,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal SEOG",
+      "amount": 18640,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Federal Work-Study",
+      "amount": 3540,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Parent PLUS Loan",
+      "amount": 6120,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 40960,
+  "bottom_line": null,
+  "_case": {
+    "layout": "prose",
+    "pages": 1,
+    "photo": false
+  }
+}

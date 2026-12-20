@@ -1,0 +1,68 @@
+{
+  "college_name": "Michigan State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 54360,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 12900,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books, Course Materials, Supplies",
+      "amount": 920,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Travel Allowance",
+      "amount": 620,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1560,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 70360,
+  "aid": [
+    {
+      "label": "Merit Scholarship",
+      "amount": 15160,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Honors Award",
+      "amount": 9720,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal PLUS (Parent)",
+      "amount": 10260,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    },
+    {
+      "label": "Private Education Loan",
+      "amount": 3300,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": null,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 31920
+  },
+  "_case": {
+    "layout": "prose",
+    "pages": 1,
+    "photo": true
+  }
+}

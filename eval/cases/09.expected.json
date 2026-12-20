@@ -1,0 +1,62 @@
+{
+  "college_name": "University of Massachusetts Amherst",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 57100,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Housing & Food",
+      "amount": 14120,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1140,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 1340,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 2360,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 76060,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 20140,
+      "kind": "grant",
+      "renewable": null
+    },
+    {
+      "label": "Dean's Scholarship",
+      "amount": 3960,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "Federal Work-Study",
+      "amount": 2560,
+      "kind": "work_study",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 26660,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 49400
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": true
+  }
+}

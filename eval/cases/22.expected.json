@@ -1,0 +1,27 @@
+{
+  "college_name": "University of Florida",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 38400,
+      "kind": "tuition_fees"
+    }
+  ],
+  "cost_total_stated": 38400,
+  "aid": [
+    {
+      "label": "University Grant",
+      "amount": 14960,
+      "kind": "grant",
+      "renewable": true
+    }
+  ],
+  "aid_total_stated": 14960,
+  "bottom_line": null,
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": false
+  }
+}

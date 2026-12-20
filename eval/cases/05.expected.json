@@ -1,0 +1,62 @@
+{
+  "college_name": "University of California, Davis",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 44060,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Room and Board",
+      "amount": 11040,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1220,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 1380,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 2520,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 60220,
+  "aid": [
+    {
+      "label": "State Need Grant",
+      "amount": 4260,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Presidential Scholarship",
+      "amount": 8820,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Alternative Loan (estimated)",
+      "amount": 4460,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": null,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 42680
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": false
+  }
+}

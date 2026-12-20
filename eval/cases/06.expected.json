@@ -1,0 +1,53 @@
+{
+  "college_name": "Purdue University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 50540,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Room and Board",
+      "amount": 12480,
+      "kind": "housing_food"
+    }
+  ],
+  "cost_total_stated": 63020,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 6460,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Federal Work-Study",
+      "amount": 3620,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Subsidized",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Unsubsidized Loan",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 16580,
+  "bottom_line": {
+    "label": "Your remaining cost",
+    "amount": 47440
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "college_name": "Georgia State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 27040,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 11180,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books, Course Materials, Supplies",
+      "amount": 1080,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 1240,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 2720,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 43260,
+  "aid": [
+    {
+      "label": "Dean's Scholarship",
+      "amount": 9380,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Achievement Scholarship",
+      "amount": 5680,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal Direct Subsidized Loan",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 20560,
+  "bottom_line": {
+    "label": "Amount you owe",
+    "amount": 22700
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": false
+  }
+}

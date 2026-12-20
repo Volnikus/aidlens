@@ -1,0 +1,33 @@
+{
+  "college_name": "Rutgers University",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 21920,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Presidential Scholarship",
+      "amount": 8160,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal Work-Study",
+      "amount": 2880,
+      "kind": "work_study",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 32960,
+  "bottom_line": null,
+  "_case": {
+    "layout": "table",
+    "pages": 2,
+    "photo": false
+  }
+}

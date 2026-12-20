@@ -1,0 +1,74 @@
+{
+  "college_name": "Ohio State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 10660,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Housing & Food",
+      "amount": 10640,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1060,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Travel Allowance",
+      "amount": 740,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1680,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 24780,
+  "aid": [
+    {
+      "label": "Honors Award",
+      "amount": 17860,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "Merit Scholarship",
+      "amount": 17660,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "Federal Work Study Program",
+      "amount": 2160,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Subsidized",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Unsubsidized Loan",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 43180,
+  "bottom_line": {
+    "label": "Estimated credit balance (refund to you)",
+    "amount": -18400
+  },
+  "_case": {
+    "layout": "prose",
+    "pages": 1,
+    "photo": false
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "college_name": "Temple University",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 10620,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Merit Scholarship",
+      "amount": 12500,
+      "kind": "scholarship",
+      "renewable": false
+    },
+    {
+      "label": "Institutional Need-Based Grant",
+      "amount": 17480,
+      "kind": "grant",
+      "renewable": true
+    }
+  ],
+  "aid_total_stated": null,
+  "bottom_line": null,
+  "_case": {
+    "layout": "table",
+    "pages": 2,
+    "photo": false
+  }
+}

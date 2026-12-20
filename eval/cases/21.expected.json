@@ -1,0 +1,60 @@
+{
+  "college_name": "University of Massachusetts Amherst",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 45800,
+      "kind": "tuition_fees"
+    }
+  ],
+  "cost_total_stated": 45800,
+  "aid": [
+    {
+      "label": "University Grant",
+      "amount": 1460,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Achievement Scholarship",
+      "amount": 14320,
+      "kind": "scholarship",
+      "renewable": false
+    },
+    {
+      "label": "Institutional Need-Based Grant",
+      "amount": 19400,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Federal Direct Subsidized Loan",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Parent PLUS Award",
+      "amount": 6100,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 46780,
+  "bottom_line": {
+    "label": "Estimated credit balance (refund to you)",
+    "amount": -980
+  },
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": true
+  }
+}

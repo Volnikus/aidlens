@@ -1,0 +1,65 @@
+{
+  "college_name": "University of Washington",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition and Required Fees",
+      "amount": 52300,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 11140,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books, Course Materials, Supplies",
+      "amount": 880,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Travel Allowance",
+      "amount": 1340,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal/Miscellaneous",
+      "amount": 1640,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 67300,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 15860,
+      "kind": "grant",
+      "renewable": null
+    },
+    {
+      "label": "FWS (estimated earnings)",
+      "amount": 3800,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Direct Subsidized Award",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 25160,
+  "bottom_line": null,
+  "_case": {
+    "layout": "table",
+    "pages": 2,
+    "photo": false
+  }
+}

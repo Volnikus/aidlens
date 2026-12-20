@@ -1,0 +1,74 @@
+{
+  "college_name": "Rutgers University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 47600,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Housing & Food",
+      "amount": 10700,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 820,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Travel Allowance",
+      "amount": 400,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1900,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 61420,
+  "aid": [
+    {
+      "label": "Federal Pell Grant",
+      "amount": 3780,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Merit Scholarship",
+      "amount": 19080,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Cal Grant A",
+      "amount": 10540,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Federal Work Study Program",
+      "amount": 3300,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Alternative Loan (estimated)",
+      "amount": 5380,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 43080,
+  "bottom_line": {
+    "label": "Estimated balance due",
+    "amount": 19340
+  },
+  "_case": {
+    "layout": "prose",
+    "pages": 1,
+    "photo": false
+  }
+}

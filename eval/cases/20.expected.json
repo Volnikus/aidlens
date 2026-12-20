@@ -1,0 +1,72 @@
+{
+  "college_name": "Temple University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition and Required Fees",
+      "amount": 49480,
+      "kind": "tuition_fees"
+    }
+  ],
+  "cost_total_stated": 49480,
+  "aid": [
+    {
+      "label": "Federal Pell Grant",
+      "amount": 19140,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Achievement Scholarship",
+      "amount": 13860,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "State Need Grant",
+      "amount": 4120,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Federal Work-Study",
+      "amount": 2200,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Subsidized",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Direct Unsubsidized Award",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Parent PLUS Loan",
+      "amount": 5160,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    },
+    {
+      "label": "Private Education Loan",
+      "amount": 2860,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": null,
+  "bottom_line": {
+    "label": "Estimated credit balance (refund to you)",
+    "amount": -3360
+  },
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": false
+  }
+}

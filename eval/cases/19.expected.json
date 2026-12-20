@@ -1,0 +1,51 @@
+{
+  "college_name": "Georgia State University",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Cal Grant A",
+      "amount": 4980,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Honors Award",
+      "amount": 5180,
+      "kind": "scholarship",
+      "renewable": true
+    },
+    {
+      "label": "Federal SEOG",
+      "amount": 6480,
+      "kind": "grant",
+      "renewable": false
+    },
+    {
+      "label": "Federal Direct Subsidized Loan",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Direct Unsubsidized Award",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal PLUS (Parent)",
+      "amount": 8140,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 30280,
+  "bottom_line": null,
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": false
+  }
+}

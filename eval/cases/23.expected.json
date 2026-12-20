@@ -1,0 +1,56 @@
+{
+  "college_name": "University of Washington",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition/Fees",
+      "amount": 39960,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 15060,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 900,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 1480,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal/Miscellaneous",
+      "amount": 2520,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Cal Grant A",
+      "amount": 20360,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Honors Award",
+      "amount": 19740,
+      "kind": "scholarship",
+      "renewable": true
+    }
+  ],
+  "aid_total_stated": 40100,
+  "bottom_line": {
+    "label": "Your remaining cost",
+    "amount": 19820
+  },
+  "_case": {
+    "layout": "semester",
+    "pages": 1,
+    "photo": false
+  }
+}

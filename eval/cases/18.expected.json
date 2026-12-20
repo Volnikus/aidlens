@@ -1,0 +1,45 @@
+{
+  "college_name": "Purdue University",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Institutional Need-Based Grant",
+      "amount": 11740,
+      "kind": "grant",
+      "renewable": null
+    },
+    {
+      "label": "Presidential Scholarship",
+      "amount": 3920,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "FWS (estimated earnings)",
+      "amount": 2340,
+      "kind": "work_study",
+      "renewable": null
+    },
+    {
+      "label": "Parent PLUS Award",
+      "amount": 6940,
+      "kind": "parent_plus_loan",
+      "renewable": null
+    },
+    {
+      "label": "Private Education Loan",
+      "amount": 8180,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 33120,
+  "bottom_line": null,
+  "_case": {
+    "layout": "prose",
+    "pages": 1,
+    "photo": true
+  }
+}

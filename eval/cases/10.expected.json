@@ -1,0 +1,39 @@
+{
+  "college_name": "University of Florida",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Federal Pell Grant",
+      "amount": 1440,
+      "kind": "grant",
+      "renewable": true
+    },
+    {
+      "label": "Direct Subsidized Award",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Unsubsidized Loan",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Private Education Loan",
+      "amount": 9180,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 16120,
+  "bottom_line": null,
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": false
+  }
+}

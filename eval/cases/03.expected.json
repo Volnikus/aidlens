@@ -1,0 +1,74 @@
+{
+  "college_name": "Michigan State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 37580,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "On-Campus Housing & Dining",
+      "amount": 13660,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1240,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Transportation",
+      "amount": 1460,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal Expenses",
+      "amount": 1580,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": 55520,
+  "aid": [
+    {
+      "label": "University Grant",
+      "amount": 9540,
+      "kind": "grant",
+      "renewable": null
+    },
+    {
+      "label": "Presidential Scholarship",
+      "amount": 19220,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Subsidized",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Unsubsidized Loan",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Private Education Loan",
+      "amount": 6460,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 40720,
+  "bottom_line": {
+    "label": "Amount you owe",
+    "amount": 14800
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": true
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "college_name": "Penn State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    {
+      "label": "Tuition & Fees",
+      "amount": 15420,
+      "kind": "tuition_fees"
+    },
+    {
+      "label": "Housing & Food",
+      "amount": 11560,
+      "kind": "housing_food"
+    },
+    {
+      "label": "Books & Supplies",
+      "amount": 1300,
+      "kind": "books_supplies"
+    },
+    {
+      "label": "Travel Allowance",
+      "amount": 1360,
+      "kind": "transportation"
+    },
+    {
+      "label": "Personal/Miscellaneous",
+      "amount": 2440,
+      "kind": "personal"
+    }
+  ],
+  "cost_total_stated": null,
+  "aid": [
+    {
+      "label": "Federal SEOG",
+      "amount": 15360,
+      "kind": "grant",
+      "renewable": null
+    },
+    {
+      "label": "Achievement Scholarship",
+      "amount": 17000,
+      "kind": "scholarship",
+      "renewable": null
+    },
+    {
+      "label": "Direct Subsidized Award",
+      "amount": 3500,
+      "kind": "subsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Federal Direct Stafford Loan - Unsubsidized",
+      "amount": 2000,
+      "kind": "unsubsidized_loan",
+      "renewable": null
+    },
+    {
+      "label": "Recommended Alternative Loan",
+      "amount": 2220,
+      "kind": "private_loan",
+      "renewable": null
+    }
+  ],
+  "aid_total_stated": 40080,
+  "bottom_line": {
+    "label": "Estimated credit balance (refund to you)",
+    "amount": -8000
+  },
+  "_case": {
+    "layout": "table",
+    "pages": 1,
+    "photo": true
+  }
+}
