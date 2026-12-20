@@ -103,10 +103,10 @@ a.brand { text-decoration: none; color: inherit; }
   overflow: hidden;
   margin: 14px 14px 0;
   border-radius: var(--r-lg);
-  background: #d7e7f3;
+  padding-bottom: 54px;
+  background: linear-gradient(#d7e7f3 0%, #e7eff0 46%, var(--paper) 100%);
 }
-.campus { position: absolute; width: 88%; height: auto; bottom: -1px; left: 50%; transform: translateX(-50%); z-index: 0; }
-.hero .wrap { position: relative; z-index: 2; padding: 104px 0 clamp(210px, 30vw, 430px); text-align: center; }
+.hero .wrap { position: relative; z-index: 2; padding: 104px 0 0; text-align: center; }
 h1 {
   font: 400 clamp(2.6rem, 5.6vw, 4.6rem)/1 var(--display);
   color: var(--ink);
@@ -423,10 +423,9 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   .brand svg { width: 21px; margin-right: 6px; }
   .help { font-size: .88rem; gap: 6px; padding: 8px 12px; }
   .hero { margin: 8px 8px 0; border-radius: 24px; }
-  .hero .wrap { padding: 76px 0 clamp(130px, 40vw, 230px); }
+  .hero .wrap { padding: 76px 0 0; }
   h1 { font-size: clamp(2.1rem, 9.4vw, 2.9rem); max-width: 14ch; }
   .hero p { max-width: 24rem; margin-top: 16px; font-size: .98rem; }
-  .campus { width: 118%; }
   section { padding-block: 36px; }
   .start { padding-top: 32px; }
   .options { display: block; }
@@ -518,7 +517,7 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   .motion .gap.in .gap-bar > span { animation: grow-bar .85s .15s cubic-bezier(.22,.7,.3,1) backwards; }
 
   @supports (animation-timeline: scroll()) {
-    .campus {
+    .model-trees-back {
       animation: scene-drift linear both;
       animation-timeline: scroll(root);
       animation-range: 0 100vh;
@@ -536,14 +535,14 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   }
 }
 @keyframes grow-bar { from { flex-basis: 0; flex-grow: 0; } }
-@keyframes scene-drift { to { transform: translate(-50%, -9%) scale(1.07); } }
+@keyframes scene-drift { to { transform: translateY(-26px); } }
 @keyframes hero-settle { to { opacity: .18; transform: translateY(-34px); } }
 @keyframes nav-lift {
   to { box-shadow: 0 18px 36px rgba(0,0,0,.09), 0 4px 10px rgba(0,0,0,.06); background: rgba(255,255,255,.97); }
 }
 
 /* Landing: the problem, then what the tool gives back, before the upload step. */
-.hero-cta { margin-top: 26px; }
+.hero-cta { margin-top: 26px; text-decoration: none; }
 .eyebrow {
   font-size: .95rem;
   font-weight: 500;
@@ -700,4 +699,87 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
 @media (max-width: 860px) {
   .faq { grid-template-columns: 1fr; gap: 28px; }
   .faq-intro { position: static; }
+}
+
+/* ---------- The campus pie: one year of an aid letter, in 3D ---------- */
+.model { margin: 26px auto 0; width: min(1120px, 92%); position: relative; }
+.model-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transition: transform .7s cubic-bezier(.22,.7,.3,1);
+}
+.model-shadow { transition: transform .7s cubic-bezier(.22,.7,.3,1); }
+.slice { cursor: pointer; transition: transform .42s cubic-bezier(.22,.7,.3,1), opacity .42s; }
+.slice .face, .slice .wall { transition: filter .42s; }
+.slice:focus { outline: none; }
+.slice:focus-visible .face { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 6; }
+.slice-amount {
+  font: 600 20px/1 var(--text);
+  fill: #19332c;
+  text-anchor: middle;
+  pointer-events: none;
+  opacity: .82;
+}
+.slice-grants { --dx: 12.8px; --dy: -4.2px; }
+.slice-loans  { --dx: 3.5px;  --dy: 6.8px; }
+.slice-work   { --dx: -14.1px; --dy: 3.3px; }
+.slice-pay    { --dx: -12.7px; --dy: -4.3px; }
+.slice:hover, .slice:focus-visible { transform: translate(var(--dx), calc(var(--dy) - 12px)); }
+.slice:hover .face, .slice:focus-visible .face { filter: saturate(1.15) brightness(1.03); }
+.model-school { transition: transform .7s cubic-bezier(.22,.7,.3,1); }
+.model-trees use { transition: transform .7s cubic-bezier(.22,.7,.3,1); }
+
+.model-caption { margin: 10px auto 0; max-width: 60ch; text-align: center; min-height: 3.4em; }
+.cap { margin: 0; color: var(--muted); font-size: 1rem; }
+.cap-grants, .cap-loans, .cap-work, .cap-pay { display: none; }
+.cap strong { color: var(--ink); }
+.model:has(.slice-grants:hover) .cap-idle, .model:has(.slice-loans:hover) .cap-idle,
+.model:has(.slice-work:hover) .cap-idle, .model:has(.slice-pay:hover) .cap-idle,
+.model:has(.slice-grants:focus-visible) .cap-idle, .model:has(.slice-loans:focus-visible) .cap-idle,
+.model:has(.slice-work:focus-visible) .cap-idle, .model:has(.slice-pay:focus-visible) .cap-idle { display: none; }
+.model:has(.slice-grants:hover) .cap-grants, .model:has(.slice-grants:focus-visible) .cap-grants,
+.model:has(.slice-loans:hover) .cap-loans,   .model:has(.slice-loans:focus-visible) .cap-loans,
+.model:has(.slice-work:hover) .cap-work,     .model:has(.slice-work:focus-visible) .cap-work,
+.model:has(.slice-pay:hover) .cap-pay,       .model:has(.slice-pay:focus-visible) .cap-pay { display: block; }
+
+/* Going inside a slice */
+.model.open .model-art { transform: scale(1.13) translateY(-3%); }
+.model.open .slice:not(.is-open) { opacity: .2; }
+.model.open .slice.is-open { transform: translate(calc(var(--dx) * 2.4), calc(var(--dy) * 2.4 - 22px)); }
+.model.open .model-caption { display: none; }
+.model-detail {
+  max-width: 54ch;
+  margin: 18px auto 0;
+  padding: 26px 30px;
+  background: #fff;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  text-align: left;
+  animation: detail-in .5s cubic-bezier(.22,.7,.3,1);
+}
+.model-detail h3 { margin: 0 0 12px; font-size: clamp(1.4rem, 2.2vw, 1.9rem); }
+.model-detail p { margin: 0 0 10px; font-size: 1rem; }
+.model-ask { color: var(--gold); font-weight: 500; }
+.model-close {
+  display: block;
+  margin: 16px auto 0;
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: #fff;
+  font: 500 .95rem var(--text);
+  cursor: pointer;
+}
+.model-close:hover { background: var(--paper); }
+@keyframes detail-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .model-art, .slice, .model-school, .model-trees use, .model-shadow { transition: none; }
+  .model-detail { animation: none; }
+}
+@media (max-width: 740px) {
+  .model { width: 100%; }
+  .slice-amount { font-size: 34px; }
+  .model-caption { max-width: 90%; }
 }
