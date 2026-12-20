@@ -230,14 +230,22 @@ pub fn check_pages(pages: &[String]) -> Result<(), String> {
 }
 
 pub async fn extract(client: &reqwest::Client, key: &str, pages: &[String]) -> Result<AwardLetter, String> {
-    let res = client
-        .post(GROK_URL)
-        .bearer_auth(key)
-        .json(&grok_request(pages))
-        .timeout(std::time::Duration::from_secs(45))
-        .send()
-        .await
-        .map_err(|e| format!("Grok request failed: {e}"))?;
+    let request = grok_request(pages);
+    let send = || {
+        client
+            .post(GROK_URL)
+            .bearer_auth(key)
+            .json(&request)
+            .timeout(std::time::Duration::from_secs(45))
+            .send()
+    };
+    let mut res = send().await.map_err(|e| format!("Grok request failed: {e}"))?;
+    // xAI sometimes answers 502/503 for a moment (seen once in 48 test reads); one more try usually works.
+    // Timeouts are not retried, so a request stays within the function's time limit.
+    if res.status().is_server_error() {
+        eprintln!("grok answered {}, trying once more", res.status());
+        res = send().await.map_err(|e| format!("Grok request failed: {e}"))?;
+    }
     let status = res.status();
     let body: Value = res.json().await.map_err(|e| format!("Grok sent non-JSON ({status}): {e}"))?;
     if !status.is_success() {
