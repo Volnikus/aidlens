@@ -179,7 +179,38 @@ pub fn parse_grok_response(body: &Value) -> Result<AwardLetter, String> {
     if letter.bottom_line.as_ref().is_some_and(|b| b.amount == aid_sum || Some(b.amount) == aid_total) {
         letter.bottom_line = None;
     }
+    // federal program names are unambiguous, so code decides their type, not the model
+    // (in testing the model once read "Direct Subsidized Award" as a grant)
+    for item in &mut letter.aid {
+        if let Some(kind) = federal_kind(&item.label) {
+            item.kind = kind;
+        }
+    }
+    // a refund or credit balance is money back, so it must be negative (the model once dropped the sign)
+    if let Some(b) = letter.bottom_line.as_mut() {
+        let label = b.label.to_lowercase();
+        if b.amount > 0 && (label.contains("refund") || label.contains("credit balance")) {
+            b.amount = -b.amount;
+        }
+    }
     Ok(letter)
+}
+
+fn federal_kind(label: &str) -> Option<AidKind> {
+    let l = label.to_lowercase();
+    let words: Vec<&str> = l.split(|c: char| !c.is_alphanumeric()).collect();
+    let federal_loan = ["direct", "stafford", "federal", "loan"].iter().any(|w| words.contains(w));
+    if federal_loan && words.contains(&"unsubsidized") {
+        Some(AidKind::UnsubsidizedLoan)
+    } else if federal_loan && words.contains(&"subsidized") {
+        Some(AidKind::SubsidizedLoan)
+    } else if words.contains(&"plus") && words.contains(&"parent") {
+        Some(AidKind::ParentPlusLoan)
+    } else if l.contains("work-study") || l.contains("work study") || words.contains(&"fws") {
+        Some(AidKind::WorkStudy)
+    } else {
+        None
+    }
 }
 
 pub fn check_pages(pages: &[String]) -> Result<(), String> {
@@ -266,6 +297,37 @@ mod tests {
         letter["bottom_line"] = json!({ "label": "Your total award:", "amount": 36500 });
         let body = json!({ "output": [{ "type": "message", "content": [{ "type": "output_text", "text": letter.to_string() }] }] });
         assert_eq!(parse_grok_response(&body).unwrap().bottom_line, None);
+    }
+
+    fn parsed(letter: Value) -> AwardLetter {
+        let body = json!({ "output": [{ "type": "message", "content": [{ "type": "output_text", "text": letter.to_string() }] }] });
+        parse_grok_response(&body).unwrap()
+    }
+
+    #[test]
+    fn federal_program_names_fix_the_type() {
+        let mut letter: Value = serde_json::from_str(SAMPLES[0]).unwrap();
+        let aid = |label: &str, kind: &str| json!({ "label": label, "amount": 1000, "kind": kind, "renewable": null });
+        letter["aid"] = json!([
+            aid("Direct Subsidized Award", "grant"),
+            aid("Federal Direct Stafford Loan - Unsubsidized", "subsidized_loan"),
+            aid("Federal PLUS (Parent)", "grant"),
+            aid("FWS (estimated earnings)", "grant"),
+            aid("University Grant", "grant"),
+            aid("Subsidized Housing Grant", "grant"),
+        ]);
+        let kinds: Vec<AidKind> = parsed(letter).aid.iter().map(|a| a.kind).collect();
+        use AidKind::*;
+        assert_eq!(kinds, [SubsidizedLoan, UnsubsidizedLoan, ParentPlusLoan, WorkStudy, Grant, Grant]);
+    }
+
+    #[test]
+    fn a_refund_is_negative() {
+        let mut letter: Value = serde_json::from_str(SAMPLES[2]).unwrap();
+        letter["bottom_line"] = json!({ "label": "Estimated credit balance (refund to you)", "amount": 5100 });
+        assert_eq!(parsed(letter.clone()).bottom_line.unwrap().amount, -5100);
+        letter["bottom_line"] = json!({ "label": "Your remaining cost", "amount": 5100 });
+        assert_eq!(parsed(letter).bottom_line.unwrap().amount, 5100);
     }
 
     #[test]
