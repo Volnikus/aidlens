@@ -259,21 +259,18 @@ function showPick({ field, closest }) {
   $('#pick-options button')?.focus();
 }
 
-// GradBuddy rounds the payment a second time in its prose. Only replace the
-// monthly quote from the lead, since the details also give a budget and alternatives.
-function planCopy(view) {
-  const monthlyQuote = /~?(\$[\d,]+(?:\.\d+)?)(?=\s+(?:a|per) month\b)/gi;
-  const quoted = monthlyQuote.exec(view.lead)?.[1];
-  if (!quoted || !Number.isFinite(view.monthly_payment)) return (text) => text ?? '';
-
-  const payment = money(view.monthly_payment);
-  return (text) => (text ?? '').replace(monthlyQuote, (match, value) => value === quoted ? payment : match);
+// GradBuddy rounds the monthly payment separately in its English explanations.
+// Match the payment phrases, since the same amount may also be a budget or a minimum.
+function paymentText(text, payment) {
+  if (!text || !Number.isFinite(payment)) return text ?? '';
+  const quote = /(paying it back takes at least|loans would need about|we suggest you pay) ~?\$[\d,]+(?:\.\d+)?(?= (?:a|per) month\b)/gi;
+  return text.replace(quote, (_, label) => `${label} ${money(payment)}`);
 }
 
 function showPlan(view) {
   shownPlan = view;
   Object.assign($('#save-offer'), { disabled: false, textContent: 'Add to comparison' });
-  const copy = planCopy(view);
+  const copy = (text) => paymentText(text, view.monthly_payment);
   $('#plan-title').textContent = copy(view.title);
   $('#plan-lead').textContent = copy(view.lead);
   const numbers = [
@@ -291,7 +288,7 @@ function showPlan(view) {
   $('#plan-fixes').replaceChildren(
     ...fixes.map((f) => {
       const card = Object.assign(document.createElement('div'), { className: 'fix' });
-      card.append(el('strong', copy(f.title)), el('p', copy([f.body, f.amount].filter(Boolean).join(' '))));
+      card.append(el('strong', f.title ?? ''), el('p', [f.body, f.amount].filter(Boolean).join(' ')));
       return card;
     }),
   );
