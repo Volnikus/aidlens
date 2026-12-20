@@ -51,7 +51,7 @@ The [scorer](eval/score.mjs) matches lines by amount within costs or aid and gro
 
 ### Checking the loan math
 
-A teammate recomputed the three saved sample plans with standard loan formulas and a month-by-month simulation. The monthly payments matched GradBuddy exactly, and total repaid matched within one cent. This covers fixed-payment plans only. Test requests also showed that GradBuddy spreads a one-time award across four years (Boston's $10,000 scholarship counts as $2,500 a year), so the plan step says so. Plans remain estimates.
+We independently recomputed the three saved sample plans with standard loan formulas and a month-by-month simulation. The monthly payments matched GradBuddy exactly, and total repaid matched within one cent. This covers fixed-payment plans only. Test requests also showed that GradBuddy spreads a one-time award across four years (Boston's $10,000 scholarship counts as $2,500 a year), so the plan step says so. Plans remain estimates.
 
 ## How it works
 
