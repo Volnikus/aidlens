@@ -1,3 +1,5 @@
+import { letterFlags, money } from '/flags.js';
+
 const COST_KINDS = {
   tuition_fees: 'Tuition & fees',
   housing_food: 'Housing & food',
@@ -35,7 +37,6 @@ const PDFJS = '/vendor/pdfjs/'; // served from our own site, so no third-party s
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 let letter = null;
 let latest = 0; // id of the newest request; answers to older ones are ignored
 let latestPlan = 0;
@@ -336,7 +337,7 @@ function renderTables() {
   $('#costs tbody').replaceChildren(
     ...letter.costs.map((c, i) =>
       row([
-        field('text', c.label, `Cost ${i + 1} name`, (v) => { c.label = v; }),
+        field('text', c.label, `Cost ${i + 1} name`, (v) => { c.label = v; renderSummary(); }),
         field('number', c.amount, `Cost ${i + 1} amount`, (v) => { c.amount = v; renderSummary(); }),
         choice(COST_KINDS, c.kind, `Cost ${i + 1} type`, (v) => { c.kind = v; renderSummary(); }),
         removeButton(`Remove cost ${i + 1}`, () => { letter.costs.splice(i, 1); renderTables(); $('#add-cost').focus(); }),
@@ -346,10 +347,10 @@ function renderTables() {
   $('#aid tbody').replaceChildren(
     ...letter.aid.map((a, i) =>
       row([
-        field('text', a.label, `Aid ${i + 1} name`, (v) => { a.label = v; }),
+        field('text', a.label, `Aid ${i + 1} name`, (v) => { a.label = v; renderSummary(); }),
         field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; renderSummary(); }),
         choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; renderSummary(); }),
-        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); stalePlan(); }),
+        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); renderSummary(); }),
         removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); $('#add-aid').focus(); }),
       ]),
     ),
@@ -372,7 +373,22 @@ function renderSummary() {
   ];
   if (cost) lines.push(['What you really pay this year (cost minus free money)', money(cost - free)]);
   $('#summary').replaceChildren(...lines.flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
+  renderFlags();
   stalePlan();
+}
+
+function renderFlags() {
+  const flags = letterFlags(letter);
+  $('#flags').replaceChildren(
+    ...flags.map((f) => {
+      const item = Object.assign(document.createElement('li'), { className: `flag ${f.level}` });
+      // the level is in the words too, not only in the color
+      item.append(el('strong', `${f.level === 'danger' ? 'Red flag' : 'Watch out'}: ${f.title}`), el('p', f.detail));
+      return item;
+    }),
+  );
+  const blank = !letter.costs.some((c) => c.amount > 0) && !letter.aid.some((a) => a.amount > 0);
+  $('#flags-none').hidden = flags.length > 0 || blank;
 }
 
 // ---------- wiring ----------

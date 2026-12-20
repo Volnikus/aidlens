@@ -47,6 +47,11 @@ td input[type="number"] { max-width: 8.5em; }
 .numbers dd { margin: 0; font-weight: 700; text-align: right; }
 #summary dt:last-of-type, #summary dd:last-of-type { color: var(--ink); font-size: 1.1rem; }
 
+.flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.flag { border: 1px solid var(--line); border-left: 4px solid #b54708; border-radius: 8px; padding: 10px 12px; background: #fffaf0; }
+.flag.danger { border-left-color: var(--bad); background: #fff5f4; }
+.flag p { margin: 4px 0 0; }
+
 .plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
 .plan-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; }
