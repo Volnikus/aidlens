@@ -675,6 +675,7 @@ $('#add-aid').addEventListener('click', () => {
 const SELECTOR = [
   'section > h2', '.section-head', 'section > h2 + p', '.section-head + p',
   '.upload', '.samples', '.samples button',
+  '.reveal-item', '.start-link',
   '#privacy', '#summary > div', '.gap', '.flag', '#questions-box',
   '.table-wrap', '#plan-numbers > div', '.fix', '.plan-form', '.plan-actions',
 ].join(',');
