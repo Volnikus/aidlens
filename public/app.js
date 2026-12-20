@@ -90,6 +90,7 @@ async function readWithAi(pages) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ pages }),
   });
+  if (res.status === 429) throw new Error('Too many tries in a minute. Wait a moment and try again.');
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
   return body;
