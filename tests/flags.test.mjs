@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { letterCost, letterFlags, money } from '../public/flags.js';
+import { bottomLineGap, letterCost, letterFlags, money } from '../public/flags.js';
 
 const sample = (n) => JSON.parse(readFileSync(new URL(`../public/samples/letter-${n}.json`, import.meta.url), 'utf8'));
 const ids = (letter) => letterFlags(letter).map((f) => f.id).sort();
@@ -61,6 +61,24 @@ test('the letter cost is its lines, or its printed total when it has none', () =
   const totalOnly = { ...sample(2), cost_total_stated: 70_000 };
   assert.deepEqual(letterCost(totalOnly), { total: 70_000, itemized: false, hasLiving: false });
   assert.deepEqual(letterCost(sample(2)), { total: 0, itemized: false, hasLiving: false });
+});
+
+test('every flag comes with a question for the financial aid office', () => {
+  for (const n of [1, 2, 3]) {
+    for (const f of letterFlags(sample(n))) assert.match(f.question, /\?$/, `${f.id} on letter ${n}`);
+  }
+  const plus = letterFlags(sample(1)).find((f) => f.id === 'parent_loan_as_aid');
+  assert.match(plus.question, /\$6,000 Parent PLUS loan optional/);
+});
+
+test('the bottom line gap splits into the letter price, loans and work-study', () => {
+  assert.deepEqual(bottomLineGap(sample(1)), {
+    real: 23_900, bottom: 9900, label: 'Your remaining cost', gap: 14_000, loans: 11_500, work: 2500, explained: true,
+  });
+  const refund = bottomLineGap(sample(3));
+  assert.equal(refund.explained, true);
+  assert.equal(refund.loans, 5500);
+  assert.equal(bottomLineGap(sample(2)), null); // no cost, no bottom line
 });
 
 test('one-year aid shows what years 2 to 4 lose', () => {
