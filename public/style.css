@@ -1,35 +1,8 @@
-/* Self-hosted so the page needs no third-party request and stays within the app's CSP. */
-@font-face {
-  font-family: 'Hanken Grotesk';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url(/fonts/hanken-grotesk-normal-400_700.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
-@font-face {
-  font-family: 'Newsreader';
-  font-style: italic;
-  font-weight: 300 600;
-  font-display: swap;
-  src: url(/fonts/newsreader-italic-300_600.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
-@font-face {
-  font-family: 'Newsreader';
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url(/fonts/newsreader-normal-300_700.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-  }
-
-/* Design language follows craft.do: warm off-white paper, near-black ink,
-   a 400-weight serif for display, pill controls and large flat pastel panels. */
 :root {
   --ink: #030302;
   --paper: #fcf9f7;
-  --display: "Newsreader", Georgia, "Times New Roman", serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --muted: #4e4e4b;
   --faint: #76766f;
   --line: #e7e1dc;
@@ -51,7 +24,7 @@
   --pill: 999px;
   --shadow: 0 50px 40px rgba(0,0,0,.01), 0 20px 16px rgba(0,0,0,.02), 0 8px 8px rgba(0,0,0,.02), 0 2px 3px rgba(0,0,0,.03);
   --shadow-pill: 0 10px 20px rgba(0,0,0,.04), 0 2px 5px rgba(0,0,0,.05);
-  font: 400 100%/1.45 "Hanken Grotesk", system-ui, sans-serif;
+  font: 400 100%/1.45 var(--text);
   letter-spacing: -.012em;
   color: var(--ink);
   background: var(--paper);
@@ -65,7 +38,7 @@ body { overflow-wrap: anywhere; }
 h1, h2, h3, h4 { line-height: 1.1; text-wrap: balance; font-weight: 400; }
 h2 { font: 400 clamp(2rem, 3.6vw, 3.1rem)/1.1 var(--display); letter-spacing: -.025em; }
 h3 { margin: 40px 0 16px; font: 400 clamp(1.5rem, 2.4vw, 2rem)/1.2 var(--display); letter-spacing: -.028em; }
-h4 { margin: 24px 0 10px; font: 500 1rem/1.4 "Hanken Grotesk", sans-serif; }
+h4 { margin: 24px 0 10px; font: 500 1rem/1.4 var(--text); }
 p { color: var(--muted); }
 ul, ol { padding-left: 1.2rem; }
 li + li { margin-top: .45em; }
@@ -110,7 +83,7 @@ button:hover { background: #fff; color: var(--teal); box-shadow: 0 12px 24px rgb
   border-radius: var(--pill);
   box-shadow: var(--shadow);
 }
-.brand { display: flex; align-items: center; font: 600 1.4rem/1 "Hanken Grotesk", sans-serif; letter-spacing: -.045em; }
+.brand { display: flex; align-items: center; font: 600 1.4rem/1 var(--text); letter-spacing: -.045em; }
 .brand svg { width: 24px; margin-right: 8px; }
 .brand span, .brand svg { color: var(--teal); }
 .help, .link { background: none; box-shadow: none; padding-inline: 0; min-height: 0; }
@@ -262,7 +235,7 @@ section:not(.start) h2 { display: block; }
 section:not(.start) h2 span {
   display: block;
   margin-bottom: 10px;
-  font: 500 .95rem/1.4 "Hanken Grotesk", sans-serif;
+  font: 500 .95rem/1.4 var(--text);
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--faint);
@@ -294,7 +267,7 @@ dd { font: 400 1.5rem/1.15 var(--display); margin-top: 8px; letter-spacing: -.03
 dl .listed { background: var(--butter-soft); box-shadow: none; }
 dl .loans { background: var(--blue-soft); box-shadow: none; }
 dl :is(.net, .listed, .loans) dd { font-size: clamp(2.2rem, 3.6vw, 3.2rem); line-height: 1.05; letter-spacing: -.04em; }
-dd small { display: block; font: 400 .92rem/1.4 "Hanken Grotesk", sans-serif; letter-spacing: -.01em; color: var(--faint); margin-top: 10px; }
+dd small { display: block; font: 400 .92rem/1.4 var(--text); letter-spacing: -.01em; color: var(--faint); margin-top: 10px; }
 dl .net { background: var(--deep); color: #fff; box-shadow: none; }
 .net dt, .net small { color: #bcd6cb; }
 .warnings:has(#flags:empty):has(#flags-none[hidden]) { display: none; }
@@ -407,7 +380,7 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
 @container (width < 790px) { .scroll-hint:has(+ .table-wrap th:nth-child(5)) { display: block; } }
 @container (width < 630px) { .scroll-hint:has(+ .table-wrap th:nth-child(4)) { display: block; } }
 @container (width < 440px) { .scroll-hint:has(+ .table-wrap th:nth-child(3)) { display: block; } }
-.tag { display: block; width: fit-content; margin: 10px auto 0; padding: 4px 12px; border-radius: var(--pill); background: var(--ink); color: #fff; font: 500 .78rem/1.5 "Hanken Grotesk", sans-serif; letter-spacing: 0; }
+.tag { display: block; width: fit-content; margin: 10px auto 0; padding: 4px 12px; border-radius: var(--pill); background: var(--ink); color: #fff; font: 500 .78rem/1.5 var(--text); letter-spacing: 0; }
 #add-letter { margin-top: 24px; }
 @media (max-width: 960px) { .plan-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 740px) {
