@@ -34,18 +34,18 @@ AidLens is for high school seniors comparing offers, especially students who are
 
 ## How well does it read letters?
 
-On December 20, 2026, **23 of 24 fictional letters** passed every scored check through the live extraction endpoint, up from 21 in the first run. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
+On December 20, 2026, **all 24 fictional letters** passed every scored check through the live extraction endpoint. Earlier runs passed 21 and 23. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
 
 | Check | Matches |
 | --- | ---: |
-| Line amounts | 168 / 169 |
-| Categories of matched lines | 168 / 168 |
-| Grant and scholarship renewal terms | 50 / 50 |
-| Printed cost and aid totals | 34 / 35 |
+| Line amounts | 169 / 169 |
+| Categories of matched lines | 169 / 169 |
+| Grant and scholarship renewal terms | 51 / 51 |
+| Printed cost and aid totals | 35 / 35 |
 | Final balance or refund, including when absent | 24 / 24 |
 | Set of warning types per letter | 24 / 24 |
 
-In [case 23](eval/cases/23.png), the reader reported $20,260 for a grant worth $20,360 and understated total aid by $100. The scorer counted one missing amount and one extra amount. Across runs, errors on semester sums ranged from $40 to $160. Check those columns against the original before relying on a plan.
+Earlier runs missed semester sums by $40 to $160, so the reader now copies each term's amount and Rust adds them. Results still vary between runs: one run read a work-study line from a photo as a scholarship, and another misread a printed total. Check the figures against the original before relying on a plan.
 
 The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 
@@ -74,7 +74,7 @@ Open [localhost:8765](http://localhost:8765/). This serves the interface and sav
 
 ## Tests
 
-Run the 18 Rust tests and 15 Node tests from the repository root.
+Run the 19 Rust tests and 15 Node tests from the repository root.
 
 ```sh
 cargo test
