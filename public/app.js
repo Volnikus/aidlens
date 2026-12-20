@@ -41,6 +41,10 @@ let letter = null;
 let latest = 0; // id of the newest request; answers to older ones are ignored
 let latestPlan = 0;
 let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
+let shownPlan = null; // the plan on screen, so it can be added to the comparison
+let offers = []; // letters added to the comparison; kept only while the page is open
+const MAX_OFFERS = 4;
+const amount = (v) => (typeof v === 'number' ? money(v) : '—');
 
 // ---------- turning files into page images ----------
 
@@ -256,6 +260,8 @@ function showPick({ field, closest }) {
 }
 
 function showPlan(view) {
+  shownPlan = view;
+  Object.assign($('#save-offer'), { disabled: false, textContent: 'Add to comparison' });
   $('#plan-title').textContent = view.title ?? '';
   $('#plan-lead').textContent = view.lead ?? '';
   const numbers = [
@@ -299,6 +305,86 @@ function planNotes(view) {
     notes.push(`Your letter offers a ${money(plus)} Parent PLUS loan each year. This plan covers that part with your own loans instead. Either way, it is borrowed money.`);
   }
   return notes;
+}
+
+// ---------- comparing offers ----------
+
+const shownCollege = () => shownPlan.college_name || letter.college_name || 'Unnamed college';
+const sameCollege = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+function saveOffer() {
+  const college = shownCollege();
+  const replacing = offers.some((o) => sameCollege(o.college, college));
+  if (!replacing && offers.length >= MAX_OFFERS) {
+    setStatus(`You can compare up to ${MAX_OFFERS} letters. Remove one in step 4 first.`, true, '#plan-status');
+    return;
+  }
+  const offer = {
+    college,
+    feasible: shownPlan.feasible,
+    borrowed: shownPlan.borrowed,
+    monthly: shownPlan.monthly_payment,
+    repaid: shownPlan.total_repaid,
+    // same assumption as the plan: aid repeats for 4 years unless the letter says it doesn't
+    free: letter.aid
+      .filter((a) => a.kind === 'grant' || a.kind === 'scholarship')
+      .reduce((t, a) => t + a.amount * (a.renewable === false ? 1 : 4), 0),
+    redFlags: letterFlags(letter).filter((f) => f.level === 'danger').length,
+  };
+  // the same college again replaces its older plan
+  offers = [...offers.filter((o) => !sameCollege(o.college, college)), offer];
+  Object.assign($('#save-offer'), { disabled: true, textContent: 'Added to comparison ✓' });
+  setStatus(`${college} is in your comparison (step 4).`, false, '#plan-status');
+  renderCompare();
+}
+
+function renderCompare() {
+  $('#compare').hidden = !offers.length;
+  // plans that fit the budget first, then the lowest debt
+  const sorted = [...offers].sort((a, b) => Number(b.feasible) - Number(a.feasible) || (a.borrowed ?? Infinity) - (b.borrowed ?? Infinity));
+  const header = (text, scope) => Object.assign(el('th', text), { scope });
+  const head = document.createElement('tr');
+  head.append(
+    el('td', ''),
+    ...sorted.map((o, i) => {
+      const th = header(o.college, 'col');
+      const best = i === 0 && sorted.length > 1 && o.feasible && typeof o.borrowed === 'number';
+      if (best) th.append(Object.assign(el('span', 'Lowest debt'), { className: 'tag' }));
+      return th;
+    }),
+  );
+  const rows = [
+    ['Free money over 4 years', (o) => amount(o.free)],
+    ['Borrowed over 4 years', (o) => amount(o.borrowed)],
+    ['Monthly payment after college', (o) => `${amount(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
+    ['Total you would pay back', (o) => amount(o.repaid)],
+    ['Red flags in the letter', (o) => String(o.redFlags)],
+  ].map(([label, value]) => {
+    const tr = document.createElement('tr');
+    tr.append(header(label, 'row'), ...sorted.map((o) => el('td', value(o))));
+    return tr;
+  });
+  const removeRow = document.createElement('tr');
+  removeRow.append(
+    el('td', ''),
+    ...sorted.map((o) => {
+      const td = document.createElement('td');
+      td.append(removeButton(`Remove ${o.college} from the comparison`, () => {
+        offers = offers.filter((x) => x !== o);
+        const save = $('#save-offer');
+        if (shownPlan && sameCollege(o.college, shownCollege())) {
+          Object.assign(save, { disabled: false, textContent: 'Add to comparison' });
+        }
+        renderCompare();
+        // step 4 disappears with its last offer, so move focus somewhere still on screen
+        const canSave = !$('#plan-result').hidden && !save.disabled;
+        (offers.length ? $('#add-letter') : canSave ? save : $('#file')).focus();
+      }));
+      return td;
+    }),
+  );
+  const caption = Object.assign(el('caption', 'Your offers: plans that fit your budget first, then lowest debt'), { className: 'sr-only' });
+  $('#compare-table').replaceChildren(caption, head, ...rows, removeRow);
 }
 
 // ---------- editable tables ----------
@@ -412,6 +498,11 @@ $('#college').addEventListener('input', (e) => {
 });
 for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
 $('#plan-form').addEventListener('input', stalePlan);
+$('#save-offer').addEventListener('click', saveOffer);
+$('#add-letter').addEventListener('click', () => {
+  $('#step1').scrollIntoView({ behavior: 'smooth' });
+  $('#file').focus({ preventScroll: true });
+});
 $('#plan-form').addEventListener('submit', (e) => {
   e.preventDefault();
   handlePlan();

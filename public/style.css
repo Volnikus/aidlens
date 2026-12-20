@@ -62,4 +62,13 @@ h4 { font-size: 1rem; margin: 18px 0 6px; }
 .fix p { margin: 4px 0 0; }
 .notes { color: var(--muted); font-size: 0.9rem; }
 
+#save-offer { margin-top: 4px; }
+#save-offer:disabled { background: #fff; color: var(--muted); border-color: var(--line); cursor: default; }
+.compare { min-width: 480px; }
+.compare th[scope="col"] { color: var(--ink); font-size: 0.95rem; vertical-align: bottom; }
+.compare th[scope="row"] { color: var(--muted); font-weight: 600; }
+.compare td { font-weight: 700; }
+.tag { display: block; width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #e7f6ec; color: #116329; font-size: 0.8rem; }
+#add-letter { margin-top: 12px; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
