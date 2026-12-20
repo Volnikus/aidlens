@@ -776,3 +776,13 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   .slice-name { font-size: 27px; }
   .model-caption { max-width: 90%; }
 }
+
+/* A little life in the scene */
+@media (prefers-reduced-motion: no-preference) {
+  .flag { transform-box: fill-box; transform-origin: left center; animation: flag-wave 3.8s ease-in-out infinite; }
+  .lit { animation: window-glow 7s ease-in-out infinite; }
+  .slice-grants .lit { animation-delay: -2.1s; }
+  .slice-pay .lit { animation-delay: -4.3s; }
+}
+@keyframes flag-wave { 50% { transform: skewY(-4deg) scaleX(.93); } }
+@keyframes window-glow { 45% { opacity: .68; } }
