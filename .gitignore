@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# rust
+/target
+
+# vercel
+.vercel
+
+# local planning notes
+.claude/
