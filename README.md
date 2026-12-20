@@ -1,84 +1,94 @@
-# AidLens: see what your college aid letter really costs
+# AidLens
 
-**Live demo: https://aidlens-three.vercel.app** (click a sample letter, no upload needed)
+[Try AidLens](https://aidlens-three.vercel.app/) · [See the accuracy results](eval/RESULTS.md) · [Cosmo Hacks 2026](https://www.cosmohacks.com/)
 
-Built for Cosmo Hacks 2026 · theme: Tech for Student & Community Life
+The Minnesota sample letter says the student has **$9,900** left to pay. After grants and scholarships, the year costs **$23,900**. What explains the **$14,000** gap?
 
-## The problem
+The letter counted $11,500 in loans and $2,500 in work-study as aid. The family would have to repay the loans. The student would have to earn the wages. AidLens shows how those amounts fit together and gives the student questions to take to the financial aid office.
 
-When high-school seniors get into college, they get financial aid letters. These letters mix grants, loans and work-study into one "aid" number, and many leave out the real price.
+![Step 2 of the Minnesota example. The price bar adds $9,900 on the letter, $11,500 in loans and $2,500 in work-study to reach $23,900. Four warnings explain the offer.](docs/screenshot.png)
 
-- About 9 in 10 colleges leave out or understate the net price in their aid offers ([GAO-23-104708](https://www.gao.gov/products/gao-23-104708), 2022).
-- In 515 letters, the same federal loan had 136 different names, and 24 letters never used the word "loan" ([uAspire & New America](https://www.newamerica.org/education-policy/policy-papers/decoding-cost-college/), 2018).
+## Try two offers in the demo
 
-So students compare colleges by "total aid" and can pick the one that leaves them tens of thousands of dollars deeper in debt.
+1. Open the [live demo](https://aidlens-three.vercel.app/) and choose **University of Minnesota**. Try these fictional letters without uploading a personal document.
+2. In **Review costs**, check the price bar and the $6,000 Parent PLUS loan. Choose **Copy the questions** to get a list you can paste into an email.
+3. For **Your 4-year plan**, choose **Minnesota**, enter **Economics** and leave the annual family contribution at **$0**. Select **Show my plan**, then **Add to comparison**. In this example, GradBuddy estimates $92,471 in borrowing over four years.
+4. Choose **Check another letter** and select **Arizona State University**. Use the same answers and select **Arizona State University Campus Immersion** if prompted. Look for the renewal scenario before adding the second offer.
 
-**Who it's for:** high-school seniors, especially the first in their family to go to college, who compare offers between December and the May 1 decision day, and the counselors who help them.
+The Arizona sample lists $12,800 in grants and scholarships without saying whether they renew. With these inputs, the live plan estimated **$105,961** in borrowing if they renew and **$144,361** if both stop after year one. With **$38,400** at stake, the student can ask what it takes to keep each award before committing.
+
+## Why this matters
+
+The [U.S. Government Accountability Office](https://www.gao.gov/products/gao-23-104708) estimated that about 9 in 10 colleges omitted or understated the net price in their offers. [New America and uAspire](https://www.newamerica.org/education-policy/policy-papers/decoding-cost-college/) found 136 different names for the same federal loan in 515 letters.
+
+AidLens is for high school seniors comparing offers, especially students who are the first in their families to attend college, and the counselors who help them. It was built for the **Tech for Student & Community Life** theme at Cosmo Hacks 2026.
+
+[TuitionFit](https://tuitionfit.org/) helps families evaluate award letters. The CFPB’s [Your financial path to graduation](https://www.consumerfinance.gov/paying-for-college/your-financial-path-to-graduation/) helps students estimate costs and debt. AidLens connects those decisions by tracing a gap back to the student’s own offer, turning each warning into a question and showing how an uncertain answer could change borrowing.
 
 ## What it does
 
-1. **Reads the letter.** Upload a photo, screenshot or PDF. An AI model copies every line into a strict format.
-2. **Lets you check it.** Every number is editable. A summary splits free money, money you must earn, and loans.
-3. **Shows red flags.** Rules catch what the letter hides: loans called "awards", a parent loan counted as aid, a bottom line that subtracts loans, one-year-only grants, missing housing costs, totals that don't add up.
-4. **Plans 4 years.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) turns the real numbers into how much you'd borrow, your monthly payment and when you'd be debt-free, compared with the expected salary for your major at that college.
-5. **Compares offers.** Up to 4 letters side by side, plans that fit your budget first.
+- **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
+- **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals.
+- **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. When renewal terms are unclear, AidLens requests a second plan with that aid ending after the first year.
+- **Compare up to four offers.** Plans within budget appear first, then lower debt. Different states, majors or family contributions trigger a warning and suppress the lowest-debt label. The list lasts only while the page stays open.
 
-**Example** (sample letter, fictional student): the University of Minnesota sample says *"Your remaining cost: $9,900"*. AidLens shows that $11,500 of the "aid" is loans, that the real cost this year is $23,900, and that over four years an Economics student would borrow $92,471, more than the expected $74,244 salary can comfortably repay.
+## How well does it read letters?
+
+On December 20, 2026, **23 of 24 fictional letters** passed every scored check through the live extraction endpoint, up from 21 in the first run. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
+
+| Check | Matches |
+| --- | ---: |
+| Line amounts | 168 / 169 |
+| Categories of matched lines | 168 / 168 |
+| Grant and scholarship renewal terms | 50 / 50 |
+| Printed cost and aid totals | 34 / 35 |
+| Final balance or refund, including when absent | 24 / 24 |
+| Set of warning types per letter | 24 / 24 |
+
+In [case 23](eval/cases/23.png), the reader reported $20,260 for a grant worth $20,360 and understated total aid by $100. The scorer counted one missing amount and one extra amount. Across runs, errors on semester sums ranged from $40 to $160. Check those columns against the original before relying on a plan.
+
+The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 
 ## How it works
 
+1. **Browser.** Plain HTML, CSS and JavaScript run without a build step. [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) renders PDFs locally. The browser resizes the pages before sending them.
+2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. [Rust checks](src/lib.rs) handle federal program names, refund signs and totals mistaken for balances. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
+3. **Review.** [JavaScript rules](public/flags.js) calculate the price, identify issues and generate questions in the browser. Editing an amount does not send the letter back to Grok.
+4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income.
+
+### Limits and saved examples
+
+Plans cover U.S. bachelor’s degrees. Missing costs may require estimates. If a letter lists only a total, the review uses it and the plan explains why GradBuddy estimates the individual costs. AidLens displays estimated monthly payments rounded up to a multiple of $10. Confirm the figures with the college before deciding.
+
+If extraction fails, sample letters have saved readings. If planning fails, AidLens can show a dated plan when the sample figures and campus match the saved example. Use Minnesota as the home state, Economics as the major and $0 as the annual family contribution. The extra renewal calculation requires a live response.
+
+## Run locally
+
+From the repository root, start the static site with Python 3.
+
+```sh
+python -m http.server 8765 --directory public
 ```
-browser (HTML/CSS/JS, no build step)
-  │  photo / PDF → page images (PDF pages drawn with pdf.js)
-  ▼
-/api/extract  (Rust, Vercel Function)
-  │  → xAI Grok vision with a strict JSON schema, storage turned off
-  │  ← typed letter; Rust rejects anything that doesn't fit the schema
-  ▼
-editable table + summary + red flags (public/flags.js, runs on every edit)
-  ▼
-/api/plan  (Rust, Vercel Function)
-  │  → GradBuddy Plan API with the checked numbers
-  ▼
-4-year plan → comparison table
-```
 
-Decisions worth knowing:
-
-- **Rust for the server.** Strict types turn the AI's answer into checked data. Rust also fixes a mistake the model made in testing: it read "Your total award" as the amount owed.
-- **Red flags in the browser.** They update instantly while the student edits the table, with no network call.
-- **No family income asked.** GradBuddy needs it only to estimate grants. We send the letter's real grants instead; I checked that the income value then doesn't change the plan.
-- **Privacy.** Nothing is stored. The Grok request uses `store: false`. pdf.js is served from this site, not a CDN, and a Content Security Policy only allows the site's own files.
-- **Cost control.** The AI key lives only on the server, requests are size-limited and rate-limited, and sample letters fall back to saved readings if the AI is unavailable.
-
-## What works and its limits
-
-Working on the live site: reading photos, screenshots and PDFs; editing; red flags; 4-year plans; comparison.
-
-Limits: US colleges only (GradBuddy uses federal IPEDS data); bachelor's degrees only (two-year colleges get a clear message); up to 3 pages per letter; the AI can misread a blurry photo, so step 2 asks the student to check every number. AidLens gives estimates, not financial advice.
+Open [localhost:8765](http://localhost:8765/). This serves the interface and saved examples. Use the live demo for the Rust functions on Vercel.
 
 ## Tests
 
-```
-cargo test                          # 16 Rust tests: letter format, parsing, page checks, GradBuddy mapping
-node --test "tests/*.test.mjs"      # 11 tests for the red-flag rules
-cargo test -- --ignored             # live checks: Grok reads the 3 samples (~$0.005), GradBuddy plans them (free)
+Run the 18 Rust tests and 15 Node tests from the repository root.
+
+```sh
+cargo test
+node --test "tests/*.test.mjs"
 ```
 
-The live checks need `XAI_API_KEY` in a `.env` file (see `.env.example`). Grok reads all three sample letters at 100% accuracy against the expected values in `public/samples/*.json`.
+Two additional Rust tests call external services and are skipped by default. Run them with `cargo test -- --ignored`. The Grok test uses paid API credits and requires `XAI_API_KEY` in a local `.env` file. See [the example configuration](.env.example).
 
 ## How AI was used
 
-- **In the product:** xAI Grok (`grok-4.20-0309-non-reasoning`) reads the letter images and returns JSON. Rust checks its output, and the student checks every number before anything else happens.
-- **While building:** I used an AI coding assistant (Claude Code) to help plan, write and review code. I reviewed and tested every part, and I can explain how each piece works and why it was built that way.
+- **xAI Grok** (`grok-4.20-0309-non-reasoning`) reads the letter images into structured fields. Rust checks the response, JavaScript applies the warning rules, and GradBuddy provides the repayment estimates.
+- **Claude Code** helped plan the project, write implementation code and review it.
+- **ChatGPT and Codex (Astra)** helped redesign and implement the frontend, test the site in a browser, audit financial edge cases and prepare the submission materials.
 
 ## Credits
 
-- [GradBuddy Plan API](https://uat.gradbuddy.io/developers): costs, aid and salary data and repayment plans
-- [xAI Grok API](https://docs.grok.com): reading the letters
-- [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0, copy in `public/vendor/pdfjs`)
-- Rust crates: `vercel_runtime`, `tokio`, `serde`, `serde_json`, `reqwest`, `http-body-util`
-- Research: GAO-23-104708; uAspire & New America, *Decoding the Cost of College* (2018)
-- The sample letters in `samples/` are fictional and were made for this demo. They were not issued by the colleges named.
-
-**Built with:** Rust, JavaScript, HTML, CSS, Vercel, xAI Grok, GradBuddy API
+The sample letters and evaluation cases are fictional. The named universities did not issue them. AidLens uses [GradBuddy](https://uat.gradbuddy.io/developers), [xAI](https://docs.grok.com/), [pdf.js under Apache 2.0](public/vendor/pdfjs/LICENSE) and the Rust libraries listed in [Cargo.toml](Cargo.toml).
