@@ -225,7 +225,8 @@ fn federal_kind(label: &str) -> Option<AidKind> {
         Some(AidKind::SubsidizedLoan)
     } else if words.contains(&"plus") && words.contains(&"parent") {
         Some(AidKind::ParentPlusLoan)
-    } else if l.contains("work-study") || l.contains("work study") || words.contains(&"fws") {
+    } else if (words.contains(&"work") && words.contains(&"study")) || words.contains(&"fws") {
+        // any dash or space between the words: photos come back with "Work–Study" too
         Some(AidKind::WorkStudy)
     } else {
         None
@@ -340,12 +341,13 @@ mod tests {
             aid("Federal Direct Stafford Loan - Unsubsidized", "subsidized_loan"),
             aid("Federal PLUS (Parent)", "grant"),
             aid("FWS (estimated earnings)", "grant"),
+            aid("Federal Work–Study", "scholarship"),
             aid("University Grant", "grant"),
             aid("Subsidized Housing Grant", "grant"),
         ]);
         let kinds: Vec<AidKind> = parsed(letter).aid.iter().map(|a| a.kind).collect();
         use AidKind::*;
-        assert_eq!(kinds, [SubsidizedLoan, UnsubsidizedLoan, ParentPlusLoan, WorkStudy, Grant, Grant]);
+        assert_eq!(kinds, [SubsidizedLoan, UnsubsidizedLoan, ParentPlusLoan, WorkStudy, WorkStudy, Grant, Grant]);
     }
 
     #[test]
