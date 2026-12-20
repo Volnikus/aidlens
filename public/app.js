@@ -120,6 +120,12 @@ async function readWithAi(pages) {
 function setStatus(message, isError = false, target = '#status') {
   $(target).textContent = message;
   $(target).classList.toggle('error', isError);
+  $(target).classList.remove('pending');
+}
+
+function showProgress(message, target = '#status') {
+  setStatus(message, false, target);
+  $(target).classList.add('pending');
 }
 
 function showPreview(pages) {
@@ -130,13 +136,13 @@ function showPreview(pages) {
 
 async function handleUpload(files) {
   const id = ++latest;
-  setStatus('Preparing pages…');
+  showProgress('Preparing pages…');
   try {
     const { pages, skipped } = await filesToPages(files);
     if (!pages.length) throw new Error('No pages found in that file.');
     if (id !== latest) return;
     showPreview(pages);
-    setStatus('Reading your letter with AI. This takes about 10 seconds…');
+    showProgress('Reading your letter with AI. This takes about 10 seconds…');
     const data = await readWithAi(pages);
     if (id !== latest) return;
     load(data);
@@ -150,7 +156,7 @@ async function handleSample(n) {
   const id = ++latest;
   const src = `/samples/letter-${n}.png`;
   showPreview([src]);
-  setStatus('Reading the sample letter with AI…');
+  showProgress('Reading the sample letter with AI…');
   let data;
   let note = 'Done. Check the numbers below.';
   try {
@@ -192,7 +198,7 @@ function load(data) {
   $('#pick').hidden = true;
   setStatus('', false, '#plan-status');
   renderTables();
-  $('#review').scrollIntoView({ behavior: 'smooth' });
+  $('#review').scrollIntoView();
 }
 
 // ---------- 4-year plan from GradBuddy ----------
@@ -200,7 +206,7 @@ function load(data) {
 async function handlePlan() {
   const id = ++latestPlan;
   $('#pick').hidden = true;
-  setStatus('Making your 4-year plan…', false, '#plan-status');
+  showProgress('Making your 4-year plan…', '#plan-status');
   try {
     const res = await fetch('/api/plan', {
       method: 'POST',
@@ -262,7 +268,8 @@ function showPick({ field, closest }) {
 // GradBuddy rounds the monthly payment separately in its English explanations.
 // Match the payment phrases, since the same amount may also be a budget or a minimum.
 function paymentText(text, payment) {
-  if (!text || !Number.isFinite(payment)) return text ?? '';
+  if (typeof text !== 'string') return '';
+  if (!Number.isFinite(payment)) return text;
   const quote = /(paying it back takes at least|loans would need about|we suggest you pay) ~?\$[\d,]+(?:\.\d+)?(?= (?:a|per) month\b)/gi;
   return text.replace(quote, (_, label) => `${label} ${money(payment)}`);
 }
@@ -297,7 +304,7 @@ function showPlan(view) {
   $('#plan-link').hidden = !view.link;
   if (view.link) $('#plan-link').href = view.link;
   $('#plan-result').hidden = false;
-  $('#plan-result').scrollIntoView({ behavior: 'smooth' });
+  $('#plan-result').scrollIntoView();
 }
 
 function planNotes(view) {
@@ -531,7 +538,7 @@ for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Opti
 $('#plan-form').addEventListener('input', stalePlan);
 $('#save-offer').addEventListener('click', saveOffer);
 $('#add-letter').addEventListener('click', () => {
-  $('#step1').scrollIntoView({ behavior: 'smooth' });
+  $('#step1').scrollIntoView();
   $('#file').focus({ preventScroll: true });
 });
 $('#plan-form').addEventListener('submit', (e) => {
