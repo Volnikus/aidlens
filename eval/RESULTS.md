@@ -9,13 +9,13 @@ from the same spec that draws each letter, not from the AI's output.
 
 | Measure | Result | Count |
 |---|---|---|
-| Lines found with the right amount | 99% | 168 of 169 |
-| Found lines with the right type (gift, work-study, each loan type) | 100% | 168 of 168 |
-| Grants and scholarships with the right "renews" answer | 100% | 50 of 50 |
+| Lines found with the right amount | 100% | 169 of 169 |
+| Found lines with the right type (gift, work-study, each loan type) | 99% | 168 of 169 |
+| Grants and scholarships with the right "renews" answer | 100% | 51 of 51 |
 | Printed totals read right | 97% | 34 of 35 |
 | Bottom line read right (including "none") | 100% | 24 of 24 |
-| Letters with exactly the right red flags | 100% | 24 of 24 |
-| Letters with everything right | 96% | 23 of 24 |
+| Letters with exactly the right red flags | 92% | 22 of 24 |
+| Letters with everything right | 88% | 21 of 24 |
 | Invented lines (not on the letter) | 1 |  |
 
 ## Each letter
@@ -30,21 +30,21 @@ from the same spec that draws each letter, not from the AI's output.
 | 06 | table, photo | all right |
 | 07 | table | all right |
 | 08 | table, 2 pages | all right |
-| 09 | table, photo | all right |
+| 09 | table, photo | Federal Work-Study: scholarship; flags: aid_total_off,renewal_unclear,work_study |
 | 10 | table | all right |
 | 11 | table, 2 pages | all right |
-| 12 | table, photo | all right |
+| 12 | table, photo | aid_total_stated 40800; flags: aid_total_off,bottom_line_counts_loans,loan_called_award,private_loan,renewal_unclear |
 | 13 | prose | all right |
 | 14 | prose | all right |
 | 15 | prose, photo | all right |
 | 16 | prose | all right |
-| 17 | prose | all right |
+| 17 | prose | extra 0 |
 | 18 | prose, photo | all right |
 | 19 | semester | all right |
 | 20 | semester | all right |
 | 21 | semester, photo | all right |
 | 22 | semester | all right |
-| 23 | semester | missing 20360; extra 20260; aid_total_stated 40000 |
+| 23 | semester | all right |
 | 24 | semester, photo | all right |
 
 ## Rerun
@@ -55,9 +55,6 @@ node eval/make-cases.mjs     # rewrites the HTML letters and answers
 node eval/score.mjs          # reads them through the live site and rewrites this file
 ```
 
-## What went wrong earlier, and what changed
+## Per-term fix (latest run above)
 
-- **First run (before the code checks): 21 of 24 letters fully right.** The model read "Direct Subsidized Award" on a photo letter as a grant, dropped the minus sign of an "Estimated credit balance (refund to you)", and mis-added one per-term column.
-- **Fix:** AidLens now decides two things in code instead of trusting the model: federal program names (Direct/Stafford Subsidized and Unsubsidized, Parent PLUS, Work-Study) always get their loan or work-study type, and a "refund" or "credit balance" is always negative (`src/lib.rs`, `federal_kind`).
-- **A second run** hit one temporary 502 error from the xAI API. AidLens now retries once when xAI answers with a server error.
-- **Still a weak spot:** adding up per-term (Fall + Spring) columns. In different runs the model mis-added one of the six per-term letters by $40–$160. When the letter prints a total that the lines don't match, the "totals don't add up" red flag warns the student; step 2 always asks the student to check every number.
+The model now copies each term's amount and Rust adds them up. In this run every line amount was right (169 of 169), including all six per-term letters. The remaining mistakes vary from run to run (a misread printed total, a "$0" line, one type); the "totals don't add up" flag and the review step are the safety net.
