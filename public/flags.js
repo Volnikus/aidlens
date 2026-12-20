@@ -1,0 +1,94 @@
+// Red flags: what a financial aid letter hides or makes confusing.
+// Pure functions with no page access, so `node --test "tests/*.test.mjs"` can check them.
+
+const GIFT = ['grant', 'scholarship'];
+const LOANS = ['subsidized_loan', 'unsubsidized_loan', 'parent_plus_loan', 'private_loan'];
+const TOLERANCE = 100; // dollars; rounding on a letter shouldn't raise a flag
+
+export const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+const sum = (items) => items.reduce((total, x) => total + x.amount, 0);
+const names = (items) => items.map((x) => `"${x.label || 'an unnamed line'}"`).join(', ');
+
+export function letterFlags(letter) {
+  const flags = [];
+  const add = (id, level, title, detail) => flags.push({ id, level, title, detail });
+  // $0 rows are blanks the student added or aid they turned down
+  const aid = letter.aid.filter((a) => a.amount > 0);
+  const gifts = aid.filter((a) => GIFT.includes(a.kind));
+  const ofKind = (kind) => sum(aid.filter((a) => a.kind === kind));
+  const costLines = sum(letter.costs);
+  // some letters print only a total cost; that still counts as stating the cost
+  const cost = costLines || letter.cost_total_stated || 0;
+  const free = sum(gifts);
+  if (!cost && !aid.length) return flags; // nothing entered yet
+
+  // Parent PLUS has its own card below
+  const awardLoans = aid.filter((a) => LOANS.includes(a.kind) && a.kind !== 'parent_plus_loan' && !/loan/i.test(a.label));
+  if (awardLoans.length) {
+    const many = awardLoans.length > 1;
+    add('loan_called_award', 'danger', 'Loans are called awards',
+      `${names(awardLoans)} ${many ? 'are loans' : 'is a loan'}. You must pay ${many ? 'them' : 'it'} back, even though the letter doesn't say "loan".`);
+  }
+
+  const plus = ofKind('parent_plus_loan');
+  if (plus) {
+    add('parent_loan_as_aid', 'danger', "Your parents' loan is listed as aid",
+      `The letter counts a ${money(plus)} Parent PLUS loan as aid. Your parents would borrow it in their own name, at a higher interest rate than student loans, and must repay it.`);
+  }
+
+  const privateLoans = ofKind('private_loan');
+  if (privateLoans) {
+    add('private_loan', 'danger', 'A private loan is suggested',
+      `Private loans (${money(privateLoans)} here) usually cost more than federal loans and have fewer protections if you lose your job. Use federal loans first.`);
+  }
+
+  if (!cost) {
+    add('no_cost', 'danger', "The letter doesn't say what college costs",
+      "Without the full cost, you can't tell how much you'd still owe. Ask the college for its cost of attendance. Step 3 estimates it for you.");
+  } else if (costLines && !letter.costs.some((c) => c.kind === 'housing_food' && c.amount > 0)) {
+    add('missing_living_costs', 'warning', "Housing and food aren't in the cost",
+      'The cost on the letter leaves out where you live and what you eat, often the biggest part of the bill. Step 3 adds an estimate.');
+  }
+
+  // GAO's rule for an honest net price: cost minus grants and scholarships only
+  const real = cost - free;
+  const bottom = letter.bottom_line;
+  if (cost && bottom && bottom.amount < real - TOLERANCE) {
+    if (bottom.amount < 0) {
+      add('bottom_line_counts_loans', 'danger', 'The "refund" is borrowed money',
+        `The letter promises ${money(-bottom.amount)} back, but after grants and scholarships the costs on this letter still come to ${money(Math.max(0, real))}. The refund comes from loans you must repay.`);
+    } else {
+      add('bottom_line_counts_loans', 'danger', 'The bottom line treats loans as discounts',
+        `The letter says "${bottom.label}": ${money(bottom.amount)}. After grants and scholarships, this year really costs ${money(real)}. The other ${money(real - bottom.amount)} is loans and work-study.`);
+    }
+  }
+
+  const oneYear = gifts.filter((a) => a.renewable === false);
+  if (oneYear.length) {
+    add('one_year_aid', 'warning', 'Some free money is for one year only',
+      `${names(oneYear)} won't come back after the first year. Over the next three years, that's ${money(sum(oneYear) * 3)} you'd have to cover another way.`);
+  }
+
+  const unclear = gifts.filter((a) => a.renewable === null);
+  if (unclear.length) {
+    add('renewal_unclear', 'warning', "The letter doesn't say if aid repeats",
+      `Ask the college whether ${names(unclear)} renew each year and what you need to keep them, like a minimum GPA.`);
+  }
+
+  const workStudy = ofKind('work_study');
+  if (workStudy) {
+    add('work_study', 'warning', "Work-study isn't money off your bill",
+      `The ${money(workStudy)} in work-study is pay from a campus job you'd have to find and work during the year. It doesn't lower what you owe the college upfront.`);
+  }
+
+  for (const [what, stated, lines] of [['aid', letter.aid_total_stated, sum(aid)], ['cost', letter.cost_total_stated, costLines]]) {
+    // a total with no lines under it is the only number we have, not a mismatch
+    if (stated != null && lines && Math.abs(stated - lines) > TOLERANCE) {
+      add(`${what}_total_off`, 'warning', "The totals don't add up",
+        `The letter's total ${what} is ${money(stated)}, but its lines add up to ${money(lines)}. Check the numbers in step 2 against your letter.`);
+    }
+  }
+
+  // red flags first, the order within each level stays as above
+  return flags.sort((a, b) => (a.level === b.level ? 0 : a.level === 'danger' ? -1 : 1));
+}
