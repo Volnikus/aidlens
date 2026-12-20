@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AidLens</title>
+</head>
+<body>
+  <main>
+    <h1>AidLens</h1>
+    <p>See what your college financial aid letter really costs.</p>
+    <p id="status" role="status">Checking server…</p>
+  </main>
+  <script>
+    const status = document.getElementById('status');
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d) => { status.textContent = d.ok ? 'Server is up' : 'Server error'; })
+      .catch(() => { status.textContent = 'Server is not reachable'; });
+  </script>
+</body>
+</html>
