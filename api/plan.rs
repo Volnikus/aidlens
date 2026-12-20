@@ -28,6 +28,7 @@ async fn handler(req: Request) -> Result<Response<Value>, Error> {
     match fetch_plan(&reqwest::Client::new(), &plan).await {
         Ok(PlanOutcome::Plan(view)) => json_response(200, view),
         Ok(PlanOutcome::Pick(pick)) => json_response(422, pick),
+        Ok(PlanOutcome::Refused(reason)) => error_response(422, &reason),
         Err(e) => {
             eprintln!("plan failed: {e}");
             error_response(502, "GradBuddy couldn't make a plan right now. Try again in a minute.")

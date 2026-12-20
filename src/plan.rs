@@ -10,6 +10,8 @@ pub const GRADBUDDY_URL: &str = "https://plan.gradbuddy.io/v1/plan";
 /// estimate, so the value doesn't change the plan (checked: $30k and $150k gave identical plans).
 /// We never ask families for their income.
 const PLACEHOLDER_FAMILY_INCOME: u32 = 150_000;
+/// no single line of a letter is this big; also keeps the u32 sums far from overflowing
+const MAX_AMOUNT: u32 = 1_000_000;
 
 #[derive(Debug, Deserialize)]
 pub struct PlanRequest {
@@ -30,6 +32,8 @@ pub enum PlanOutcome {
     Plan(Value),
     /// GradBuddy didn't know the college or major and offered close matches
     Pick(Value),
+    /// GradBuddy can't plan these inputs, e.g. a college with no bachelor's degree
+    Refused(String),
 }
 
 impl PlanRequest {
@@ -47,6 +51,10 @@ impl PlanRequest {
         }
         if self.letter.aid.len() + self.letter.costs.len() > 60 {
             return Err("The letter has too many lines.".into());
+        }
+        let amounts = self.letter.costs.iter().map(|c| c.amount).chain(self.letter.aid.iter().map(|a| a.amount));
+        if amounts.chain([self.family_pays]).any(|a| a > MAX_AMOUNT) {
+            return Err("An amount looks too large. Check for extra zeros.".into());
         }
         Ok(())
     }
@@ -94,11 +102,13 @@ pub fn gradbuddy_request(req: &PlanRequest) -> Value {
 pub fn plan_view(gb: &Value) -> Value {
     let feasible = gb["outcome"]["kind"] == "plan";
     let (borrowed, monthly, total_repaid) = if feasible {
-        (&gb["headline"]["total_borrowed"], &gb["headline"]["monthly_payment"], &gb["result"]["total_cost"])
+        // a "no-loans" plan has no payment in its headline
+        let monthly = if gb["headline"]["kind"] == "no-loans" { json!(0) } else { gb["headline"]["monthly_payment"].clone() };
+        (gb["result"]["total_borrowed"].clone(), monthly, gb["result"]["total_cost"].clone())
     } else {
         // over budget: show the cheapest fixed payment that would still work
         let cheapest = &gb["lowest_fixed_payment"];
-        (&gb["outcome"]["borrowed_if_funded"]["borrowed"], &cheapest["monthly_payment"], &cheapest["result"]["total_cost"])
+        (gb["outcome"]["borrowed_if_funded"]["borrowed"].clone(), cheapest["monthly_payment"].clone(), cheapest["result"]["total_cost"].clone())
     };
     let filled = gb["defaults"]["filled"].as_array();
     let estimated: Vec<&str> = ["tuition", "room_and_board", "other_expenses"]
@@ -150,13 +160,23 @@ pub async fn fetch_plan(client: &reqwest::Client, req: &PlanRequest) -> Result<P
         .map_err(|e| format!("GradBuddy request failed: {e}"))?;
     let status = res.status();
     let body: Value = res.json().await.map_err(|e| format!("GradBuddy sent non-JSON ({status}): {e}"))?;
+    read_answer(status, &body)
+}
+
+fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome, String> {
     if status.is_success() {
-        return Ok(PlanOutcome::Plan(plan_view(&body)));
+        return Ok(PlanOutcome::Plan(plan_view(body)));
     }
-    if let Some(pick) = suggestions(&body) {
-        return Ok(PlanOutcome::Pick(pick));
+    if status.is_client_error() {
+        if let Some(pick) = suggestions(body) {
+            return Ok(PlanOutcome::Pick(pick));
+        }
+        // retrying won't help; GradBuddy's own sentence says what is wrong
+        let reason = body["error"].as_str().unwrap_or("GradBuddy couldn't use these numbers.");
+        return Ok(PlanOutcome::Refused(reason.chars().take(300).collect()));
     }
-    Err(format!("GradBuddy returned {status}: {}", body["error"].as_str().unwrap_or("")))
+    let detail: String = body.to_string().chars().take(200).collect();
+    Err(format!("GradBuddy returned {status}: {detail}"))
 }
 
 #[cfg(test)]
@@ -229,6 +249,15 @@ mod tests {
         assert!(req.check().is_err());
         req.major = "x".repeat(121);
         assert!(req.check().is_err());
+
+        let mut req = request(LETTER_1);
+        req.letter.aid[0].amount = MAX_AMOUNT;
+        assert!(req.check().is_ok());
+        req.letter.aid[0].amount = MAX_AMOUNT + 1;
+        assert!(req.check().is_err());
+        let mut req = request(LETTER_1);
+        req.family_pays = MAX_AMOUNT + 1;
+        assert!(req.check().is_err());
     }
 
     #[test]
@@ -237,7 +266,7 @@ mod tests {
             "outcome": { "kind": "plan" },
             "headline": { "total_borrowed": 105961.07, "monthly_payment": 1754.62,
                           "breakdown": { "loans": [{ "name": "Federal, unsubsidized", "borrowed": 26715 }] } },
-            "result": { "total_cost": 189012.45 },
+            "result": { "total_borrowed": 105961.07, "total_cost": 189012.45 },
             "explanation": { "title": "Borrow $105,961.", "lead": "lead", "details": ["d"], "fixes": [] },
             "person": { "starting_income": 105277, "starting_income_source": { "data_year": 2022 } },
             "defaults": { "filled": ["starting_income", "room_and_board", "other_expenses"] },
@@ -268,6 +297,38 @@ mod tests {
         assert_eq!(view["monthly_payment"], 1353);
         assert_eq!(view["total_repaid"], 175373.33);
         assert_eq!(view["link"], Value::Null);
+    }
+
+    #[test]
+    fn view_of_a_plan_with_no_loans() {
+        // live GradBuddy shape when grants cover everything
+        let gb = json!({
+            "outcome": { "kind": "plan" },
+            "headline": { "kind": "no-loans" },
+            "result": { "total_borrowed": 0, "total_cost": 0 },
+            "explanation": { "title": "No loans needed" }
+        });
+        let view = plan_view(&gb);
+        assert_eq!(view["feasible"], true);
+        assert_eq!(view["borrowed"], 0);
+        assert_eq!(view["monthly_payment"], 0);
+        assert_eq!(view["total_repaid"], 0);
+    }
+
+    #[test]
+    fn answers_map_to_outcomes() {
+        use reqwest::StatusCode;
+        assert!(matches!(read_answer(StatusCode::OK, &json!({})), Ok(PlanOutcome::Plan(_))));
+        let unknown_major = json!({ "field": "major", "closest": [{ "value": "Economics", "label": "Economics" }] });
+        assert!(matches!(read_answer(StatusCode::BAD_REQUEST, &unknown_major), Ok(PlanOutcome::Pick(_))));
+        // live GradBuddy answer for a two-year college
+        let no_bachelors = json!({ "error": "Arizona Western College does not award a bachelors degree. It awards: associates.",
+                                   "field": "degree_type", "closest": [{ "value": "associates", "label": "Associate's (2 years)" }] });
+        match read_answer(StatusCode::BAD_REQUEST, &no_bachelors) {
+            Ok(PlanOutcome::Refused(reason)) => assert!(reason.contains("does not award a bachelors degree")),
+            _ => panic!("a college without bachelor's degrees should be refused with GradBuddy's reason"),
+        }
+        assert!(read_answer(StatusCode::BAD_GATEWAY, &json!({ "error": "down" })).is_err());
     }
 
     #[test]
