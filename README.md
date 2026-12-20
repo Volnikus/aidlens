@@ -83,12 +83,6 @@ node --test "tests/*.test.mjs"
 
 Two additional Rust tests call external services and are skipped by default. Run them with `cargo test -- --ignored`. The Grok test uses paid API credits and requires `XAI_API_KEY` in a local `.env` file. See [the example configuration](.env.example).
 
-## How AI was used
-
-- **xAI Grok** (`grok-4.20-0309-non-reasoning`) reads the letter images into structured fields. Rust checks the response, JavaScript applies the warning rules, and GradBuddy provides the repayment estimates.
-- **Claude Code** helped plan the project, write implementation code and review it.
-- **ChatGPT and Codex (Astra)** helped redesign and implement the frontend, test the site in a browser, audit financial edge cases and prepare the submission materials.
-
 ## Credits
 
 The sample letters and evaluation cases are fictional. The named universities did not issue them. AidLens uses [GradBuddy](https://uat.gradbuddy.io/developers), [xAI](https://docs.grok.com/), [pdf.js under Apache 2.0](public/vendor/pdfjs/LICENSE) and the Rust libraries listed in [Cargo.toml](Cargo.toml).
