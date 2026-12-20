@@ -11,10 +11,13 @@
   background: var(--bg);
 }
 body { margin: 0; }
-header, main { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+header, main, footer { max-width: 880px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 32px; }
 h1 { margin: 0; font-size: 2rem; }
-header p { margin: 4px 0 0; color: var(--muted); font-size: 1.1rem; }
+.tagline { margin: 4px 0 0; font-size: 1.15rem; font-weight: 600; }
+.intro { margin: 8px 0 0; color: var(--muted); max-width: 65ch; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 32px; }
 section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin: 20px 0; }
 h2 { margin-top: 0; font-size: 1.25rem; }
 h3 { font-size: 1.05rem; margin: 24px 0 8px; }
@@ -66,7 +69,7 @@ h4 { font-size: 1rem; margin: 18px 0 6px; }
 #save-offer:disabled { background: #fff; color: var(--muted); border-color: var(--line); cursor: default; }
 .compare { min-width: 480px; }
 .compare th[scope="col"] { color: var(--ink); font-size: 0.95rem; vertical-align: bottom; }
-.compare th[scope="row"] { color: var(--muted); font-weight: 600; }
+.compare th[scope="row"] { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
 .compare td { font-weight: 700; }
 .tag { display: block; width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #e7f6ec; color: #116329; font-size: 0.8rem; }
 #add-letter { margin-top: 12px; }

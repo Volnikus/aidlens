@@ -6,11 +6,13 @@
   <title>AidLens: see what your college aid letter really costs</title>
   <meta name="description" content="Upload a college financial aid letter. AidLens separates free money from loans and shows what you would really pay.">
   <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
 </head>
 <body>
   <header>
     <h1>AidLens</h1>
-    <p>See what your college financial aid letter really costs.</p>
+    <p class="tagline">See what your college financial aid letter really costs.</p>
+    <p class="intro">About 9 in 10 colleges leave out or understate the real price in their aid letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>). AidLens reads your letter, finds the loans that look like "awards", and shows what you would owe after you graduate.</p>
   </header>
   <main>
     <section aria-labelledby="step1">
@@ -108,6 +110,10 @@
       <button type="button" id="add-letter">+ Check another letter</button>
     </section>
   </main>
+  <footer>
+    <p>AidLens gives estimates, not financial advice. Confirm the final numbers with the college's financial aid office.</p>
+    <p>Letters are read by xAI Grok. 4-year plans come from the GradBuddy Plan API. PDFs open with Mozilla pdf.js. Sample letters are fictional. Built for Cosmo Hacks 2026 · <a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">source on GitHub</a></p>
+  </footer>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
