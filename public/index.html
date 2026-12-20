@@ -46,8 +46,8 @@
         <a class="primary hero-cta" href="/app.html">Check your letter</a>
       </div>
     <figure class="model" id="model">
-      <svg class="model-art" viewBox="0 0 960 560" fill="none" role="img" aria-labelledby="model-title">
-        <title id="model-title">A campus sitting on a pie of one year's aid letter: grants, loans, work-study and what you still pay</title>
+      <svg class="model-art" viewBox="0 0 1040 620" fill="none" role="img" aria-labelledby="model-title">
+        <title id="model-title">A 3D campus: the school in the middle, with the four parts of one year's aid letter marked around it</title>
         <defs>
           <pattern id="m-dots" width="5" height="5" patternUnits="userSpaceOnUse">
             <circle cx="1" cy="1" r=".8" fill="#153e40" opacity=".3"/>
@@ -57,68 +57,122 @@
             <use href="#m-leaves" fill="url(#m-dots)"/>
             <path d="M0 22V-80M0-25l18-26M0-42l-17-22M0-57l10-13M0-18l-21-21" stroke="#153e40" stroke-width="2.2"/>
           </g>
-          <g id="m-column" fill="#fff5d7">
-            <path d="M-6 0H6L7 58H-7zM-9-5H9V1H-9zm0 63H9v5H-9z"/>
-            <path d="M2 0H6L7 58H2z" fill="#d6cba7"/>
-          </g>
         </defs>
-
-        <ellipse class="model-shadow" cx="480" cy="330" rx="300" ry="128" fill="#e8ddd2" opacity=".55"/>
-
-        <g class="model-trees model-trees-back">
-          <use href="#m-tree" transform="translate(206 196) scale(.52)" color="#246961"/>
-          <use href="#m-tree" transform="translate(300 160) scale(.42)" color="#327b70"/>
-          <use href="#m-tree" transform="translate(664 162) scale(.44)" color="#2f7468"/>
-          <use href="#m-tree" transform="translate(758 198) scale(.54)" color="#246961"/>
+        <g class="model-ground">
+          <polygon points="1020.0,282.5 520.0,532.5 520.0,550.5 1020.0,300.5" fill="#9db98f"/>
+          <polygon points="20.0,282.5 520.0,532.5 520.0,550.5 20.0,300.5" fill="#a8c295"/>
+          <polygon points="520.0,32.5 1020.0,282.5 520.0,532.5 20.0,282.5" fill="#cfe3c2"/>
+          <polygon points="563.8,246.9 591.2,260.6 533.8,124.4 506.2,110.6" fill="#ddd1b6"/>
+          <polygon points="563.8,246.9 591.2,260.6 863.8,289.4 836.2,275.6" fill="#ddd1b6"/>
+          <polygon points="396.2,330.6 423.8,344.4 203.8,289.4 176.2,275.6" fill="#ddd1b6"/>
+          <polygon points="396.2,330.6 423.8,344.4 533.8,454.4 506.2,440.6" fill="#ddd1b6"/>
         </g>
-
-        <g class="model-pie">
+        <g class="model-trees model-trees-back">
+          <use href="#m-tree" transform="translate(705 158) scale(0.3)" color="#327b70"/>
+          <use href="#m-tree" transform="translate(795 198) scale(0.27)" color="#2f7468"/>
+          <use href="#m-tree" transform="translate(330 155) scale(0.32)" color="#246961"/>
+          <use href="#m-tree" transform="translate(760 380) scale(0.32)" color="#246961"/>
+        </g>
+      <g class="slice slice-pay" data-slice="pay" role="button" tabindex="0"
+         aria-expanded="false" aria-controls="detail-pay" aria-label="What you still pay, $9,900">
+        <polygon points="595.0,107.5 520.0,145.0 520.0,155.0 595.0,117.5" fill="#dcb089"/>
+        <polygon points="445.0,107.5 520.0,145.0 520.0,155.0 445.0,117.5" fill="#e8bd97"/>
+        <polygon points="520.0,70.0 595.0,107.5 520.0,145.0 445.0,107.5" fill="#fbd9bd"/>
+        <polygon points="529.0,75.5 520.0,80.0 520.0,112.0 529.0,107.5" fill="#b9ad99"/>
+        <polygon points="511.0,75.5 520.0,80.0 520.0,112.0 511.0,107.5" fill="#cdc2ae"/>
+        <polygon points="520.0,71.0 529.0,75.5 520.0,80.0 511.0,75.5" fill="#f4efe6"/>
+        <text class="slice-name" x="520" y="42">What you still pay</text>
+        <text class="slice-amount" x="520" y="68">$9,900</text>
+      </g>
       <g class="slice slice-grants" data-slice="grants" role="button" tabindex="0"
-         aria-expanded="false" aria-controls="detail-grants" aria-label="Grants and scholarships, 10,050 dollars">
-        <path class="wall" fill="#6fae80" d="M 766.0 258.0 A 286 124 0 0 1 754.1 293.4 L 754.1 345.4 A 286 124 0 0 0 766.0 310.0 Z"/>
-        <path class="face" fill="#9bd8a9" d="M 480 258 L 480.0 134.0 A 286 124 0 0 1 754.1 293.4 Z"/>
-        <text class="slice-amount" x="663" y="199">$10,050</text>
+         aria-expanded="false" aria-controls="detail-grants" aria-label="Grants and scholarships, $10,050">
+        <polygon points="925.0,272.5 850.0,310.0 850.0,320.0 925.0,282.5" fill="#5f9e72"/>
+        <polygon points="775.0,272.5 850.0,310.0 850.0,320.0 775.0,282.5" fill="#71b283"/>
+        <polygon points="850.0,235.0 925.0,272.5 850.0,310.0 775.0,272.5" fill="#9bd8a9"/>
+        <polygon points="859.0,240.5 850.0,245.0 850.0,277.0 859.0,272.5" fill="#b9ad99"/>
+        <polygon points="841.0,240.5 850.0,245.0 850.0,277.0 841.0,272.5" fill="#cdc2ae"/>
+        <polygon points="850.0,236.0 859.0,240.5 850.0,245.0 841.0,240.5" fill="#f4efe6"/>
+        <text class="slice-name" x="850" y="206">Grants and scholarships</text>
+        <text class="slice-amount" x="850" y="232">$10,050</text>
+      </g>
+        <g class="model-school">
+          <polygon points="495.0,176.5 405.0,221.5 405.0,277.5 495.0,232.5" fill="#bda972"/>
+          <polygon points="350.0,194.0 405.0,221.5 405.0,277.5 350.0,250.0" fill="#d2bf8e"/>
+          <polygon points="440.0,149.0 495.0,176.5 405.0,221.5 350.0,194.0" fill="#efe3c4"/>
+          <polygon points="440.0,149.0 495.0,176.5 450.0,181.0 395.0,153.5" fill="#2f5f5b"/>
+          <polygon points="350.0,194.0 405.0,221.5 450.0,181.0 395.0,153.5" fill="#3f6f6a"/>
+          <polygon points="495.0,176.5 450.0,181.0 405.0,221.5" fill="#386a65"/>
+          <polygon points="675.0,266.5 585.0,311.5 585.0,367.5 675.0,322.5" fill="#bda972"/>
+          <polygon points="530.0,284.0 585.0,311.5 585.0,367.5 530.0,340.0" fill="#d2bf8e"/>
+          <polygon points="620.0,239.0 675.0,266.5 585.0,311.5 530.0,284.0" fill="#efe3c4"/>
+          <polygon points="620.0,239.0 675.0,266.5 630.0,271.0 575.0,243.5" fill="#2f5f5b"/>
+          <polygon points="530.0,284.0 585.0,311.5 630.0,271.0 575.0,243.5" fill="#3f6f6a"/>
+          <polygon points="675.0,266.5 630.0,271.0 585.0,311.5" fill="#386a65"/>
+          <polygon points="635.0,199.5 515.0,259.5 515.0,347.5 635.0,287.5" fill="#c3ad77"/>
+          <polygon points="390.0,197.0 515.0,259.5 515.0,347.5 390.0,285.0" fill="#e0cd9c"/>
+          <polygon points="510.0,137.0 635.0,199.5 515.0,259.5 390.0,197.0" fill="#f3e8cd"/>
+          <polygon points="510.0,137.0 635.0,199.5 575.0,197.5 450.0,135.0" fill="#30605c"/>
+          <polygon points="390.0,197.0 515.0,259.5 575.0,197.5 450.0,135.0" fill="#43756f"/>
+          <polygon points="635.0,199.5 575.0,197.5 515.0,259.5" fill="#3b6b66"/>
+          <polygon points="416.0,236.0 406.0,241.0 406.0,303.0 416.0,298.0" fill="#d4c8a4"/>
+          <polygon points="397.5,236.8 406.0,241.0 406.0,303.0 397.5,298.8" fill="#e7dcbb"/>
+          <polygon points="407.5,231.8 416.0,236.0 406.0,241.0 397.5,236.8" fill="#fff6de"/>
+          <polygon points="441.0,248.5 431.0,253.5 431.0,315.5 441.0,310.5" fill="#d4c8a4"/>
+          <polygon points="422.5,249.2 431.0,253.5 431.0,315.5 422.5,311.2" fill="#e7dcbb"/>
+          <polygon points="432.5,244.2 441.0,248.5 431.0,253.5 422.5,249.2" fill="#fff6de"/>
+          <polygon points="466.0,261.0 456.0,266.0 456.0,328.0 466.0,323.0" fill="#d4c8a4"/>
+          <polygon points="447.5,261.8 456.0,266.0 456.0,328.0 447.5,323.8" fill="#e7dcbb"/>
+          <polygon points="457.5,256.8 466.0,261.0 456.0,266.0 447.5,261.8" fill="#fff6de"/>
+          <polygon points="491.0,273.5 481.0,278.5 481.0,340.5 491.0,335.5" fill="#d4c8a4"/>
+          <polygon points="472.5,274.2 481.0,278.5 481.0,340.5 472.5,336.2" fill="#e7dcbb"/>
+          <polygon points="482.5,269.2 491.0,273.5 481.0,278.5 472.5,274.2" fill="#fff6de"/>
+          <polygon points="513.8,275.6 500.0,282.5 500.0,290.5 513.8,283.6" fill="#c9b887"/>
+          <polygon points="385.0,225.0 500.0,282.5 500.0,290.5 385.0,233.0" fill="#ddcc9f"/>
+          <polygon points="398.8,218.1 513.8,275.6 500.0,282.5 385.0,225.0" fill="#f6ecd3"/>
+          <polygon points="398.8,218.1 513.8,275.6 506.9,263.1 391.9,205.6" fill="#30605c"/>
+          <polygon points="385.0,225.0 500.0,282.5 506.9,263.1 391.9,205.6" fill="#43756f"/>
+          <polygon points="513.8,275.6 506.9,263.1 500.0,282.5" fill="#3b6b66"/>
+          <polygon points="505.0,347.0 482.5,358.2 482.5,366.2 505.0,355.0" fill="#cabf9e"/>
+          <polygon points="357.5,295.8 482.5,358.2 482.5,366.2 357.5,303.8" fill="#ded3b2"/>
+          <polygon points="380.0,284.5 505.0,347.0 482.5,358.2 357.5,295.8" fill="#f2ead8"/>
+          <polygon points="620.0,221.0 607.5,227.2 607.5,247.2 620.0,241.0" fill="#9dbfc2"/>
+          <polygon points="620.0,251.0 607.5,257.2 607.5,277.2 620.0,271.0" fill="#9dbfc2"/>
+          <polygon points="593.8,234.1 581.2,240.4 581.2,260.4 593.8,254.1" fill="#9dbfc2"/>
+          <polygon points="593.8,264.1 581.2,270.4 581.2,290.4 593.8,284.1" fill="#9dbfc2"/>
+          <polygon points="567.5,247.2 555.0,253.5 555.0,273.5 567.5,267.2" fill="#9dbfc2"/>
+          <polygon points="567.5,277.2 555.0,283.5 555.0,303.5 567.5,297.2" fill="#9dbfc2"/>
+          <polygon points="541.2,260.4 528.8,266.6 528.8,286.6 541.2,280.4" fill="#9dbfc2"/>
+          <polygon points="541.2,290.4 528.8,296.6 528.8,316.6 541.2,310.4" fill="#9dbfc2"/>
+          <circle cx="575" cy="216" r="11" fill="#ffefc4" stroke="#b79a5c" stroke-width="2.5"/>
+          <path d="M575 208v8h6" stroke="#8a7340" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </g>
+      <g class="slice slice-work" data-slice="work" role="button" tabindex="0"
+         aria-expanded="false" aria-controls="detail-work" aria-label="Work-study, $2,500">
+        <polygon points="265.0,272.5 190.0,310.0 190.0,320.0 265.0,282.5" fill="#cfb268"/>
+        <polygon points="115.0,272.5 190.0,310.0 190.0,320.0 115.0,282.5" fill="#dcbf74"/>
+        <polygon points="190.0,235.0 265.0,272.5 190.0,310.0 115.0,272.5" fill="#f8e6a8"/>
+        <polygon points="199.0,240.5 190.0,245.0 190.0,277.0 199.0,272.5" fill="#b9ad99"/>
+        <polygon points="181.0,240.5 190.0,245.0 190.0,277.0 181.0,272.5" fill="#cdc2ae"/>
+        <polygon points="190.0,236.0 199.0,240.5 190.0,245.0 181.0,240.5" fill="#f4efe6"/>
+        <text class="slice-name" x="190" y="206">Work-study</text>
+        <text class="slice-amount" x="190" y="232">$2,500</text>
       </g>
       <g class="slice slice-loans" data-slice="loans" role="button" tabindex="0"
-         aria-expanded="false" aria-controls="detail-loans" aria-label="Loans offered, 11,500 dollars">
-        <path class="wall" fill="#8ba3d8" d="M 754.1 293.4 A 286 124 0 0 1 265.8 340.1 L 265.8 392.1 A 286 124 0 0 0 754.1 345.4 Z"/>
-        <path class="face" fill="#b8caf5" d="M 480 258 L 754.1 293.4 A 286 124 0 0 1 265.8 340.1 Z"/>
-        <text class="slice-amount" x="529" y="355">$11,500</text>
+         aria-expanded="false" aria-controls="detail-loans" aria-label="Loans offered, $11,500">
+        <polygon points="595.0,437.5 520.0,475.0 520.0,485.0 595.0,447.5" fill="#8198cf"/>
+        <polygon points="445.0,437.5 520.0,475.0 520.0,485.0 445.0,447.5" fill="#93a9dd"/>
+        <polygon points="520.0,400.0 595.0,437.5 520.0,475.0 445.0,437.5" fill="#b8caf5"/>
+        <polygon points="529.0,405.5 520.0,410.0 520.0,442.0 529.0,437.5" fill="#b9ad99"/>
+        <polygon points="511.0,405.5 520.0,410.0 520.0,442.0 511.0,437.5" fill="#cdc2ae"/>
+        <polygon points="520.0,401.0 529.0,405.5 520.0,410.0 511.0,405.5" fill="#f4efe6"/>
+        <text class="slice-name" x="520" y="372">Loans offered</text>
+        <text class="slice-amount" x="520" y="398">$11,500</text>
       </g>
-      <g class="slice slice-work" data-slice="work" role="button" tabindex="0"
-         aria-expanded="false" aria-controls="detail-work" aria-label="Work-study, 2,500 dollars">
-        <path class="wall" fill="#d3b86a" d="M 265.8 340.1 A 286 124 0 0 1 203.7 290.0 L 203.7 342.0 A 286 124 0 0 0 265.8 392.1 Z"/>
-        <path class="face" fill="#f8e6a8" d="M 480 258 L 265.8 340.1 A 286 124 0 0 1 203.7 290.0 Z"/>
-        <text class="slice-amount" x="278" y="305">$2,500</text>
-      </g>
-      <g class="slice slice-pay" data-slice="pay" role="button" tabindex="0"
-         aria-expanded="false" aria-controls="detail-pay" aria-label="What you still pay, 9,900 dollars">
-        <path class="wall" fill="#d9ab86" d="M 203.7 290.0 A 286 124 0 0 1 194.0 258.0 L 194.0 310.0 A 286 124 0 0 0 203.7 342.0 Z"/>
-        <path class="face" fill="#fbd9bd" d="M 480 258 L 203.7 290.0 A 286 124 0 0 1 480.0 134.0 Z"/>
-        <text class="slice-amount" x="299" y="198">$9,900</text>
-      </g>
-        </g>
-
-        <g class="model-school">
-          <ellipse cx="480" cy="248" rx="124" ry="54" fill="#f1e7d3"/>
-          <path fill="#e3d6bb" d="M356 248v26a124 54 0 0 0 248 0v-26a124 54 0 0 1-248 0"/>
-          <path d="M420 196h120v54H420z" fill="#e7dbb7"/>
-          <path d="m410 196 70-44 70 44z" fill="#d9c69d"/>
-          <path d="m422 194 58-36 58 36" stroke="#917f61" stroke-width="2"/>
-          <circle cx="480" cy="184" r="6" fill="#ffefc4"/>
-          <path d="M408 198h144" stroke="#c2ac82" stroke-width="3"/>
-          <g transform="translate(430 204)">
-            <use href="#m-column"/><use href="#m-column" x="25"/>
-            <use href="#m-column" x="50"/><use href="#m-column" x="75"/>
-          </g>
-          <path fill="#fff2cf" d="M414 266h132v5h8v5H406v-5h8z"/>
-        </g>
-
         <g class="model-trees model-trees-front">
-          <use href="#m-tree" transform="translate(176 372) scale(.78)" color="#246961"/>
-          <use href="#m-tree" transform="translate(268 406) scale(.62)" color="#427f73"/>
-          <use href="#m-tree" transform="translate(690 404) scale(.64)" color="#327b70"/>
-          <use href="#m-tree" transform="translate(790 374) scale(.8)" color="#246961"/>
+          <use href="#m-tree" transform="translate(280 205) scale(0.4)" color="#246961"/>
+          <use href="#m-tree" transform="translate(660 405) scale(0.42)" color="#2f7468"/>
+          <use href="#m-tree" transform="translate(265 378) scale(0.44)" color="#427f73"/>
+          <use href="#m-tree" transform="translate(360 430) scale(0.4)" color="#246961"/>
         </g>
       </svg>
       <figcaption class="model-caption">
