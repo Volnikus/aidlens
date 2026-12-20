@@ -259,11 +259,23 @@ function showPick({ field, closest }) {
   $('#pick-options button')?.focus();
 }
 
+// GradBuddy rounds the payment a second time in its prose. Only replace the
+// monthly quote from the lead, since the details also give a budget and alternatives.
+function planCopy(view) {
+  const monthlyQuote = /~?(\$[\d,]+(?:\.\d+)?)(?=\s+(?:a|per) month\b)/gi;
+  const quoted = monthlyQuote.exec(view.lead)?.[1];
+  if (!quoted || !Number.isFinite(view.monthly_payment)) return (text) => text ?? '';
+
+  const payment = money(view.monthly_payment);
+  return (text) => (text ?? '').replace(monthlyQuote, (match, value) => value === quoted ? payment : match);
+}
+
 function showPlan(view) {
   shownPlan = view;
   Object.assign($('#save-offer'), { disabled: false, textContent: 'Add to comparison' });
-  $('#plan-title').textContent = view.title ?? '';
-  $('#plan-lead').textContent = view.lead ?? '';
+  const copy = planCopy(view);
+  $('#plan-title').textContent = copy(view.title);
+  $('#plan-lead').textContent = copy(view.lead);
   const numbers = [
     ['Borrowed over 4 years', view.borrowed, 'net'],
     [view.feasible ? 'Monthly payment after graduation' : 'Lowest monthly payment that works', view.monthly_payment, 'listed'],
@@ -274,12 +286,12 @@ function showPlan(view) {
   const loans = view.loans ?? [];
   $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
   $('#plan-loans-box').hidden = !loans.length;
-  $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', d)));
+  $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', copy(d))));
   const fixes = view.fixes ?? [];
   $('#plan-fixes').replaceChildren(
     ...fixes.map((f) => {
       const card = Object.assign(document.createElement('div'), { className: 'fix' });
-      card.append(el('strong', f.title ?? ''), el('p', [f.body, f.amount].filter(Boolean).join(' ')));
+      card.append(el('strong', copy(f.title)), el('p', copy([f.body, f.amount].filter(Boolean).join(' '))));
       return card;
     }),
   );
