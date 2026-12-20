@@ -715,24 +715,11 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
 .slice polygon { transition: filter .42s; }
 .slice:focus { outline: none; }
 .slice:focus-visible polygon { stroke: var(--ink); stroke-width: 2; }
-.slice-name {
-  font: 500 19px/1 var(--text);
-  fill: #46463f;
-  text-anchor: middle;
-  pointer-events: none;
-}
-.slice-amount {
-  font: 600 25px/1 var(--text);
-  fill: #19332c;
-  text-anchor: middle;
-  pointer-events: none;
-  opacity: .82;
-}
-.slice-pay    { --dx: 1.6px;  --dy: -15.9px; }
-.slice-grants { --dx: 16px;   --dy: 0.4px; }
-.slice-work   { --dx: -16px;  --dy: 0.4px; }
-.slice-loans  { --dx: 1.4px;  --dy: 15.9px; }
-.slice:hover, .slice:focus-visible { transform: translate(var(--dx), calc(var(--dy) - 12px)); }
+.leader { pointer-events: none; }
+.slice-name { font: 500 19px/1 var(--text); fill: #46463f; text-anchor: end; }
+.slice-amount { font-weight: 700; fill: #19332c; }
+.slice { --dx: 0px; --dy: -14px; }   /* every floor lifts straight up */
+.slice:hover, .slice:focus-visible { transform: translate(var(--dx), var(--dy)); }
 .slice:hover polygon, .slice:focus-visible polygon { filter: saturate(1.2) brightness(1.04); }
 .model-school { transition: transform .7s cubic-bezier(.22,.7,.3,1); }
 .model-trees use { transition: transform .7s cubic-bezier(.22,.7,.3,1); }
@@ -751,9 +738,9 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
 .model:has(.slice-pay:hover) .cap-pay,       .model:has(.slice-pay:focus-visible) .cap-pay { display: block; }
 
 /* Going inside a slice */
-.model.open .model-art { transform: scale(1.07); }
+.model.open .model-art { transform: scale(1.05); }
 .model.open .slice:not(.is-open) { opacity: .2; }
-.model.open .slice.is-open { transform: translate(calc(var(--dx) * 1.5), calc(var(--dy) * 1.5 - 16px)); }
+.model.open .slice.is-open { transform: translateY(-26px); }
 .model.open .model-caption { display: none; }
 .model-detail {
   max-width: 54ch;
@@ -786,8 +773,6 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
 }
 @media (max-width: 740px) {
   .model { width: 100%; }
-  .slice-name { display: none; }           /* no room for both at this width */
-  .slice-amount { font-size: 46px; }
-  .model-art { width: 124%; margin-left: -12%; }
+  .slice-name { font-size: 27px; }
   .model-caption { max-width: 90%; }
 }
