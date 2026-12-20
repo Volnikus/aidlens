@@ -1,0 +1,45 @@
+{
+  "saved_on": "December 20, 2026",
+  "inputs": {
+    "home_state": "MN",
+    "major": "Economics",
+    "family_pays": 0,
+    "college": null
+  },
+  "plan": {
+    "borrowed": 92471,
+    "college_name": "University of Minnesota-Twin Cities",
+    "details": [
+      "With a $74,244 starting salary, we budget 20% of it for loan payments, about $1,237 a month. This plan's loans would need about $1,360 a month. Keeping loan payments to about 20% of your salary before taxes leaves room for rent, food and savings.",
+      "At that payment, the loans would be paid off in 2042, for $175,373 in total."
+    ],
+    "estimated": [],
+    "feasible": false,
+    "fixes": [
+      {
+        "amount": "About $1,800 more a year from family, work or scholarships closes the gap.",
+        "body": "A part-time or summer job, or new scholarships, shrinks what you borrow and the interest on it.",
+        "key": "earn",
+        "title": "Earn or save while in school"
+      },
+      {
+        "body": "In-state public schools tend to be the cheapest. A school that gives more grant aid at your family's income, or a community college for the first two years, means borrowing less.",
+        "key": "school",
+        "title": "Same major, different school"
+      },
+      {
+        "body": "A major with higher early-career pay raises what you can afford to borrow.",
+        "key": "major",
+        "title": "Different major, same school"
+      }
+    ],
+    "lead": "You'd borrow $92,471 for college, and paying it back takes at least $1,360 a month. That is more than your budget.",
+    "link": "https://uat.gradbuddy.io/undergrad-planner?plan=H4sIAAAAAAAAA4VUy47bOBD8FaLPjCHJ9nhW12B3L5sHkMkpCIgW1bY6oEihSXlGGfjfF5T8mMzsIjepH8VidTWf4Qh1pWGA-hliQknsD4a9DT1BvdtUm42GAYV8Mjb4JNyMiYOHutAQ09jmBPWDC1P_tqbaFoWGNPLyW-7ut4UGCaE36FvTBJQW6rLa5LKQOhJDTwP5SBHq9S5Ho-2CQ4kdDxHqb8_gMTODv6glQac-k3Pqb0GfQAP2YfQJ6m2VWzkaITuKsD9AnWSkk772f2DvKYaE6kvCRG8g1uVvIb6qzxJ6jqS-3Ei-gCh32_-G-K7hINiOmGUxiTPaRkOPP4JADX_a4EPPNoKGZRIGh0HIMp6lXxXrq6x5WEIYyQgmWpLrDPZk2sT5v9IQxyZyyz-pNS6gN-T4wI2jhZCG2IVHs18knSviL5lB-IiJfs1cyoUGXIY_OPRQZxv5Nk_2VvPi_CvLu211Kxj9_5bMhMN-T7IYYJBw5JbEnMfwMA1ssxMWkuqfgF59yvWg4QJVakgkvZkIM0xZ5CEMQvTEcbZ8S02C-tt3DT177sfeXG4VvJug3qOLVzmWfRjcGK-JF7Eb_z-KnYYmiIRHEuPoSA5qGH1LcjYAgX69diaGUSzNC3n-mrcgOLM4REOLCeerQF0VVV5fCT_IJmpNCtfEujydNEgGWjjkM2LK7A4T1M8nDSkkdMaGmOaFXn7PhNs51AefOjdd1Igv-97mZv3O0QYdekvnjkuUfSKhmMyA3C6pOFpL8SYlicx78DGo7Ci157RSDx2pM4a6nKd6nFST40IqdejVFEZRzdgeKCl0LjzGlXqQSaFyeQTv8k3VIqZe2pBbrYIoVB0fOpILuHLcc1rBzQ-vbgt1ud5Wq_t7DXuWmGbZX7-cl949Ycz7ZhZuc-9aAz2hTWbPnmOX9V4eGLBZGSh3m-LuDjTYvFRfPR9JIqdJhb26vl7vHh7Zq_ecmPJz0SaooUHbkQuSA5aHDFWVu-1dsV5nuGxa-PARNHRQQ_DGYj-MEU7_Au_W7LMMBgAA&sig=velNywrojpfPkMIMKpzuyGzdTWiV1up3VCBTlyw_us56zo2GCl1tUVuSn78qL03UZB2V-gr8a0W8DwALqWZYyQ",
+    "loans": null,
+    "monthly_payment": 1353,
+    "salary_year": 2022,
+    "starting_salary": 74244,
+    "title": "Paying this back would take more than your budget",
+    "total_repaid": 175373.33
+  }
+}
