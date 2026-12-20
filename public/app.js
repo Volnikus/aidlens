@@ -444,6 +444,14 @@ function renderTables() {
   renderSummary();
 }
 
+function metric(label, value, className = '', note = '') {
+  const group = Object.assign(document.createElement('div'), { className });
+  const figure = el('dd', value);
+  if (note) figure.append(el('small', note));
+  group.append(el('dt', label), figure);
+  return group;
+}
+
 function renderSummary() {
   const sum = (items, keep) => items.filter(keep).reduce((total, x) => total + x.amount, 0);
   const free = sum(letter.aid, (a) => a.kind === 'grant' || a.kind === 'scholarship');
@@ -451,14 +459,18 @@ function renderSummary() {
   const loans = sum(letter.aid, (a) => a.kind.endsWith('_loan'));
   const parent = sum(letter.aid, (a) => a.kind === 'parent_plus_loan');
   const cost = sum(letter.costs, () => true);
-  const lines = [
-    ['Free money (grants and scholarships)', money(free)],
-    ['Money you must earn (work-study)', money(earn)],
-    ['Loans you must pay back', parent ? `${money(loans)} (${money(parent)} is your parents' loan)` : money(loans)],
-    ['Cost of attendance on the letter', cost ? money(cost) : 'Not listed on the letter'],
-  ];
-  if (cost) lines.push(['What you really pay this year (cost minus free money)', money(cost - free)]);
-  $('#summary').replaceChildren(...lines.flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
+  const printed = letter.bottom_line?.amount;
+  $('#summary').replaceChildren(
+    metric('Real price this year', cost ? money(cost - free) : '—', 'net',
+      cost ? 'Listed costs minus grants and scholarships' : 'Add costs below to see your price'),
+    metric(printed < 0 ? 'Letter refund' : 'Price on the letter', amount(printed), 'listed',
+      letter.bottom_line?.label || 'No final price listed'),
+    metric('Loans offered', money(loans), 'loans',
+      parent ? `Includes ${money(parent)} in parent loans` : 'Must be paid back'),
+    metric('Cost of attendance', cost ? money(cost) : 'Not listed'),
+    metric('Grants and scholarships', money(free)),
+    metric('Work-study', money(earn)),
+  );
   renderFlags();
   stalePlan();
 }
@@ -469,7 +481,11 @@ function renderFlags() {
     ...flags.map((f) => {
       const item = Object.assign(document.createElement('li'), { className: `flag ${f.level}` });
       // the level is in the words too, not only in the color
-      item.append(el('strong', `${f.level === 'danger' ? 'Red flag' : 'Watch out'}: ${f.title}`), el('p', f.detail));
+      item.append(
+        el('span', f.level === 'danger' ? 'Red flag' : 'Watch out'),
+        el('strong', f.title),
+        el('p', f.detail),
+      );
       return item;
     }),
   );

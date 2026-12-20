@@ -165,34 +165,37 @@
     </section>
 
     <section id="review" aria-labelledby="step2" hidden>
-      <h2 id="step2">2. Check what we found</h2>
-      <p>AI can make mistakes. Fix anything that doesn't match your letter.</p>
+      <div class="section-head">
+        <h2 id="step2"><span>2</span>Review costs</h2>
+        <a href="#plan">4-year plan ↓</a>
+      </div>
+      <p>Check each amount against your letter. You can edit the costs and aid below.</p>
       <label class="college">College <input id="college" type="text"></label>
+      <dl id="summary" aria-label="First year costs and aid"></dl>
+      <div class="warnings">
+        <h3>What to watch for</h3>
+        <ul id="flags" class="flags"></ul>
+        <p id="flags-none" hidden>No red flags found. Still compare the numbers above with your letter.</p>
+      </div>
 
-      <h3>Costs for one year</h3>
+      <h3 id="cost-label">Costs for one year</h3>
       <div class="table-wrap">
-        <table id="costs">
+        <table id="costs" aria-labelledby="cost-label">
           <thead><tr><th>Line on the letter</th><th>Amount ($)</th><th>Type</th><th><span class="sr-only">Remove</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
       <button type="button" id="add-cost">+ Add a cost</button>
 
-      <h3>Aid for one year</h3>
+      <h3 id="aid-label">Aid for one year</h3>
       <div class="table-wrap">
-        <table id="aid">
-          <thead><tr><th>Line on the letter</th><th>Amount ($)</th><th>What it really is</th><th>Every year?</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <table id="aid" aria-labelledby="aid-label">
+          <thead><tr><th>Line on the letter</th><th>Amount ($)</th><th>Aid type</th><th>Every year?</th><th><span class="sr-only">Remove</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
       <button type="button" id="add-aid">+ Add aid</button>
 
-      <h3>What this letter really means</h3>
-      <dl id="summary" class="numbers"></dl>
-
-      <h3>What the letter doesn't make clear</h3>
-      <ul id="flags" class="flags"></ul>
-      <p id="flags-none" hidden>No red flags found. Still compare the numbers above with your letter.</p>
     </section>
 
     <section id="plan" aria-labelledby="step3" hidden>
