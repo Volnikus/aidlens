@@ -641,3 +641,63 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   .hero-cta { margin-top: 20px; }
   .about, .what { padding-block: 30px; }
 }
+
+/* FAQ: answers open under the question on hover, like the list above */
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 60px;
+  align-items: start;
+}
+.faq-intro { position: sticky; top: 104px; }
+.faq-intro h2 { margin: 0 0 18px; }
+.faq-intro p:last-child { color: var(--muted); max-width: 34ch; }
+.faq-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.faq-list li {
+  margin: 0;
+  padding: 20px 46px 20px 0;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  cursor: default;
+}
+.faq-list li:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: var(--r-sm); }
+.faq-list h3 {
+  margin: 0;
+  font: 600 1.05rem/1.4 var(--text);
+  letter-spacing: -.015em;
+  max-width: 44ch;
+}
+.faq-list h3::after {
+  content: "+";
+  position: absolute;
+  right: 6px;
+  top: 18px;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--teal);
+  transition: transform .3s cubic-bezier(.22,.7,.3,1);
+}
+.faq-list li:hover h3::after,
+.faq-list li:focus-visible h3::after { content: "\2212"; }
+.faq-list p {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--muted);
+  font-size: .98rem;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height .34s cubic-bezier(.22,.7,.3,1), opacity .3s, margin-top .34s;
+}
+.faq-list li:hover p,
+.faq-list li:focus-visible p { max-height: 14em; opacity: 1; margin-top: 12px; }
+@media (hover: none) {
+  .faq-list p { max-height: 14em; opacity: 1; margin-top: 12px; transition: none; }
+  .faq-list h3::after { content: "\2212"; }
+}
+@media (prefers-reduced-motion: reduce) { .faq-list p { transition: none; } }
+@media (max-width: 860px) {
+  .faq { grid-template-columns: 1fr; gap: 28px; }
+  .faq-intro { position: static; }
+}
