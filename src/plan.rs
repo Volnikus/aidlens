@@ -165,6 +165,10 @@ pub async fn fetch_plan(client: &reqwest::Client, req: &PlanRequest) -> Result<P
 
 fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome, String> {
     if status.is_success() {
+        // an answer without an outcome isn't a plan, and showing it would look like one
+        if body["outcome"]["kind"].as_str().is_none() {
+            return Err(format!("GradBuddy's answer has no plan: {}", body.to_string().chars().take(200).collect::<String>()));
+        }
         return Ok(PlanOutcome::Plan(plan_view(body)));
     }
     if status.is_client_error() {
@@ -318,7 +322,10 @@ mod tests {
     #[test]
     fn answers_map_to_outcomes() {
         use reqwest::StatusCode;
-        assert!(matches!(read_answer(StatusCode::OK, &json!({})), Ok(PlanOutcome::Plan(_))));
+        let plan = json!({ "outcome": { "kind": "plan" }, "explanation": { "title": "No loans needed" } });
+        assert!(matches!(read_answer(StatusCode::OK, &plan), Ok(PlanOutcome::Plan(_))));
+        assert!(read_answer(StatusCode::OK, &json!({})).is_err());
+        assert!(read_answer(StatusCode::OK, &json!({ "outcome": {} })).is_err());
         let unknown_major = json!({ "field": "major", "closest": [{ "value": "Economics", "label": "Economics" }] });
         assert!(matches!(read_answer(StatusCode::BAD_REQUEST, &unknown_major), Ok(PlanOutcome::Pick(_))));
         // live GradBuddy answer for a two-year college
