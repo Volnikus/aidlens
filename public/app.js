@@ -17,15 +17,29 @@ const AID_KINDS = {
   other: 'Other',
 };
 const RENEWS = { true: 'Yes', false: 'No', null: 'Not stated' };
+const STATES = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
+  DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
+  IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana',
+  NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
+  NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania',
+  RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah',
+  VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
+const ESTIMATED_NAMES = { tuition: 'tuition', room_and_board: 'housing and food', other_expenses: 'books, travel and other costs' };
 const MAX_PAGES = 3;
 const MAX_SIDE = 1600; // px
 const MAX_PAGE_LEN = 1_400_000; // same limit as MAX_PAGE_LEN in src/lib.rs
 const PDFJS = '/vendor/pdfjs/'; // served from our own site, so no third-party script sees the letter
 
 const $ = (sel) => document.querySelector(sel);
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 let letter = null;
 let latest = 0; // id of the newest request; answers to older ones are ignored
+let latestPlan = 0;
+let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
 
 // ---------- turning files into page images ----------
 
@@ -98,9 +112,9 @@ async function readWithAi(pages) {
 
 // ---------- page actions ----------
 
-function setStatus(message, isError = false) {
-  $('#status').textContent = message;
-  $('#status').classList.toggle('error', isError);
+function setStatus(message, isError = false, target = '#status') {
+  $(target).textContent = message;
+  $(target).classList.toggle('error', isError);
 }
 
 function showPreview(pages) {
@@ -165,9 +179,125 @@ function emptyLetter() {
 
 function load(data) {
   letter = data;
+  collegeOverride = null;
+  latestPlan++;
   $('#review').hidden = false;
+  $('#plan').hidden = false;
+  $('#plan-result').hidden = true;
+  $('#pick').hidden = true;
+  setStatus('', false, '#plan-status');
   renderTables();
   $('#review').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ---------- 4-year plan from GradBuddy ----------
+
+async function handlePlan() {
+  const id = ++latestPlan;
+  $('#pick').hidden = true;
+  setStatus('Making your 4-year plan…', false, '#plan-status');
+  try {
+    const res = await fetch('/api/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        letter,
+        home_state: $('#home-state').value,
+        major: $('#major').value,
+        college: collegeOverride,
+        family_pays: Math.max(0, Math.round(Number($('#family-pays').value) || 0)),
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (id !== latestPlan) return;
+    if (res.status === 422 && body.closest) {
+      showPick(body);
+      return;
+    }
+    if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
+    setStatus('Your plan is ready below.', false, '#plan-status');
+    showPlan(body);
+  } catch (err) {
+    if (id === latestPlan) setStatus(err.message, true, '#plan-status');
+  }
+}
+
+// the plan on screen no longer matches the inputs: hide it and drop any answer still on its way
+function stalePlan() {
+  latestPlan++;
+  $('#pick').hidden = true;
+  if (!$('#plan-result').hidden || $('#plan-status').textContent) {
+    $('#plan-result').hidden = true;
+    setStatus('The numbers changed. Press "Show my plan" again.', false, '#plan-status');
+  }
+}
+
+function showPick({ field, closest }) {
+  setStatus('', false, '#plan-status');
+  $('#pick-label').textContent = !closest.length
+    ? `GradBuddy couldn't find that ${field}. Check the spelling and try again.`
+    : field === 'college'
+      ? "GradBuddy doesn't know this exact college name. Which one is it?"
+      : 'Which of these majors is closest?';
+  $('#pick-options').replaceChildren(
+    ...closest.map(({ value, label }) => {
+      const button = Object.assign(el('button', label), { type: 'button' });
+      button.addEventListener('click', () => {
+        if (field === 'college') collegeOverride = value;
+        else $('#major').value = value;
+        handlePlan();
+      });
+      return button;
+    }),
+  );
+  $('#pick').hidden = false;
+  $('#pick-options button')?.focus();
+}
+
+function showPlan(view) {
+  $('#plan-title').textContent = view.title ?? '';
+  $('#plan-lead').textContent = view.lead ?? '';
+  const numbers = [
+    ['Borrowed over 4 years', view.borrowed],
+    [view.feasible ? 'Monthly payment after you graduate' : 'Lowest monthly payment that works', view.monthly_payment],
+    ['Total you would pay back', view.total_repaid],
+    [`Expected starting salary${view.salary_year ? ` (${view.salary_year} data)` : ''}`, view.starting_salary],
+  ].filter(([, value]) => typeof value === 'number');
+  $('#plan-numbers').replaceChildren(...numbers.flatMap(([term, value]) => [el('dt', term), el('dd', money(value))]));
+  const loans = view.loans ?? [];
+  $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
+  $('#plan-loans-box').hidden = !loans.length;
+  $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', d)));
+  const fixes = view.fixes ?? [];
+  $('#plan-fixes').replaceChildren(
+    ...fixes.map((f) => {
+      const card = Object.assign(document.createElement('div'), { className: 'fix' });
+      card.append(el('strong', f.title ?? ''), el('p', [f.body, f.amount].filter(Boolean).join(' ')));
+      return card;
+    }),
+  );
+  $('#plan-fixes-box').hidden = !fixes.length;
+  $('#plan-notes').replaceChildren(...planNotes(view).map((n) => el('li', n)));
+  $('#plan-link').hidden = !view.link;
+  if (view.link) $('#plan-link').href = view.link;
+  $('#plan-result').hidden = false;
+  $('#plan-result').scrollIntoView({ behavior: 'smooth' });
+}
+
+function planNotes(view) {
+  const notes = [];
+  const estimated = (view.estimated ?? []).map((f) => ESTIMATED_NAMES[f]).filter(Boolean);
+  if (estimated.length) {
+    notes.push(`Your letter didn't list ${estimated.join(', ')}, so GradBuddy estimated them from ${view.college_name ?? 'this college'}'s data.`);
+  }
+  if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null)) {
+    notes.push("Some grants don't say whether they repeat, so we assumed they do every year. Ask the college to confirm.");
+  }
+  const plus = letter.aid.filter((a) => a.kind === 'parent_plus_loan').reduce((total, a) => total + a.amount, 0);
+  if (plus) {
+    notes.push(`Your letter offers a ${money(plus)} Parent PLUS loan each year. This plan covers that part with your own loans instead. Either way, it is borrowed money.`);
+  }
+  return notes;
 }
 
 // ---------- editable tables ----------
@@ -219,7 +349,7 @@ function renderTables() {
         field('text', a.label, `Aid ${i + 1} name`, (v) => { a.label = v; }),
         field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; renderSummary(); }),
         choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; renderSummary(); }),
-        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); }),
+        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); stalePlan(); }),
         removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); $('#add-aid').focus(); }),
       ]),
     ),
@@ -241,12 +371,8 @@ function renderSummary() {
     ['Cost of attendance on the letter', cost ? money(cost) : 'Not listed on the letter'],
   ];
   if (cost) lines.push(['What you really pay this year (cost minus free money)', money(cost - free)]);
-  $('#summary').replaceChildren(
-    ...lines.flatMap(([term, value]) => [
-      Object.assign(document.createElement('dt'), { textContent: term }),
-      Object.assign(document.createElement('dd'), { textContent: value }),
-    ]),
-  );
+  $('#summary').replaceChildren(...lines.flatMap(([term, value]) => [el('dt', term), el('dd', value)]));
+  stalePlan();
 }
 
 // ---------- wiring ----------
@@ -263,7 +389,17 @@ $('#manual').addEventListener('click', () => {
   setStatus('');
   load(emptyLetter());
 });
-$('#college').addEventListener('input', (e) => { letter.college_name = e.target.value; });
+$('#college').addEventListener('input', (e) => {
+  letter.college_name = e.target.value;
+  collegeOverride = null;
+  stalePlan();
+});
+for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
+$('#plan-form').addEventListener('input', stalePlan);
+$('#plan-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  handlePlan();
+});
 $('#add-cost').addEventListener('click', () => {
   letter.costs.push({ label: '', amount: 0, kind: 'other' });
   renderTables();

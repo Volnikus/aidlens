@@ -42,9 +42,19 @@ input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); 
 td input, td select { width: 100%; }
 td input[type="number"] { max-width: 8.5em; }
 
-#summary { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; }
-#summary dt { color: var(--muted); }
-#summary dd { margin: 0; font-weight: 700; text-align: right; }
+.numbers { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 12px 0; }
+.numbers dt { color: var(--muted); }
+.numbers dd { margin: 0; font-weight: 700; text-align: right; }
 #summary dt:last-of-type, #summary dd:last-of-type { color: var(--ink); font-size: 1.1rem; }
+
+.plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
+.plan-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-title { font-size: 1.3rem; margin: 20px 0 4px; }
+h4 { font-size: 1rem; margin: 18px 0 6px; }
+.fix { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+.fix p { margin: 4px 0 0; }
+.notes { color: var(--muted); font-size: 0.9rem; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

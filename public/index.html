@@ -53,7 +53,45 @@
       <button type="button" id="add-aid">+ Add aid</button>
 
       <h3>What this letter really means</h3>
-      <dl id="summary"></dl>
+      <dl id="summary" class="numbers"></dl>
+    </section>
+
+    <section id="plan" aria-labelledby="step3" hidden>
+      <h2 id="step3">3. What this costs over 4 years</h2>
+      <p>To plan the loans and payments for all four years, we send your college, major, home state and the names and amounts of your aid to GradBuddy. We don't store them, and GradBuddy says it doesn't either.</p>
+      <form id="plan-form" class="plan-form">
+        <label>Your home state
+          <select id="home-state" required><option value="">Choose…</option></select>
+        </label>
+        <label>Major you plan to study
+          <input id="major" type="text" placeholder="e.g. Economics" maxlength="120" required>
+        </label>
+        <label>Your family can pay each year ($)
+          <input id="family-pays" type="number" min="0" value="0" inputmode="numeric">
+        </label>
+        <button type="submit" class="primary">Show my plan</button>
+      </form>
+      <div id="pick" hidden>
+        <p id="pick-label" aria-live="polite"></p>
+        <div id="pick-options" class="choices"></div>
+      </div>
+      <p id="plan-status" role="status" aria-live="polite"></p>
+      <div id="plan-result" hidden>
+        <h3 id="plan-title" class="plan-title"></h3>
+        <p id="plan-lead"></p>
+        <dl id="plan-numbers" class="numbers"></dl>
+        <div id="plan-loans-box" hidden>
+          <h4>Where the borrowed money comes from</h4>
+          <ul id="plan-loans"></ul>
+        </div>
+        <ul id="plan-details"></ul>
+        <div id="plan-fixes-box" hidden>
+          <h4>Ways to close the gap</h4>
+          <div id="plan-fixes"></div>
+        </div>
+        <ul id="plan-notes" class="notes"></ul>
+        <p><a id="plan-link" target="_blank" rel="noopener" hidden>Open and adjust this plan on GradBuddy ↗</a></p>
+      </div>
     </section>
   </main>
   <script type="module" src="/app.js"></script>
