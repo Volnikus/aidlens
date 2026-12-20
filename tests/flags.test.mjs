@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { letterFlags, money } from '../public/flags.js';
+import { letterCost, letterFlags, money } from '../public/flags.js';
 
 const sample = (n) => JSON.parse(readFileSync(new URL(`../public/samples/letter-${n}.json`, import.meta.url), 'utf8'));
 const ids = (letter) => letterFlags(letter).map((f) => f.id).sort();
@@ -31,6 +31,36 @@ test('an honest bottom line is not flagged, even with rounding', () => {
   assert.ok(!ids(letter).includes('bottom_line_counts_loans'));
   letter.bottom_line.amount = 23_799;
   assert.ok(ids(letter).includes('bottom_line_counts_loans'));
+});
+
+test('a bottom line below the real cost is not blamed on loans the letter does not have', () => {
+  const letter = {
+    costs: [
+      { label: 'Tuition', amount: 20_000, kind: 'tuition_fees' },
+      { label: 'Housing', amount: 10_000, kind: 'housing_food' },
+    ],
+    aid: [{ label: 'Grant', amount: 5000, kind: 'grant', renewable: true }],
+    bottom_line: { label: 'Tuition bill', amount: 15_000 },
+    cost_total_stated: null,
+    aid_total_stated: null,
+  };
+  assert.ok(!ids(letter).includes('bottom_line_counts_loans'));
+  const flag = letterFlags(letter).find((f) => f.id === 'bottom_line_leaves_out_costs');
+  assert.doesNotMatch(flag.detail, /is loans and work-study/);
+  assert.match(flag.detail, /other \$10,000 is for/);
+
+  letter.aid.push({ label: 'Direct Loan', amount: 4000, kind: 'unsubsidized_loan', renewable: null });
+  const partly = letterFlags(letter).find((f) => f.id === 'bottom_line_leaves_out_costs');
+  assert.match(partly.detail, /\$4,000 of the \$10,000 difference is loans and work-study/);
+  assert.match(partly.detail, /other \$6,000 is for/);
+});
+
+test('the letter cost is its lines, or its printed total when it has none', () => {
+  assert.deepEqual(letterCost(sample(1)), { total: 33_950, itemized: true, hasLiving: true });
+  assert.deepEqual(letterCost(sample(3)), { total: 13_200, itemized: true, hasLiving: false });
+  const totalOnly = { ...sample(2), cost_total_stated: 70_000 };
+  assert.deepEqual(letterCost(totalOnly), { total: 70_000, itemized: false, hasLiving: false });
+  assert.deepEqual(letterCost(sample(2)), { total: 0, itemized: false, hasLiving: false });
 });
 
 test('one-year aid shows what years 2 to 4 lose', () => {
@@ -82,11 +112,17 @@ test('Parent PLUS gets one card, not two', () => {
   assert.ok(!awards.detail.includes('Parent PLUS'));
 });
 
-test('a refund bigger than the loans never shows a negative cost', () => {
-  const letter = sample(3);
-  letter.aid[0].amount = 9000; // grants now exceed the listed cost
-  letter.bottom_line.amount = -9000;
-  const refund = letterFlags(letter).find((f) => f.id === 'bottom_line_counts_loans');
+test('no flag shows a negative cost when grants exceed the listed costs', () => {
+  const tooBig = sample(3);
+  tooBig.aid[0].amount = 9000; // grants now exceed the listed cost
+  tooBig.bottom_line.amount = -9000; // bigger refund than the $5,500 loan explains
+  for (const f of letterFlags(tooBig)) assert.doesNotMatch(f.detail, /come to -\$/);
+  assert.ok(ids(tooBig).includes('bottom_line_leaves_out_costs'));
+
+  const fromLoan = sample(3);
+  fromLoan.aid[0].amount = 9000;
+  fromLoan.bottom_line.amount = -7300; // exactly the loan on top of the grant surplus
+  const refund = letterFlags(fromLoan).find((f) => f.id === 'bottom_line_counts_loans');
   assert.match(refund.detail, /still come to \$0\./);
 });
 

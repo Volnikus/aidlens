@@ -9,6 +9,17 @@ export const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLoc
 const sum = (items) => items.reduce((total, x) => total + x.amount, 0);
 const names = (items) => items.map((x) => `"${x.label || 'an unnamed line'}"`).join(', ');
 
+// What the letter says a year costs. The summary, the flags and the plan notes all use this.
+// Some letters print only a total cost; that still counts as stating the cost.
+export function letterCost(letter) {
+  const lines = sum(letter.costs);
+  return {
+    total: lines || letter.cost_total_stated || 0,
+    itemized: lines > 0,
+    hasLiving: letter.costs.some((c) => c.kind === 'housing_food' && c.amount > 0),
+  };
+}
+
 export function letterFlags(letter) {
   const flags = [];
   const add = (id, level, title, detail) => flags.push({ id, level, title, detail });
@@ -17,8 +28,7 @@ export function letterFlags(letter) {
   const gifts = aid.filter((a) => GIFT.includes(a.kind));
   const ofKind = (kind) => sum(aid.filter((a) => a.kind === kind));
   const costLines = sum(letter.costs);
-  // some letters print only a total cost; that still counts as stating the cost
-  const cost = costLines || letter.cost_total_stated || 0;
+  const { total: cost, itemized, hasLiving } = letterCost(letter);
   const free = sum(gifts);
   if (!cost && !aid.length) return flags; // nothing entered yet
 
@@ -45,7 +55,7 @@ export function letterFlags(letter) {
   if (!cost) {
     add('no_cost', 'danger', "The letter doesn't say what college costs",
       "Without the full cost, you can't tell how much you'd still owe. Ask the college for its cost of attendance. Step 3 estimates it for you.");
-  } else if (costLines && !letter.costs.some((c) => c.kind === 'housing_food' && c.amount > 0)) {
+  } else if (itemized && !hasLiving) {
     add('missing_living_costs', 'warning', "Housing and food aren't in the cost",
       'The cost on the letter leaves out where you live and what you eat, often the biggest part of the bill. Step 3 adds an estimate.');
   }
@@ -53,14 +63,21 @@ export function letterFlags(letter) {
   // GAO's rule for an honest net price: cost minus grants and scholarships only
   const real = cost - free;
   const bottom = letter.bottom_line;
-  if (cost && bottom && bottom.amount < real - TOLERANCE) {
+  const gap = bottom ? real - bottom.amount : 0;
+  // only blame loans and work-study when the letter has enough of them to explain the gap
+  const covered = sum(aid.filter((a) => LOANS.includes(a.kind) || a.kind === 'work_study'));
+  if (cost && bottom && gap > TOLERANCE && gap <= covered + TOLERANCE) {
     if (bottom.amount < 0) {
       add('bottom_line_counts_loans', 'danger', 'The "refund" is borrowed money',
         `The letter promises ${money(-bottom.amount)} back, but after grants and scholarships the costs on this letter still come to ${money(Math.max(0, real))}. The refund comes from loans you must repay.`);
     } else {
       add('bottom_line_counts_loans', 'danger', 'The bottom line treats loans as discounts',
-        `The letter says "${bottom.label}": ${money(bottom.amount)}. After grants and scholarships, this year really costs ${money(real)}. The other ${money(real - bottom.amount)} is loans and work-study.`);
+        `The letter says "${bottom.label}": ${money(bottom.amount)}. After grants and scholarships, this year really costs ${money(real)}. The other ${money(gap)} is loans and work-study.`);
     }
+  } else if (cost && bottom && gap > TOLERANCE) {
+    const part = covered ? `${money(covered)} of the ${money(gap)} difference is loans and work-study. ` : '';
+    add('bottom_line_leaves_out_costs', 'warning', 'The bottom line leaves out part of the cost',
+      `The letter says "${bottom.label}": ${money(bottom.amount)}. After grants and scholarships, the costs on this letter come to ${money(Math.max(0, real))}. ${part}Ask the college what the other ${money(gap - covered)} is for: the bottom line may only show what you pay the college directly, not housing or other costs.`);
   }
 
   const oneYear = gifts.filter((a) => a.renewable === false);
