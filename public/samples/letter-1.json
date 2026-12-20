@@ -1,0 +1,23 @@
+{
+  "college_name": "University of Minnesota-Twin Cities",
+  "academic_year": "2027-2028",
+  "costs": [
+    { "label": "Tuition & Fees", "amount": 17850, "kind": "tuition_fees" },
+    { "label": "Housing & Food", "amount": 12400, "kind": "housing_food" },
+    { "label": "Books & Supplies", "amount": 1000, "kind": "books_supplies" },
+    { "label": "Transportation", "amount": 900, "kind": "transportation" },
+    { "label": "Personal Expenses", "amount": 1800, "kind": "personal" }
+  ],
+  "cost_total_stated": 33950,
+  "aid": [
+    { "label": "Federal Pell Grant", "amount": 5200, "kind": "grant", "renewable": true },
+    { "label": "Minnesota State Grant", "amount": 3100, "kind": "grant", "renewable": true },
+    { "label": "U Promise Scholarship", "amount": 1750, "kind": "scholarship", "renewable": true },
+    { "label": "Federal Work-Study", "amount": 2500, "kind": "work_study", "renewable": null },
+    { "label": "Direct Subsidized Award", "amount": 3500, "kind": "subsidized_loan", "renewable": null },
+    { "label": "Direct Unsubsidized Award", "amount": 2000, "kind": "unsubsidized_loan", "renewable": null },
+    { "label": "Parent PLUS Award", "amount": 6000, "kind": "parent_plus_loan", "renewable": null }
+  ],
+  "aid_total_stated": 24050,
+  "bottom_line": { "label": "Your remaining cost", "amount": 9900 }
+}

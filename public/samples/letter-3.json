@@ -1,0 +1,15 @@
+{
+  "college_name": "Arizona State University",
+  "academic_year": "2027-2028",
+  "costs": [
+    { "label": "Tuition & Mandatory Fees", "amount": 13200, "kind": "tuition_fees" }
+  ],
+  "cost_total_stated": 13200,
+  "aid": [
+    { "label": "Federal Pell Grant", "amount": 6800, "kind": "grant", "renewable": null },
+    { "label": "University Merit Scholarship", "amount": 6000, "kind": "scholarship", "renewable": null },
+    { "label": "Federal Direct Unsubsidized Loan", "amount": 5500, "kind": "unsubsidized_loan", "renewable": null }
+  ],
+  "aid_total_stated": 18300,
+  "bottom_line": { "label": "Estimated credit balance (refund to you)", "amount": -5100 }
+}

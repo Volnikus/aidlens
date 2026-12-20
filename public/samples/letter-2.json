@@ -1,0 +1,15 @@
+{
+  "college_name": "Boston University",
+  "academic_year": "2027-2028",
+  "costs": [],
+  "cost_total_stated": null,
+  "aid": [
+    { "label": "Presidential Scholarship", "amount": 10000, "kind": "scholarship", "renewable": false },
+    { "label": "BU Grant", "amount": 18000, "kind": "grant", "renewable": true },
+    { "label": "Federal Direct Subsidized Loan", "amount": 3500, "kind": "subsidized_loan", "renewable": null },
+    { "label": "Federal Direct Unsubsidized Loan", "amount": 2000, "kind": "unsubsidized_loan", "renewable": null },
+    { "label": "Federal Work-Study", "amount": 3000, "kind": "work_study", "renewable": null }
+  ],
+  "aid_total_stated": 36500,
+  "bottom_line": null
+}
