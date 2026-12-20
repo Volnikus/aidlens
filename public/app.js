@@ -1,4 +1,4 @@
-import { letterCost, letterFlags, money } from '/flags.js';
+import { bottomLineGap, letterCost, letterFlags, money } from '/flags.js';
 
 const COST_KINDS = {
   tuition_fees: 'Tuition & fees',
@@ -41,6 +41,7 @@ let letter = null;
 let latest = 0; // id of the newest request; answers to older ones are ignored
 let latestPlan = 0;
 let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
+let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
 let offers = []; // letters added to the comparison; kept only while the page is open
 const MAX_OFFERS = 4;
@@ -173,6 +174,7 @@ async function handleSample(n) {
   }
   if (id !== latest) return;
   load(data);
+  sampleShown = n;
   setStatus(note);
 }
 
@@ -191,6 +193,7 @@ function emptyLetter() {
 function load(data) {
   letter = data;
   collegeOverride = null;
+  sampleShown = null;
   latestPlan++;
   $('#review').hidden = false;
   $('#plan').hidden = false;
@@ -228,8 +231,60 @@ async function handlePlan() {
     if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
     setStatus('Your plan is ready below.', false, '#plan-status');
     showPlan({ ...body, inputs });
+    checkNoRenewal(id, inputs, body);
   } catch (err) {
-    if (id === latestPlan) setStatus(err.message, true, '#plan-status');
+    if (id !== latestPlan) return;
+    const saved = await savedPlan(inputs);
+    if (id !== latestPlan) return;
+    if (saved) {
+      setStatus(`GradBuddy is unavailable right now, so this is the plan saved on ${saved.saved_on} for this sample letter.`, false, '#plan-status');
+      showPlan({ ...saved.plan, inputs });
+      return;
+    }
+    setStatus(err.message, true, '#plan-status');
+  }
+}
+
+// if GradBuddy is down during a demo, an unedited sample letter still gets the plan saved for the same answers
+async function savedPlan(inputs) {
+  if (!sampleShown) return null;
+  try {
+    const urls = [`/samples/plan-${sampleShown}.json`, `/samples/letter-${sampleShown}.json`];
+    const [saved, original] = await Promise.all(urls.map((u) => fetch(u).then((r) => r.json())));
+    const shape = (l) =>
+      JSON.stringify([l.college_name, l.costs.map((c) => [c.amount, c.kind]), l.aid.map((a) => [a.amount, a.kind, a.renewable])]);
+    const { college, ...answers } = saved.inputs;
+    // with GradBuddy down there was no campus to pick, so "not picked yet" matches the saved campus
+    const sameAnswers = JSON.stringify(answers) === JSON.stringify(inputs) && (!collegeOverride || collegeOverride === college);
+    return shape(letter) === shape(original) && sameAnswers ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// when the letter doesn't say whether grants repeat, plan once more as if they stop after year 1
+async function checkNoRenewal(id, inputs, base) {
+  $('#plan-renewal').textContent = '';
+  const unclear = letter.aid.filter((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null && a.amount > 0);
+  if (!unclear.length || typeof base.borrowed !== 'number') return;
+  const oneYear = { ...letter, aid: letter.aid.map((a) => (unclear.includes(a) ? { ...a, renewable: false } : a)) };
+  try {
+    const res = await fetch('/api/plan', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ letter: oneYear, ...inputs, college: collegeOverride }),
+    });
+    const body = await res.json();
+    if (id !== latestPlan) return;
+    if (!res.ok || typeof body.borrowed !== 'number') throw new Error();
+    const more = body.borrowed - base.borrowed;
+    const which = unclear.map((a) => a.label || 'that grant').join(' and ');
+    const stop = unclear.length > 1 ? 'stop' : 'stops';
+    $('#plan-renewal').textContent = more > 0
+      ? `If ${which} ${stop} after the first year, you'd borrow ${money(body.borrowed)} over 4 years instead: ${money(more)} more.`
+      : '';
+  } catch {
+    if (id === latestPlan) $('#plan-renewal').textContent = "Couldn't check what happens if the grants stop after year 1. Ask the college.";
   }
 }
 
@@ -281,6 +336,7 @@ function planLead(view) {
 
 function showPlan(view) {
   shownPlan = view;
+  $('#plan-renewal').textContent = ''; // belongs to the previous plan
   Object.assign($('#save-offer'), { disabled: false, textContent: 'Add to comparison' });
   $('#plan-title').textContent = view.title ?? '';
   $('#plan-lead').textContent = planLead(view);
@@ -518,8 +574,28 @@ function renderSummary() {
     metric('Grants and scholarships', money(free)),
     metric('Work-study', money(earn)),
   );
+  renderGap();
   renderFlags();
   stalePlan();
+}
+
+// the letter's price plus the loans and work-study it counted as aid adds up to the real price
+function renderGap() {
+  const g = bottomLineGap(letter);
+  const show = Boolean(g?.explained && g.bottom >= 0);
+  $('#gap').hidden = !show;
+  if (!show) return;
+  for (const [part, value] of [['letter', g.bottom], ['loans', g.loans], ['work', g.work]]) {
+    $(`#gap .gap-${part}`).style.width = `${(100 * value) / g.real}%`;
+  }
+  const key = (part, text) => Object.assign(el('span', text), { className: `key ${part}` });
+  $('#gap-text').replaceChildren(
+    key('letter', `price on the letter ${money(g.bottom)}`),
+    ' + ',
+    key('loans', `loans ${money(g.loans)}`),
+    ...(g.work ? [' + ', key('work', `work-study ${money(g.work)}`)] : []),
+    ` = real price ${money(g.real)} this year`,
+  );
 }
 
 function renderFlags() {
@@ -538,6 +614,20 @@ function renderFlags() {
   );
   const blank = !letter.costs.some((c) => c.amount > 0) && !letter.aid.some((a) => a.amount > 0);
   $('#flags-none').hidden = flags.length > 0 || blank;
+  $('#questions').replaceChildren(...flags.map((f) => el('li', f.question)));
+  $('#questions-box').hidden = !flags.length;
+  $('#copy-status').textContent = '';
+}
+
+async function copyQuestions() {
+  const lines = letterFlags(letter).map((f, i) => `${i + 1}. ${f.question}`);
+  const from = letter.college_name ? ` from ${letter.college_name}` : '';
+  try {
+    await navigator.clipboard.writeText(`Questions about my financial aid offer${from}:\n${lines.join('\n')}`);
+    $('#copy-status').textContent = 'Copied. Paste them into an email to the financial aid office.';
+  } catch {
+    $('#copy-status').textContent = "Couldn't copy here. Select the questions above and copy them.";
+  }
 }
 
 // ---------- wiring ----------
@@ -562,6 +652,7 @@ $('#college').addEventListener('input', (e) => {
 for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
 $('#plan-form').addEventListener('input', stalePlan);
 $('#save-offer').addEventListener('click', saveOffer);
+$('#copy-questions').addEventListener('click', copyQuestions);
 $('#add-letter').addEventListener('click', () => {
   $('#step1').scrollIntoView();
   $('#file').focus({ preventScroll: true });

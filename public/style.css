@@ -522,3 +522,19 @@ th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 @keyframes confirm { from { background-color: #ffdf94; } }
 
 #compare-warning:empty { margin: 0; }
+
+/* letter price + loans + work-study = real price */
+.gap { margin: 18px 0 4px; }
+.gap-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.gap-letter, .key.letter::before { background: var(--teal); }
+.gap-loans, .key.loans::before { background: var(--red); }
+.gap-work, .key.work::before { background: #b54708; }
+.gap figcaption { margin-top: 8px; font-size: .94rem; color: var(--muted); }
+.key::before { content: ""; display: inline-block; width: .7em; height: .7em; border-radius: 2px; margin-right: 5px; }
+
+#questions-box { margin-top: 22px; }
+#questions { padding-left: 1.3em; }
+#questions li { margin: 6px 0; }
+#copy-status { margin-left: 10px; font-size: .9rem; color: var(--muted); }
+.renewal:empty { margin: 0; }
+.renewal { font-weight: 600; color: var(--red); }

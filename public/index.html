@@ -212,10 +212,20 @@
       <p>Check each amount against your letter. You can edit the costs and aid below.</p>
       <label class="college">College <input id="college" type="text"></label>
       <dl id="summary" aria-label="First year costs and aid"></dl>
+      <figure id="gap" class="gap" hidden>
+        <div class="gap-bar" aria-hidden="true"><span class="gap-letter"></span><span class="gap-loans"></span><span class="gap-work"></span></div>
+        <figcaption id="gap-text"></figcaption>
+      </figure>
       <div class="warnings">
         <h3>What to watch for</h3>
         <ul id="flags" class="flags"></ul>
         <p id="flags-none" hidden>No red flags found. Still compare the numbers above with your letter.</p>
+        <div id="questions-box" hidden>
+          <h3>Questions to ask the financial aid office</h3>
+          <ol id="questions"></ol>
+          <button type="button" id="copy-questions">Copy the questions</button>
+          <span id="copy-status" role="status"></span>
+        </div>
       </div>
 
       <h3 id="cost-label">Costs for one year</h3>
@@ -262,6 +272,7 @@
         <h3 id="plan-title" class="plan-title"></h3>
         <p id="plan-lead"></p>
         <dl id="plan-numbers" aria-label="Estimated debt and repayment"></dl>
+        <p id="plan-renewal" class="renewal" role="status"></p>
         <div id="plan-loans-box" hidden>
           <h4>Where the borrowed money comes from</h4>
           <ul id="plan-loans"></ul>
