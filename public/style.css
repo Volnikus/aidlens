@@ -520,3 +520,5 @@ th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 @keyframes open-letter { from { opacity: .25; transform: translateY(8px) rotate(-1deg); } }
 @keyframes reveal { from { transform: translateY(10px); } }
 @keyframes confirm { from { background-color: #ffdf94; } }
+
+#compare-warning:empty { margin: 0; }

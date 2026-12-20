@@ -1,4 +1,4 @@
-import { letterFlags, money } from '/flags.js';
+import { letterCost, letterFlags, money } from '/flags.js';
 
 const COST_KINDS = {
   tuition_fees: 'Tuition & fees',
@@ -207,17 +207,17 @@ async function handlePlan() {
   const id = ++latestPlan;
   $('#pick').hidden = true;
   showProgress('Making your 4-year plan…', '#plan-status');
+  // kept with the plan so the comparison can tell whether two plans used the same answers
+  const inputs = {
+    home_state: $('#home-state').value,
+    major: $('#major').value.trim(),
+    family_pays: Math.max(0, Math.round(Number($('#family-pays').value) || 0)),
+  };
   try {
     const res = await fetch('/api/plan', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        letter,
-        home_state: $('#home-state').value,
-        major: $('#major').value,
-        college: collegeOverride,
-        family_pays: Math.max(0, Math.round(Number($('#family-pays').value) || 0)),
-      }),
+      body: JSON.stringify({ letter, ...inputs, college: collegeOverride }),
     });
     const body = await res.json().catch(() => ({}));
     if (id !== latestPlan) return;
@@ -227,7 +227,7 @@ async function handlePlan() {
     }
     if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
     setStatus('Your plan is ready below.', false, '#plan-status');
-    showPlan(body);
+    showPlan({ ...body, inputs });
   } catch (err) {
     if (id === latestPlan) setStatus(err.message, true, '#plan-status');
   }
@@ -265,32 +265,38 @@ function showPick({ field, closest }) {
   $('#pick-options button')?.focus();
 }
 
-// GradBuddy rounds the monthly payment separately in its English explanations.
-// Match the payment phrases, since the same amount may also be a budget or a minimum.
-function paymentText(text, payment) {
-  if (typeof text !== 'string') return '';
-  if (!Number.isFinite(payment)) return text;
-  const quote = /(paying it back takes at least|loans would need about|we suggest you pay) ~?\$[\d,]+(?:\.\d+)?(?= (?:a|per) month\b)/gi;
-  return text.replace(quote, (_, label) => `${label} ${money(payment)}`);
+// GradBuddy's sentences round monthly payments up to the next $10 ("~$1,760" for 1,754.62),
+// so the card shows them the same way instead of rewriting GradBuddy's text
+const perMonth = (n) => (typeof n !== 'number' ? '—' : n ? `~${money(Math.ceil(n / 10) * 10)}` : money(0));
+
+// our own sentence from the plan's numbers, so it always matches the card
+function planLead(view) {
+  const { borrowed, monthly_payment: monthly, feasible } = view;
+  if (typeof borrowed !== 'number' || typeof monthly !== 'number') return view.lead ?? '';
+  if (!borrowed) return "You wouldn't need to borrow anything.";
+  return feasible
+    ? `Plan on paying ${perMonth(monthly)} a month after you graduate.`
+    : `The lowest monthly payment that would work is ${perMonth(monthly)}.`;
 }
 
 function showPlan(view) {
   shownPlan = view;
   Object.assign($('#save-offer'), { disabled: false, textContent: 'Add to comparison' });
-  const copy = (text) => paymentText(text, view.monthly_payment);
-  $('#plan-title').textContent = copy(view.title);
-  $('#plan-lead').textContent = copy(view.lead);
+  $('#plan-title').textContent = view.title ?? '';
+  $('#plan-lead').textContent = planLead(view);
   const numbers = [
     ['Borrowed over 4 years', view.borrowed, 'net'],
-    [view.feasible ? 'Monthly payment after graduation' : 'Lowest monthly payment that works', view.monthly_payment, 'listed'],
+    [view.feasible ? 'Monthly payment after graduation' : 'Lowest monthly payment that works', view.monthly_payment, 'listed', perMonth],
     ['Total you would pay back', view.total_repaid],
     [`Expected starting salary${view.salary_year ? ` (${view.salary_year} data)` : ''}`, view.starting_salary],
   ].filter(([, value]) => typeof value === 'number');
-  $('#plan-numbers').replaceChildren(...numbers.map(([term, value, className]) => metric(term, money(value), className)));
+  $('#plan-numbers').replaceChildren(
+    ...numbers.map(([term, value, className, format = money]) => metric(term, format(value), className)),
+  );
   const loans = view.loans ?? [];
   $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
   $('#plan-loans-box').hidden = !loans.length;
-  $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', copy(d))));
+  $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', d)));
   const fixes = view.fixes ?? [];
   $('#plan-fixes').replaceChildren(
     ...fixes.map((f) => {
@@ -310,7 +316,11 @@ function showPlan(view) {
 function planNotes(view) {
   const notes = [];
   const estimated = (view.estimated ?? []).map((f) => ESTIMATED_NAMES[f]).filter(Boolean);
-  if (estimated.length) {
+  const cost = letterCost(letter);
+  if (cost.total && !cost.itemized) {
+    // a total can't be split into tuition and housing, so it isn't sent to GradBuddy
+    notes.push(`Your letter gives only a total cost of ${money(cost.total)}. GradBuddy needs tuition, housing and other costs separately, so this plan uses its own estimate for ${view.college_name ?? 'this college'} instead.`);
+  } else if (estimated.length) {
     notes.push(`Your letter didn't list ${estimated.join(', ')}, so GradBuddy estimated them from ${view.college_name ?? 'this college'}'s data.`);
   }
   if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null)) {
@@ -337,6 +347,7 @@ function saveOffer() {
   }
   const offer = {
     college,
+    inputs: shownPlan.inputs,
     feasible: shownPlan.feasible,
     borrowed: shownPlan.borrowed,
     monthly: shownPlan.monthly_payment,
@@ -358,13 +369,20 @@ function renderCompare() {
   $('#compare').hidden = !offers.length;
   // plans that fit the budget first, then the lowest debt
   const sorted = [...offers].sort((a, b) => Number(b.feasible) - Number(a.feasible) || (a.borrowed ?? Infinity) - (b.borrowed ?? Infinity));
+  // debts only compare fairly when every plan used the same state, major and family money
+  const answers = (o) => `${o.inputs.home_state}|${o.inputs.major.toLowerCase()}|${o.inputs.family_pays}`;
+  const mixed = new Set(offers.map(answers)).size > 1;
+  // the status region stays in the page so screen readers announce new text
+  $('#compare-warning').textContent = mixed
+    ? 'These plans use different answers in step 3 (home state, major or family money), so their debts don\'t compare fairly. Plan each letter again with the same answers.'
+    : '';
   const header = (text, scope) => Object.assign(el('th', text), { scope });
   const head = document.createElement('tr');
   head.append(
     el('td', ''),
     ...sorted.map((o, i) => {
       const th = header(o.college, 'col');
-      const best = i === 0 && sorted.length > 1 && o.feasible && typeof o.borrowed === 'number';
+      const best = i === 0 && sorted.length > 1 && !mixed && o.feasible && typeof o.borrowed === 'number';
       if (best) th.append(Object.assign(el('span', 'Lowest debt'), { className: 'tag' }));
       return th;
     }),
@@ -372,9 +390,10 @@ function renderCompare() {
   const rows = [
     ['Free money over 4 years', (o) => amount(o.free)],
     ['Borrowed over 4 years', (o) => amount(o.borrowed)],
-    ['Monthly payment after college', (o) => `${amount(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
+    ['Monthly payment after college', (o) => `${perMonth(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
     ['Total you would pay back', (o) => amount(o.repaid)],
     ['Red flags in the letter', (o) => String(o.redFlags)],
+    ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state} · ${o.inputs.major} · ${money(o.inputs.family_pays)} a year from family`],
   ].map(([label, value]) => {
     const tr = document.createElement('tr');
     tr.append(header(label, 'row'), ...sorted.map((o) => el('td', value(o))));
@@ -480,16 +499,22 @@ function renderSummary() {
   const earn = sum(letter.aid, (a) => a.kind === 'work_study');
   const loans = sum(letter.aid, (a) => a.kind.endsWith('_loan'));
   const parent = sum(letter.aid, (a) => a.kind === 'parent_plus_loan');
-  const cost = sum(letter.costs, () => true);
+  const { total: cost, itemized, hasLiving } = letterCost(letter);
   const printed = letter.bottom_line?.amount;
+  const realNote = !cost
+    ? 'Add costs below to see your price'
+    : !itemized
+      ? "The letter's total cost minus grants and scholarships"
+      : hasLiving
+        ? 'Listed costs minus grants and scholarships'
+        : 'Housing and food not included. Step 3 adds an estimate.';
   $('#summary').replaceChildren(
-    metric('Real price this year', cost ? money(cost - free) : '—', 'net',
-      cost ? 'Listed costs minus grants and scholarships' : 'Add costs below to see your price'),
+    metric('Real price this year', cost ? money(cost - free) : '—', 'net', realNote),
     metric(printed < 0 ? 'Letter refund' : 'Price on the letter', amount(printed), 'listed',
       letter.bottom_line?.label || 'No final price listed'),
     metric('Loans offered', money(loans), 'loans',
       parent ? `Includes ${money(parent)} in parent loans` : 'Must be paid back'),
-    metric('Cost of attendance', cost ? money(cost) : 'Not listed'),
+    metric('Cost of attendance', cost ? money(cost) : 'Not listed', '', cost && !itemized ? 'Total only, no breakdown' : ''),
     metric('Grants and scholarships', money(free)),
     metric('Work-study', money(earn)),
   );
