@@ -39,6 +39,9 @@ pub struct AwardLetter {
 pub struct CostItem {
     pub label: String,
     pub amount: u32,
+    /// per-term amounts copied from the letter; code adds them up (the model mis-added them in tests)
+    #[serde(default, skip_serializing)]
+    pub term_amounts: Vec<u32>,
     pub kind: CostKind,
 }
 
@@ -57,6 +60,9 @@ pub enum CostKind {
 pub struct AidItem {
     pub label: String,
     pub amount: u32,
+    /// per-term amounts copied from the letter; code adds them up (the model mis-added them in tests)
+    #[serde(default, skip_serializing)]
+    pub term_amounts: Vec<u32>,
     pub kind: AidKind,
     pub renewable: Option<bool>,
 }
@@ -96,7 +102,7 @@ const AID_KINDS: [&str; 8] = [
 const INSTRUCTIONS: &str = "You read US college financial aid award letters and copy their contents into JSON. \
 Copy what the letter says. Do not calculate, estimate or invent anything.
 Rules:
-- Amounts are whole US dollars for the full academic year. If the letter only shows amounts per term, add the terms together.
+- Amounts are whole US dollars for the full academic year. If the letter only shows amounts per term (like Fall and Spring), copy each term's amount into term_amounts in order and put their sum in amount; otherwise term_amounts is an empty list.
 - costs: every cost line on the letter (tuition, fees, housing, food, books, transportation, personal, other). Never include a total as a line. If the letter shows no costs, return an empty list.
 - aid: every aid line on the letter, with the label copied exactly. Never include a total as a line.
 - aid kind: classify what the money really is, not what the letter calls it. A loan is a loan even if the letter calls it an award. \
@@ -121,9 +127,10 @@ pub fn letter_schema() -> Value {
                 "properties": {
                     "label": { "type": "string" },
                     "amount": { "type": "integer", "minimum": 0 },
+                    "term_amounts": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
                     "kind": { "type": "string", "enum": COST_KINDS }
                 },
-                "required": ["label", "amount", "kind"]
+                "required": ["label", "amount", "kind", "term_amounts"]
             }},
             "cost_total_stated": nullable("integer"),
             "aid": { "type": "array", "items": {
@@ -131,10 +138,11 @@ pub fn letter_schema() -> Value {
                 "properties": {
                     "label": { "type": "string" },
                     "amount": { "type": "integer", "minimum": 0 },
+                    "term_amounts": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
                     "kind": { "type": "string", "enum": AID_KINDS },
                     "renewable": nullable("boolean")
                 },
-                "required": ["label", "amount", "kind", "renewable"]
+                "required": ["label", "amount", "kind", "renewable", "term_amounts"]
             }},
             "aid_total_stated": nullable("integer"),
             "bottom_line": {
@@ -181,6 +189,17 @@ pub fn parse_grok_response(body: &Value) -> Result<AwardLetter, String> {
     }
     // federal program names are unambiguous, so code decides their type, not the model
     // (in testing the model once read "Direct Subsidized Award" as a grant)
+    // per-term letters: code does the adding, not the model
+    for c in &mut letter.costs {
+        if !c.term_amounts.is_empty() {
+            c.amount = c.term_amounts.iter().sum();
+        }
+    }
+    for a in &mut letter.aid {
+        if !a.term_amounts.is_empty() {
+            a.amount = a.term_amounts.iter().sum();
+        }
+    }
     for item in &mut letter.aid {
         if let Some(kind) = federal_kind(&item.label) {
             item.kind = kind;
@@ -327,6 +346,17 @@ mod tests {
         let kinds: Vec<AidKind> = parsed(letter).aid.iter().map(|a| a.kind).collect();
         use AidKind::*;
         assert_eq!(kinds, [SubsidizedLoan, UnsubsidizedLoan, ParentPlusLoan, WorkStudy, Grant, Grant]);
+    }
+
+    #[test]
+    fn per_term_amounts_are_added_in_code() {
+        let mut letter: Value = serde_json::from_str(SAMPLES[2]).unwrap();
+        letter["aid"][0]["amount"] = json!(20400); // model mis-added 10,180 + 10,180
+        letter["aid"][0]["term_amounts"] = json!([10180, 10180]);
+        letter["costs"][0]["term_amounts"] = json!([]);
+        let got = parsed(letter);
+        assert_eq!(got.aid[0].amount, 20360);
+        assert_eq!(got.costs[0].amount, 13200);
     }
 
     #[test]
