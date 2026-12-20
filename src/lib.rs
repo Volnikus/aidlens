@@ -195,7 +195,9 @@ pub async fn extract(client: &reqwest::Client, key: &str, pages: &[String]) -> R
     let status = res.status();
     let body: Value = res.json().await.map_err(|e| format!("Grok sent non-JSON ({status}): {e}"))?;
     if !status.is_success() {
-        return Err(format!("Grok returned {status}: {body}"));
+        // keep logs short: error bodies can echo parts of the student's letter
+        let detail: String = body.to_string().chars().take(200).collect();
+        return Err(format!("Grok returned {status}: {detail}"));
     }
     if let Some(ticks) = body["usage"]["cost_in_usd_ticks"].as_i64() {
         eprintln!("grok cost: ${:.5}", ticks as f64 / 1e10);

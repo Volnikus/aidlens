@@ -18,12 +18,14 @@ const AID_KINDS = {
 };
 const RENEWS = { true: 'Yes', false: 'No', null: 'Not stated' };
 const MAX_PAGES = 3;
-const MAX_SIDE = 1600; // px; keeps each page well under the server's size limit
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
+const MAX_SIDE = 1600; // px
+const MAX_PAGE_LEN = 1_400_000; // same limit as MAX_PAGE_LEN in src/lib.rs
+const PDFJS = '/vendor/pdfjs/'; // served from our own site, so no third-party script sees the letter
 
 const $ = (sel) => document.querySelector(sel);
-const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 let letter = null;
+let latest = 0; // id of the newest request; answers to older ones are ignored
 
 // ---------- turning files into page images ----------
 
@@ -36,11 +38,21 @@ function shrink(source) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.85);
+  // noisy photos can come out too big for the server, so lower the quality until it fits
+  for (const quality of [0.85, 0.7, 0.5]) {
+    const url = canvas.toDataURL('image/jpeg', quality);
+    if (url.length <= MAX_PAGE_LEN) return url;
+  }
+  throw new Error('That photo is too large to send. Try a screenshot or a smaller photo.');
 }
 
 async function pdfPages(file) {
-  const pdfjs = await import(`${PDFJS}pdf.min.mjs`);
+  let pdfjs;
+  try {
+    pdfjs = await import(`${PDFJS}pdf.min.mjs`);
+  } catch {
+    throw new Error("Couldn't load the PDF reader. Upload a photo or screenshot instead.");
+  }
   pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   const pages = [];
@@ -53,16 +65,23 @@ async function pdfPages(file) {
     await page.render({ canvas, viewport }).promise;
     pages.push(shrink(canvas));
   }
-  return pages;
+  return { pages, total: pdf.numPages };
 }
 
 async function filesToPages(files) {
   const pages = [];
+  let total = 0;
   for (const file of files) {
-    if (file.type === 'application/pdf') pages.push(...(await pdfPages(file)));
-    else pages.push(shrink(await createImageBitmap(file)));
+    if (file.type === 'application/pdf') {
+      const pdf = await pdfPages(file);
+      pages.push(...pdf.pages);
+      total += pdf.total;
+    } else {
+      pages.push(shrink(await createImageBitmap(file)));
+      total += 1;
+    }
   }
-  return pages.slice(0, MAX_PAGES);
+  return { pages: pages.slice(0, MAX_PAGES), skipped: Math.max(0, total - MAX_PAGES) };
 }
 
 async function readWithAi(pages) {
@@ -90,32 +109,45 @@ function showPreview(pages) {
 }
 
 async function handleUpload(files) {
+  const id = ++latest;
   setStatus('Preparing pages…');
   try {
-    const pages = await filesToPages(files);
+    const { pages, skipped } = await filesToPages(files);
     if (!pages.length) throw new Error('No pages found in that file.');
+    if (id !== latest) return;
     showPreview(pages);
     setStatus('Reading your letter with AI. This takes about 10 seconds…');
-    load(await readWithAi(pages));
-    setStatus('Done. Check the numbers below.');
+    const data = await readWithAi(pages);
+    if (id !== latest) return;
+    load(data);
+    setStatus(skipped ? `Done. Only the first ${MAX_PAGES} pages were read, so check that nothing is missing.` : 'Done. Check the numbers below.');
   } catch (err) {
-    setStatus(err.message, true);
+    if (id === latest) setStatus(err.message, true);
   }
 }
 
 async function handleSample(n) {
+  const id = ++latest;
   const src = `/samples/letter-${n}.png`;
   showPreview([src]);
   setStatus('Reading the sample letter with AI…');
+  let data;
+  let note = 'Done. Check the numbers below.';
   try {
-    const page = shrink(await createImageBitmap(await (await fetch(src)).blob()));
-    load(await readWithAi([page]));
-    setStatus('Done. Check the numbers below.');
+    data = await readWithAi([shrink(await createImageBitmap(await (await fetch(src)).blob()))]);
   } catch {
-    // AI unavailable: show the saved reading so the demo still works
-    load(await (await fetch(`/samples/letter-${n}.json`)).json());
-    setStatus('AI is unavailable right now, so this is a saved reading of the sample.');
+    // AI unavailable: use the saved reading so the demo still works
+    try {
+      data = await (await fetch(`/samples/letter-${n}.json`)).json();
+      note = 'AI is unavailable right now, so this is a saved reading of the sample.';
+    } catch {
+      if (id === latest) setStatus("Couldn't load the sample. Check your connection and try again.", true);
+      return;
+    }
   }
+  if (id !== latest) return;
+  load(data);
+  setStatus(note);
 }
 
 function emptyLetter() {
@@ -176,7 +208,7 @@ function renderTables() {
         field('text', c.label, `Cost ${i + 1} name`, (v) => { c.label = v; }),
         field('number', c.amount, `Cost ${i + 1} amount`, (v) => { c.amount = v; renderSummary(); }),
         choice(COST_KINDS, c.kind, `Cost ${i + 1} type`, (v) => { c.kind = v; renderSummary(); }),
-        removeButton(`Remove cost ${i + 1}`, () => { letter.costs.splice(i, 1); renderTables(); }),
+        removeButton(`Remove cost ${i + 1}`, () => { letter.costs.splice(i, 1); renderTables(); $('#add-cost').focus(); }),
       ]),
     ),
   );
@@ -187,7 +219,7 @@ function renderTables() {
         field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; renderSummary(); }),
         choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; renderSummary(); }),
         choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); }),
-        removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); }),
+        removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); $('#add-aid').focus(); }),
       ]),
     ),
   );
@@ -225,6 +257,7 @@ $('#file').addEventListener('change', (e) => {
 });
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
 $('#manual').addEventListener('click', () => {
+  latest++; // drop any answer still on its way
   showPreview([]);
   setStatus('');
   load(emptyLetter());
