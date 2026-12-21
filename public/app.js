@@ -718,39 +718,6 @@ const scramble = (el, out = false) => {
   requestAnimationFrame(frame);
 };
 
-// The campus pie on the landing page: hover is CSS, clicking a slice opens its panel.
-const model = document.getElementById('model');
-if (model) {
-  const details = [...model.querySelectorAll('.model-detail')];
-  const slices = [...model.querySelectorAll('.slice')];
-  const closeBtn = model.querySelector('.model-close');
-
-  const openSlice = (key) => {
-    for (const s of slices) {
-      const on = s.dataset.slice === key;
-      s.classList.toggle('is-open', on);
-      s.setAttribute('aria-expanded', String(on));
-    }
-    for (const d of details) d.hidden = d.id !== `detail-${key}`;
-    model.classList.toggle('open', Boolean(key));
-    closeBtn.hidden = !key;
-  };
-
-  for (const s of slices) {
-    s.addEventListener('click', () => openSlice(s.classList.contains('is-open') ? null : s.dataset.slice));
-    s.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      openSlice(s.classList.contains('is-open') ? null : s.dataset.slice);
-    });
-  }
-  closeBtn.addEventListener('click', () => {
-    openSlice(null);
-    model.querySelector('.slice').focus();
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
-}
-
 // FAQ answers open to their measured height, so the hover animation is even both ways.
 const answers = document.querySelectorAll('.faq-list p');
 if (answers.length) {
@@ -759,7 +726,7 @@ if (answers.length) {
   addEventListener('resize', size);
 }
 
-const headings = document.querySelectorAll('h1, .faq h2, .cta-band h2, main section h2');
+const headings = document.querySelectorAll('h1, .faq h2, .cta-band h2, main section:not(.rx) h2');
 if (headings.length) {
   const seen = new WeakSet();
   const io = new IntersectionObserver((entries) => {
@@ -811,4 +778,80 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   new MutationObserver((ms) => {
     for (const m of ms) if (!m.target.hidden) watch(m.target);
   }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+}
+
+// Landing: a fan of receipts. Each scroll step pulls one receipt out of the clip and up to the screen
+// beside its caption, then blows it away as the next one comes. s runs 0 (intro) .. N + 1 (end card).
+const rx = document.querySelector('.rx');
+if (rx && !calm.matches) {
+  const intro = rx.querySelector('.rx-intro');
+  const fan = rx.querySelector('.rx-fan');
+  const caps = [...rx.querySelectorAll('.rx-caps li')];
+  const cards = [...rx.querySelectorAll('.rx-r')];
+  const end = rx.querySelector('.rx-end');
+  const N = cards.length;
+  const STEPS = N + 1;
+  const clamp = (x) => Math.min(Math.max(x, 0), 1);
+  const ease = (x) => x * x * (3 - 2 * x);
+  rx.classList.add('rx-on');
+  rx.style.setProperty('--steps', STEPS);
+
+  let cur = 0;
+  let on = -1;
+  const frame = () => {
+    const box = rx.getBoundingClientRect();
+    const target = clamp(-box.top / (box.height - innerHeight)) * STEPS;
+    cur += (target - cur) * 0.14;
+    if (Math.abs(target - cur) < 0.001) cur = target;
+
+    // where a pulled receipt lands, as an offset from the clip
+    const narrow = innerWidth < 760;
+    const pivot = fan.getBoundingClientRect();
+    const h = cards[0].offsetHeight;
+    const k = Math.min(narrow ? 1.05 : 1.3, (innerHeight * (narrow ? 0.6 : 0.82)) / h);
+    const fx = innerWidth * (narrow ? 0.5 : 0.62) - pivot.left;
+    const fy = innerHeight * (narrow ? 0.64 : 0.52) + (h * k) / 2 - pivot.top;
+
+    cards.forEach((c, i) => {
+      const d = cur - (i + 1);
+      const fanned = -34 + (68 * i) / (N - 1);
+      let x = 0, y = 0, rot = fanned, s = 1, tx = 0, ty = 0, o = 1;
+      if (d > -1) { // out of the clip, fluttering up to the screen
+        const e = ease(clamp(d + 1));
+        const lift = Math.sin(e * Math.PI);
+        x = fx * e; y = fy * e - lift * 140; rot = fanned + (-3 - fanned) * e; s = 1 + (k - 1) * e;
+        tx = lift * 28; ty = lift * -36;
+      }
+      if (d > 0.3) { // blown away to the top left
+        const e = ease(clamp((d - 0.3) / 0.7));
+        x -= e * innerWidth; y -= e * innerHeight * 0.5; rot -= e * 60; ty += e * 70; o = 1 - e * e;
+      }
+      c.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) rotateX(${tx}deg) rotateY(${ty}deg) scale(${s})`;
+      c.style.opacity = o;
+      c.style.zIndex = d > -1 ? 50 + i : N - i;
+    });
+
+    const fade = clamp(cur / 0.6);
+    intro.style.opacity = 1 - fade;
+    intro.style.translate = `0 ${-fade * 60}px`;
+    intro.style.visibility = fade >= 1 ? 'hidden' : '';
+
+    const ci = Math.round(cur) - 1;
+    const next = cur > STEPS - 0.4 ? N : ci >= 0 && ci < N && Math.abs(cur - ci - 1) < 0.42 ? ci : -1;
+    if (next !== on) {
+      on = next;
+      caps.forEach((li, i) => li.classList.toggle('on', i === on));
+      end.classList.toggle('on', on === N);
+      const title = on === N ? end.querySelector('h2') : caps[on]?.querySelector('h2');
+      if (title) scramble(title);
+    }
+    return cur !== target;
+  };
+
+  let raf = 0;
+  const tick = () => { raf = frame() ? requestAnimationFrame(tick) : 0; };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', kick);
+  kick();
 }
