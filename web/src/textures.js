@@ -35,30 +35,6 @@ export function welcomeTex() {
 
 
 
-export function courtTex() {
-  return canvasTexture(1024, 640, (g) => {
-    g.clearRect(0, 0, 1024, 640);
-    g.fillStyle = 'rgba(40,90,150,0.85)';
-    g.fillRect(0, 230, 170, 180);
-    g.fillRect(854, 230, 170, 180);
-    g.strokeStyle = '#f6f2ea';
-    g.lineWidth = 6;
-    g.strokeRect(6, 6, 1012, 628);
-    g.beginPath(); g.moveTo(512, 6); g.lineTo(512, 634); g.stroke();
-    g.beginPath(); g.arc(512, 320, 80, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(40,90,150,0.85)';
-    g.beginPath(); g.arc(512, 320, 77, 0, Math.PI * 2); g.fill();
-    g.strokeRect(0, 230, 170, 180);
-    g.strokeRect(854, 230, 170, 180);
-    g.beginPath(); g.arc(170, 320, 60, -Math.PI / 2, Math.PI / 2); g.stroke();
-    g.beginPath(); g.arc(854, 320, 60, Math.PI / 2, Math.PI * 1.5); g.stroke();
-    g.beginPath(); g.arc(50, 320, 290, -1.25, 1.25); g.stroke();
-    g.beginPath(); g.arc(974, 320, 290, Math.PI - 1.25, Math.PI + 1.25); g.stroke();
-  });
-}
-
-
-
 export function trackTex() {
   return canvasTexture(1024, 512, (g) => {
     g.fillStyle = '#26331f';

@@ -30,14 +30,33 @@ export default function App() {
 
   useEffect(() => {
     tour.still = calm();
+    // the hero holds still while its school grows until we pass through the door; the 3D stage then opens up below
+    const anims = [];
+    const hero = document.querySelector('.hero');
+    const model = hero?.querySelector('#model');
+    if (hero && model && !tour.still) {
+      // the tour is pulled up so it rises over the last part of the zoom instead of after a dark gap
+      gsap.set(track.current, { marginTop: '-70vh' });
+      gsap.set(hero, { margin: 0 }); // a pinned element with side margins widens the page
+      const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: '+=140%', scrub: true, pin: true } });
+      tl.to(hero.querySelectorAll('.hero-copy > *'), { y: -70, opacity: 0, ease: 'none', duration: 0.35 }, 0)
+        .to(model.querySelectorAll('figcaption, .model-detail'), { opacity: 0, duration: 0.12 }, 0)
+        .to(model, { scale: 9, transformOrigin: '48% 68%', ease: 'power2.in', duration: 1 }, 0);
+      anims.push(tl);
+    }
     const tw = gsap.to(tour, {
       p: 1,
       ease: 'none',
       scrollTrigger: { trigger: track.current, start: 'top top', end: 'bottom bottom', scrub: tour.still ? true : 1.2 },
     });
+    if (!tour.still) {
+      anims.push(gsap.fromTo(track.current.querySelector('.t3-stage'),
+        { clipPath: 'inset(14% 7% 0% 7% round 48px)' },
+        { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: track.current, start: 'top bottom', end: 'top top', scrub: true } }));
+    }
     const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '50% 0px' });
     io.observe(track.current);
-    return () => { tw.scrollTrigger?.kill(); tw.kill(); io.disconnect(); };
+    return () => { [tw, ...anims].forEach((a) => { a.scrollTrigger?.kill(); a.kill(); }); io.disconnect(); };
   }, [tour]);
 
   // drag to look around; a mouse also adds a little parallax
@@ -95,7 +114,7 @@ export default function App() {
           <Canvas
             shadows="percentage"
             frameloop={near ? 'always' : 'never'}
-            dpr={[1, 1.75]}
+            dpr={[1, 1.5]}
             gl={{ antialias: true, powerPreference: 'high-performance' }}
             camera={{ fov: 48, near: 0.1, far: 700, position: [0, 13, 62] }}
           >
@@ -121,7 +140,7 @@ export default function App() {
         <div className={`t3-intro ${stage === 'intro' ? 'on' : ''}`}>
           <p className="t3-eyebrow">The tour</p>
           <h2><Words text="Walk through an aid letter." /></h2>
-          <p className="t3-lede">Every room is one thing AidLens checks. Scroll to go in, drag to look around.</p>
+          <p className="t3-lede">Four rooms, four things AidLens checks. Keep scrolling, drag to look around.</p>
           <p className="t3-hint" aria-hidden="true"><span className="t3-mouse" />Scroll</p>
         </div>
 
@@ -143,7 +162,7 @@ export default function App() {
           <h2><Words text="Now read your own letter." /></h2>
           <p className="t3-lede">Upload it, try a sample or type it in. Nothing is stored.</p>
           <div className="t3-actions">
-            <a className="t3-pill" href="/app.html">Check your letter</a>
+            <a className="t3-pill" href="/app.html">Check your letter <span aria-hidden="true">→</span></a>
             <a className="t3-ghost" href="#faq">Read the questions</a>
           </div>
         </div>

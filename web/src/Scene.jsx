@@ -48,7 +48,6 @@ const T = KEYS.map((k) => new THREE.Vector3(k[3], k[4], k[5]));
 const posCurve = new THREE.CatmullRomCurve3(P, false, 'centripetal');
 const aimCurve = new THREE.CatmullRomCurve3(T, false, 'centripetal');
 const chapterOfKey = KEYS.map((k) => CHAPTERS.findIndex((c) => c.id === k[7]));
-const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 export default function Scene({ tour, onFrame }) {
   const { gl, scene, camera, size } = useThree();
@@ -86,13 +85,8 @@ export default function Scene({ tour, onFrame }) {
     posCurve.getPoint(u, pos);
     aimCurve.getPoint(u, aim);
 
-    // the school turns 180° during the first segment
-    const rot = Math.PI * (1 - easeInOut(Math.min(s, 1)));
-    if (Math.abs(rot - st.rot) > 1e-5) {
-      group.current.rotation.y = rot;
-      st.rot = rot;
-      gl.shadowMap.needsUpdate = true;
-    }
+    // shadows are drawn once: nothing in the school moves
+    if (st.rot) { st.rot = 0; gl.shadowMap.needsUpdate = true; }
 
     if (!tour.still) { pos.y += Math.sin(t * 0.7) * 0.035; pos.x += Math.sin(t * 0.43) * 0.05; }
     camera.position.copy(pos);
@@ -143,7 +137,7 @@ export default function Scene({ tour, onFrame }) {
         shadow-camera-near={1}
         shadow-camera-far={140}
       />
-      <group ref={group} rotation={[0, Math.PI, 0]}>
+      <group ref={group}>
         {school.meshes.map(([key, geo]) => (
           <mesh key={key} geometry={geo} material={school.mats[key]} castShadow={!NO_CAST.has(key)} receiveShadow={key !== 'light' && key !== 'screen'} />
         ))}

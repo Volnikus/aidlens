@@ -1,35 +1,38 @@
 /* The scroll tour on the landing page. Every class starts with t3- so the page's own styles
    (style.css: buttons, h2/h3, dl cards, .progress) never reach in, and these never reach out. */
 .t3 {
-  --t3-ink: #f3efe8;
-  --t3-mute: rgba(243, 239, 232, 0.66);
-  --t3-line: rgba(243, 239, 232, 0.14);
-  --t3-glass: rgba(10, 9, 18, 0.6);
-  --t3-accent: #c9b4ff;
+  --t3-ink: #f6f7ff;
+  --t3-mute: rgba(246, 247, 255, 0.72);
+  --t3-card: #ffffff;
+  --t3-card-ink: #0b0d1f;
+  --t3-card-mute: #5a5e78;
+  --t3-line: rgba(11, 13, 31, 0.1);
+  --t3-accent: #3348ff;
   --t3-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   position: relative;
+  z-index: 2; /* rises over the pinned hero */
   color: var(--t3-ink);
   overflow-wrap: normal;
 }
 .t3 *, .t3 *::before, .t3 *::after { box-sizing: border-box; }
-.t3-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #07090d; }
-.t3-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; cursor: grab; }
+.t3-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.t3-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; cursor: grab; background: #07090d; will-change: clip-path; }
 .t3-stage.ready { opacity: 1; }
 .t3-dragging .t3-stage { cursor: grabbing; }
 .t3-dragging { user-select: none; }
 .t3-stage::after { /* soft vignette so the text always reads, and dark edges that meet the page */
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(to bottom, #07040e, transparent 14%, transparent 80%, #07040e),
-    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.5));
+    linear-gradient(to bottom, transparent 70%, rgba(7, 4, 14, 0.85)),
+    radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.4));
 }
 
-.t3-progress { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 255, 255, 0.07); }
+.t3-progress { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, 0.08); }
 .t3-progress span { display: block; height: 100%; background: var(--t3-accent); transform-origin: 0 50%; transform: scaleX(0); }
 
 /* room list on the right edge */
 .t3-chapters { position: absolute; z-index: 3; right: clamp(12px, 2.4vw, 32px); top: 50%; transform: translateY(-50%); }
-.t3-chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.t3-chapters ol { list-style: none; margin: 0; padding: 10px 14px; display: grid; gap: 2px; border-radius: 22px; background: rgba(255, 255, 255, 0.12); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .t3-chapters li, .t3-chapters li + li { margin: 0; }
 .t3-chapters button,
 .t3-chapters button:hover {
@@ -42,41 +45,41 @@
 .t3-num::after { content: ""; position: absolute; right: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: currentColor; opacity: 0.5; transition: transform 0.35s var(--t3-ease), opacity 0.35s, background 0.35s; }
 .t3-chapters:hover .t3-lbl, .t3-chapters:focus-within .t3-lbl, .t3-chapters .on .t3-lbl { opacity: 1; transform: none; }
 .t3-chapters button:hover, .t3-chapters button.on { color: var(--t3-ink); }
-.t3-chapters .on .t3-num::after { opacity: 1; background: var(--t3-accent); transform: scale(1.5); }
+.t3-chapters .on .t3-num::after { opacity: 1; background: #fff; box-shadow: 0 0 0 3px var(--t3-accent); transform: scale(1.3); }
 
 /* intro, room panels, end card */
 .t3-intro, .t3-panel, .t3-end { position: absolute; z-index: 2; }
-.t3-eyebrow { margin: 0 0 14px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3-accent); }
-.t3 h2, .t3 h3 { margin: 0 0 12px; color: var(--t3-ink); font-family: var(--display, inherit); font-weight: 600; letter-spacing: -0.03em; }
-.t3-intro { left: clamp(20px, 6vw, 96px); bottom: clamp(48px, 14vh, 150px); max-width: 620px; }
-.t3-intro h2 { margin-bottom: 18px; font-size: clamp(40px, 5.6vw, 80px); line-height: 1; letter-spacing: -0.04em; }
+.t3-eyebrow { display: inline-block; margin: 0 0 16px; padding: 6px 12px; border-radius: 999px; background: var(--t3-accent); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.t3 h2, .t3 h3 { margin: 0 0 12px; color: var(--t3-ink); font-family: var(--display, inherit); font-weight: 700; letter-spacing: -0.045em; }
+.t3-intro { left: clamp(20px, 6vw, 96px); bottom: clamp(48px, 12vh, 140px); max-width: 820px; }
+.t3-intro h2 { margin-bottom: 20px; font-size: clamp(48px, 8vw, 128px); line-height: 0.92; letter-spacing: -0.06em; }
 .t3-lede { margin: 0; max-width: 460px; color: var(--t3-mute); font-size: clamp(15px, 1.25vw, 18px); line-height: 1.5; }
 .t3-hint { display: flex; align-items: center; gap: 10px; margin: 30px 0 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--t3-mute); }
 .t3-mouse { width: 18px; height: 28px; border: 1.5px solid var(--t3-mute); border-radius: 10px; position: relative; }
 .t3-mouse::after { content: ""; position: absolute; left: 50%; top: 6px; width: 2px; height: 6px; margin-left: -1px; border-radius: 2px; background: var(--t3-ink); animation: t3-wheel 1.8s infinite var(--t3-ease); }
 @keyframes t3-wheel { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(8px); opacity: 0; } 100% { opacity: 0; } }
 
-.t3-panel { bottom: clamp(28px, 9vh, 110px); width: min(410px, calc(100vw - 40px)); padding: 26px 28px 22px; border-radius: 20px; background: var(--t3-glass); border: 1px solid var(--t3-line); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); }
+.t3-panel { bottom: clamp(28px, 9vh, 110px); width: min(440px, calc(100vw - 40px)); padding: 28px 30px 24px; border-radius: 32px; background: var(--t3-card); color: var(--t3-card-ink); box-shadow: 0 40px 90px rgba(4, 6, 30, 0.35); }
 .t3-panel.left { left: clamp(20px, 5vw, 80px); }
 .t3-panel.right { right: clamp(70px, 9vw, 170px); }
-.t3-panel h3 { font-size: clamp(24px, 2.2vw, 32px); line-height: 1.1; }
-.t3-text { margin: 0 0 18px; color: var(--t3-mute); font-size: 15px; line-height: 1.5; }
+.t3 .t3-panel h3 { color: var(--t3-card-ink); font-size: clamp(28px, 2.6vw, 38px); line-height: 1.02; }
+.t3-text { margin: 0 0 20px; color: var(--t3-card-mute); font-size: 15px; line-height: 1.5; }
 .t3-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 16px; border-top: 1px solid var(--t3-line); }
 .t3-panel dl div { padding: 0; background: none; border-radius: 0; box-shadow: none; }
-.t3-panel dt { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t3-mute); }
-.t3-panel dd { margin: 2px 0 0; font: 600 15px/1.3 var(--text, inherit); letter-spacing: 0; color: var(--t3-ink); font-variant-numeric: tabular-nums; }
+.t3-panel dt { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t3-card-mute); }
+.t3-panel dd { margin: 4px 0 0; font: 700 20px/1.15 var(--text, inherit); letter-spacing: -0.02em; color: var(--t3-accent); font-variant-numeric: tabular-nums; }
 
-.t3-end { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(580px, calc(100vw - 40px)); text-align: center; }
+.t3-end { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 40px)); padding: clamp(28px, 4vw, 48px); border-radius: 40px; background: var(--t3-card); text-align: center; box-shadow: 0 40px 90px rgba(4, 6, 30, 0.4); }
 .t3-intro::before { content: ""; position: absolute; inset: -40% -30% -30% -40%; z-index: -1; background: radial-gradient(closest-side, rgba(5, 4, 12, 0.7), transparent); pointer-events: none; }
-.t3-end::before { content: ""; position: absolute; inset: -30% -40%; z-index: -1; background: radial-gradient(closest-side, rgba(5, 4, 12, 0.75), transparent); pointer-events: none; }
-.t3-end h2 { font-size: clamp(32px, 4vw, 56px); line-height: 1.05; }
+.t3 .t3-end h2 { color: var(--t3-card-ink); font-size: clamp(36px, 4.6vw, 64px); line-height: 0.98; }
+.t3-end .t3-lede { color: var(--t3-card-mute); }
 .t3-end .t3-lede { margin: 0 auto 26px; }
 .t3-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-.t3-pill, .t3-ghost { display: inline-flex; align-items: center; padding: 11px 20px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform 0.3s var(--t3-ease), background 0.3s, border-color 0.3s; }
-.t3-pill, .t3-pill:hover { background: var(--t3-ink); color: #0b0d12; }
+.t3-pill, .t3-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font-size: 15px; font-weight: 600; text-decoration: none; transition: transform 0.3s var(--t3-ease), background 0.3s, border-color 0.3s; }
+.t3-pill, .t3-pill:hover { background: var(--t3-accent); color: #fff; }
 .t3-pill:hover { transform: translateY(-1px); }
-.t3-ghost, .t3-ghost:hover { border: 1px solid var(--t3-line); color: var(--t3-ink); }
-.t3-ghost:hover { border-color: var(--t3-mute); }
+.t3-ghost, .t3-ghost:hover { border: 1px solid var(--t3-line); color: var(--t3-card-ink); }
+.t3-ghost:hover { border-color: var(--t3-card-ink); }
 
 /* show/hide: the card slides and fades, then each word sharpens in turn */
 .t3-intro, .t3-panel, .t3-end { opacity: 0; visibility: hidden; translate: 0 18px; pointer-events: none; transition: opacity 0.5s ease, visibility 0s linear 0.5s, translate 0.7s var(--t3-ease); }
@@ -89,9 +92,9 @@
 
 @media (max-width: 760px) {
   .t3-chapters { display: none; }
-  .t3-panel, .t3-panel.left, .t3-panel.right { left: 12px; right: 12px; bottom: 14px; width: auto; padding: 18px 18px 16px; border-radius: 16px; }
+  .t3-panel, .t3-panel.left, .t3-panel.right { left: 12px; right: 12px; bottom: 14px; width: auto; padding: 20px 20px 18px; border-radius: 24px; }
+  .t3-panel dd { font-size: 17px; }
   .t3-text { font-size: 14px; margin-bottom: 14px; }
-  .t3-panel dd { font-size: 14px; }
   .t3-intro { bottom: 40px; right: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {

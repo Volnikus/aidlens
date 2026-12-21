@@ -123,11 +123,8 @@ export function buildSchool() {
   lobby(B, decal);
   corridor(B, decal);
   classroom(B, decal);
-  computerLab(B, decal);
   scienceLab(B, decal);
   cafeteria(B, decal);
-  library(B, decal);
-  gym(B, decal);
   hall(B, decal);
 
   return { meshes: B.build(), decals };
@@ -329,11 +326,8 @@ function corridor(B, decal) {
   }
   const sign = (label, x, z, rotY) => decal(TX.signTex(label, { bg: '#20324a', fg: '#f7f2ea', w: 512, h: 128, size: 50, spacing: 6 }), 1.7, 0.42, [x, 3.05, z], rotY);
   sign('Free money', -19.4, 6.88, Math.PI);
-  sign('Reading', -8.5, 6.88, Math.PI);
   sign('Renewal', 8.5, 6.88, Math.PI);
   sign('Real price', 20.5, 6.88, Math.PI);
-  sign('Loans', -20, 3.12, 0);
-  sign('Work-study', -0.5, 3.12, 0);
   sign('4-year plan', 19.5, 3.12, 0);
   for (const x of [-28.7, 28.7]) B.box('light', '#39d17a', [0.04, 0.22, 0.5], [x, 3.4, 5]);
   B.cyl('painted', '#c0322b', 0.08, 0.08, 0.5, [-12, 1.1, 6.7], 10);
@@ -378,37 +372,6 @@ function classroom(B, decal) {
   B.span('wood', '#8b6a4b', [-17.95, 1.77, 12.6], [-17.6, 1.8, 14.8]);
   for (const y of [0.05, 0.62, 1.2]) { B.span('wood', '#8b6a4b', [-17.95, y, 12.6], [-17.62, y + 0.03, 14.8]); shelfBooks(B, false, 12.65, 14.75, y + 0.03, -17.78, 0, 0.45); }
   plant(B, -28.3, 14.4, 0.9);
-}
-
-function computerLab(B, decal) {
-  B.span('fabric', '#5a6068', [-17.4, 0, 7.1], [-6.1, 0.012, 14.85]);
-  ceilingPanels(B, [-15.5, -12, -8.5], [9.5, 12.5]);
-  for (const z of [9.4, 11.4, 13.4]) {
-    B.span('painted', '#e7e4dd', [-15.95, 0.72, z - 0.38], [-9.65, 0.76, z + 0.38]);
-    for (const x of [-15.9, -12.8, -9.7]) for (const dz of [-0.33, 0.33]) B.box('metal', '#8d9298', [0.04, 0.72, 0.04], [x, 0.36, z + dz]);
-    B.span('painted', '#c9c5bd', [-15.95, 0.3, z - 0.37], [-9.65, 0.72, z - 0.34]);
-    for (const x of [-15.2, -13.6, -12.0, -10.4]) {
-      const f = at(B, x, z, 0);
-      f.box('metal', '#1e2125', [0.6, 0.38, 0.03], 0, 1.13, -0.18);
-      f.box('screen', pick(['#3f6fb8', '#2c7f8c', '#41548f', '#26496f']), [0.56, 0.33, 0.01], 0, 1.13, -0.163);
-      f.box('metal', '#2a2d31', [0.05, 0.18, 0.05], 0, 0.85, -0.2);
-      f.box('metal', '#2a2d31', [0.22, 0.015, 0.16], 0, 0.77, -0.2);
-      f.box('painted', '#2b2e33', [0.44, 0.02, 0.15], 0, 0.77, 0.05);
-      f.box('painted', '#2b2e33', [0.06, 0.02, 0.1], 0.3, 0.77, 0.07);
-      f.box('painted', '#24272b', [0.2, 0.44, 0.45], 0.2, 0.22, -0.1);
-      f.box('light', '#5fb1ff', [0.01, 0.01, 0.01], 0.2, 0.4, 0.125);
-      officeChair(B, x, z + 0.62, 0);
-    }
-  }
-  decal(TX.noteTex(1024, 576, { bg: '#0f1a2e', fg: '#d6deeb', accent: '#7fb4ff', title: 'Reading your letter', rows: [['Federal Pell Grant', 'free money'], ['Direct Subsidized Loan', 'loan'], ['Federal Work-Study', 'job'], ['Parent PLUS Loan', 'loan']] }), 3.6, 2.0, [-13, 2.45, 7.12], 0, { glow: true });
-  B.box('painted', '#e9e6df', [0.4, 0.15, 0.35], [-13, C - 0.25, 10.5]);
-  B.box('metal', '#2a2d31', [0.05, 0.2, 0.05], [-13, C - 0.1, 10.5]);
-  const t = at(B, -15.8, 8.0, 0);
-  t.box('wood', '#7c5638', [1.4, 0.04, 0.7], 0, 0.75, 0);
-  t.box('wood', '#6a4a30', [1.36, 0.72, 0.03], 0, 0.37, -0.33);
-  // server rack
-  B.span('metal', '#1b1d21', [-6.95, 0, 13.2], [-6.15, 2.0, 14.6]);
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) B.box('light', pick(['#3ddc84', '#3ddc84', '#4fa3ff', '#ffb02e']), [0.01, 0.015, 0.03], [-6.955, 0.3 + i * 0.18, 13.5 + j * 0.06]);
 }
 
 function scienceLab(B, decal) {
@@ -507,104 +470,6 @@ function cafeteria(B, decal) {
   B.span('light', '#9fd0ff', [18.41, 0.7, 7.4], [18.42, 1.8, 8.0]);
   for (const [z, col] of [[13.4, '#2f6fa8'], [13.9, '#3d8a46'], [14.4, '#5a5f66']]) B.cyl('painted', col, 0.2, 0.2, 0.8, [17.85, 0.4, z], 14);
   plant(B, 28.3, 14.4, 0.9);
-}
-
-function library(B, decal) {
-  B.span('fabric', '#4f5f6f', [-28.83, 0, -14.83], [-12.1, 0.012, 2.9]);
-  decal(TX.signTex('LOANS ARE PAID BACK', { bg: '#20324a', fg: '#f7f2ea', size: 58, spacing: 8 }), 2.6, 0.33, [-28.78, 2.55, -8.9], Math.PI / 2);
-  wall(B, 'wall', '#e6dfd2', -12, -15, -12, 3, 0, H, 0.2);
-  B.span('ceil', CEIL, [-29, C, -15], [-12, C + 0.2, 3]);
-  ceilingPanels(B, [-26, -22, -18, -14.5], [-12, -8, -4, 0]);
-  const shelf = (xa, xb, z) => {
-    B.span('wood', '#7b5a3e', [xa, 0, z - 0.25], [xa + 0.05, 2.2, z + 0.25]);
-    B.span('wood', '#7b5a3e', [xb - 0.05, 0, z - 0.25], [xb, 2.2, z + 0.25]);
-    B.span('wood', '#6a4c34', [xa, 0, z - 0.02], [xb, 2.2, z + 0.02]);
-    for (const y of [0.06, 0.5, 0.94, 1.38, 1.82, 2.17]) B.span('wood', '#7b5a3e', [xa, y, z - 0.25], [xb, y + 0.03, z + 0.25]);
-    for (const y of [0.09, 0.53, 0.97, 1.41, 1.85]) for (const side of [-0.13, 0.13]) shelfBooks(B, true, xa + 0.05, xb - 0.05, y, z, side, 0.4);
-  };
-  for (const z of [-12.8, -10.2, -7.6, -5.0, -2.4]) shelf(-28.3, -22.8, z);
-  B.span('wood', '#7b5a3e', [-27.6, 0, -14.8], [-22.2, 0.9, -14.4]);
-  for (const y of [0.05, 0.47]) shelfBooks(B, true, -27.5, -22.3, y, -14.6, 0, 0.36);
-  for (const z of [-10.6, -6.6]) {
-    B.span('wood', '#8a6242', [-17.8, 0.74, z - 0.6], [-15.2, 0.79, z + 0.6]);
-    for (const [dx, dz] of [[-1.2, -0.5], [1.2, -0.5], [-1.2, 0.5], [1.2, 0.5]]) B.box('wood', '#6a4a30', [0.06, 0.74, 0.06], [-16.5 + dx, 0.37, z + dz]);
-    for (const dx of [-0.8, 0, 0.8]) for (const s of [-1, 1]) {
-      const f = at(B, -16.5 + dx, z + s * 0.85, s > 0 ? 0 : Math.PI);
-      f.box('wood', '#7a5639', [0.44, 0.05, 0.42], 0, 0.46, 0);
-      f.box('wood', '#7a5639', [0.44, 0.45, 0.04], 0, 0.72, 0.2);
-      for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]) f.box('wood', '#5c412d', [0.04, 0.46, 0.04], lx, 0.23, lz);
-    }
-    for (const dx of [-0.8, 0.8]) {
-      B.cyl('metal', '#b9953f', 0.07, 0.07, 0.02, [-16.5 + dx, 0.8, z], 10);
-      B.cyl('metal', '#b9953f', 0.012, 0.012, 0.32, [-16.5 + dx, 0.96, z], 6);
-      B.box('painted', '#2f6b48', [0.34, 0.08, 0.14], [-16.5 + dx, 1.13, z]);
-      B.box('light', WARM, [0.3, 0.01, 0.1], [-16.5 + dx, 1.085, z]);
-    }
-    for (let i = 0; i < 3; i++) B.box('fabric', pick(['#7a2e2a', '#2c4a6e', '#e3ddd0']), [0.2, 0.03, 0.28], [-17.2 + rnd() * 1.4, 0.805, z + (rnd() - 0.5) * 0.6], [0, rnd(), 0]);
-  }
-  // circulation desk
-  B.span('wood', '#5e4230', [-17.6, 0, 0.6], [-15.0, 1.05, 1.35]);
-  B.span('painted', '#efece6', [-17.65, 1.05, 0.55], [-14.95, 1.1, 1.4]);
-  B.box('metal', '#24272c', [0.5, 0.34, 0.04], [-16.0, 1.3, 1.05]);
-  B.box('screen', '#3c5d87', [0.46, 0.3, 0.01], [-16.0, 1.3, 1.025]);
-  // reading corner
-  for (const x of [-19.6, -17.4]) {
-    B.span('fabric', '#a65d3c', [x - 0.45, 0.05, -14.3], [x + 0.45, 0.45, -13.4]);
-    B.span('fabric', '#a65d3c', [x - 0.45, 0.45, -14.35], [x + 0.45, 1.05, -14.1]);
-    B.span('fabric', '#94522f', [x - 0.5, 0.05, -14.35], [x - 0.38, 0.7, -13.4]);
-    B.span('fabric', '#94522f', [x + 0.38, 0.05, -14.35], [x + 0.5, 0.7, -13.4]);
-  }
-  B.cyl('wood', '#6a4a30', 0.3, 0.3, 0.04, [-18.5, 0.5, -13.6], 16);
-  B.cyl('wood', '#6a4a30', 0.04, 0.04, 0.5, [-18.5, 0.25, -13.6], 8);
-  B.span('fabric', '#7d4b39', [-21.5, 0.012, -14.6], [-15.5, 0.02, -12.2]);
-  plant(B, -12.6, -14.3, 1.2); plant(B, -12.6, 2.3, 0.9); plant(B, -28.3, 2.3, 0.9);
-  B.ball('painted', '#3d78b8', 0.25, [-14.2, 1.35, -14.0], 2);
-  B.cyl('wood', '#5c412d', 0.12, 0.2, 1.1, [-14.2, 0.55, -14.0], 10);
-}
-
-function gym(B, decal) {
-  B.span('floor', '#c99a62', [-11.9, 0, -14.83], [9.9, 0.012, 2.9]);
-  decal(TX.courtTex(), 19.6, 12.2, [-1, 0.016, -7.5], 0, { flat: true, transparent: true });
-  wall(B, 'wall', '#dcd6cb', 10, -15, 10, 3, 0, H, 0.2);
-  // hoops
-  for (const [bx, wallX, dir] of [[-10.35, -11.9, 1], [8.35, 9.9, -1]]) {
-    B.box('glass', '#ffffff', [0.04, 1.05, 1.8], [bx, 3.45, -7.5]);
-    B.box('painted', '#f4f2ee', [0.045, 0.05, 1.8], [bx, 3.95, -7.5]);
-    B.box('painted', '#f4f2ee', [0.045, 0.05, 1.8], [bx, 2.95, -7.5]);
-    B.box('painted', '#d2502a', [0.05, 0.45, 0.6], [bx + dir * 0.005, 3.22, -7.5]);
-    B.cyl('painted', '#d2502a', 0.23, 0.23, 0.02, [bx + dir * 0.28, 3.05, -7.5], 20);
-    B.cyl('glass', '#ffffff', 0.22, 0.14, 0.4, [bx + dir * 0.28, 2.84, -7.5], 12);
-    for (const y of [3.6, 2.8]) B.span('metal', '#2a2d31', [Math.min(bx, wallX), y - 0.05, -7.6], [Math.max(bx, wallX), y + 0.05, -7.4]);
-  }
-  // bleachers either side of the door
-  for (const [xa, xb] of [[-11.4, -3.2], [2.2, 9.4]]) for (let i = 0; i < 5; i++) {
-    const z = -0.3 + 0.7 * i, top = 0.42 + 0.42 * i;
-    B.span('painted', '#3a3e45', [xa, 0, z - 0.35], [xb, top, z + 0.35]);
-    B.span('wood', '#b98a55', [xa, top, z - 0.35], [xb, top + 0.05, z]);
-    if (i === 4) B.span('metal', '#8d9298', [xa, top + 0.9, 2.75], [xb, top + 0.95, 2.8]);
-  }
-  // wall pads, banners, scoreboard, lights, beams
-  for (const z of [-13.4, -11.2, -9, -6, -3.8, -1.6]) {
-    B.box('painted', '#2f5d8c', [0.08, 1.9, 2.1], [-11.85, 1.25, z]);
-    B.box('painted', '#2f5d8c', [0.08, 1.9, 2.1], [9.85, 1.25, z]);
-  }
-  for (const [x, col] of [[-10, '#2f5d8c'], [-7, '#c8553d'], [-4, '#e2b33c'], [-1, '#2f5d8c'], [2, '#c8553d'], [5, '#e2b33c'], [8, '#2f5d8c']]) {
-    B.box('fabric', col, [1.3, 2.1, 0.02], [x, 4.6, -14.8]);
-    B.box('fabric', '#f4f2ee', [1.0, 0.08, 0.025], [x, 5.0, -14.79]);
-    B.box('fabric', '#f4f2ee', [1.0, 0.08, 0.025], [x, 4.6, -14.79]);
-  }
-  B.box('metal', '#1c1e22', [0.2, 2.0, 4.3], [9.8, 6.8, -6]);
-  decal(TX.noteTex(512, 224, { bg: '#0b0c0e', fg: '#f0f0f0', accent: '#ff4a2e', title: 'WORK-STUDY $2,500', rows: [['Paid', 'over the year'], ['Pays 1st bill', 'no']] }), 4, 1.75, [9.69, 6.8, -6], -Math.PI / 2, { glow: true });
-  for (const x of [-8.5, -3.5, 1.5, 6.5]) for (const z of [-12, -7.5, -3]) {
-    B.cyl('metal', '#2a2d31', 0.01, 0.01, 1.2, [x, 9.3, z], 4);
-    B.cyl('painted', '#5f646b', 0.2, 0.45, 0.32, [x, 8.55, z], 18);
-    B.cyl('light', '#fff6e8', 0.42, 0.42, 0.02, [x, 8.38, z], 18);
-  }
-  for (const x of [-9.5, -5, -0.5, 4, 8.5]) B.box('metal', '#5c6168', [0.25, 0.55, 18], [x, 9.7, -6]);
-  // ball cart
-  B.span('metal', '#8d9298', [8.2, 0.15, -2.1], [9.4, 0.18, -1.4]);
-  for (let i = 0; i < 6; i++) B.ball('painted', '#c9622c', 0.12, [8.4 + (i % 3) * 0.4, 0.31, -1.95 + Math.floor(i / 3) * 0.4], 1);
-  for (const [x, z] of [[-3, -9], [4.5, -4.2]]) B.ball('painted', '#c9622c', 0.12, [x, 0.13, z], 1);
 }
 
 function hall(B, decal) {
