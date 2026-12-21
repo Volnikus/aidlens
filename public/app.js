@@ -800,7 +800,47 @@ if (rx && !calm.matches) {
 
   let cur = 0;
   let on = -1;
-  let wind = 1;
+  let wind = 1; // 1 calm .. 5 when scrolling fast
+  let last = 0;
+  let spin = 0;
+
+  // the swirl: plain paper bits orbiting a vortex on a canvas behind the text
+  const cv = rx.querySelector('.rx-swirl');
+  const ctx = cv.getContext('2d');
+  const blades = rx.querySelector('.rx-blades');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let dpr = 1, W = 0, H = 0, bits = [];
+  const size = () => {
+    dpr = Math.min(devicePixelRatio, 2); W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const n = W < 760 ? 40 : 80;
+    // keep the bits on resize (phone URL bar), so they do not jump
+    while (bits.length > n) bits.pop();
+    while (bits.length < n) bits.push({ th: rnd(0, 7), r0: rnd(0.15, 0.48), a: rnd(0.04, 0.1), f: rnd(0.2, 0.6), w: rnd(0.15, 0.4), spin: rnd(-2, 2), flip: rnd(1, 3), size: rnd(34, 64), ph: rnd(0, 7) });
+  };
+  size();
+  addEventListener('resize', size);
+
+  const swirl = (t, dt) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const narrow = W < 760, m = Math.min(W, H);
+    const cx = W * (narrow ? 0.6 : 0.66), cy = H * (narrow ? 0.62 : 0.5);
+    for (const p of bits) {
+      p.th += p.w * wind * dt;
+      const R = (p.r0 + p.a * Math.sin(t * p.f * 2 * Math.PI + p.ph)) * m;
+      const x = cx + Math.cos(p.th) * R * 1.5, y = cy + Math.sin(p.th) * R;
+      const ang = p.spin * t + p.ph, fx = Math.max(0.15, Math.abs(Math.cos(t * p.flip + p.ph))); // fake 3D flip
+      const co = Math.cos(ang), si = Math.sin(ang);
+      ctx.setTransform(dpr * co * fx, dpr * si * fx, -dpr * si, dpr * co, dpr * x, dpr * y);
+      ctx.globalAlpha = (narrow ? y < H * 0.45 : x < W * 0.42) ? 0.3 : 0.85; // keep the captions readable
+      const w = p.size, h = w * 1.5;
+      ctx.fillStyle = '#fbfaf6';
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = '#c9c8c0';
+      for (let j = 0; j < 3; j++) ctx.fillRect(-w * 0.35, -h * 0.3 + j * h * 0.18, w * (j === 2 ? 0.45 : 0.7), Math.max(1.5, w * 0.04));
+    }
+  };
 
   // one receipt's pose; d = cur - (i + 1): < -1 hanging, then flight, slap, rest (around 0), slide off
   const place = (c, i, d, t, wind) => {
@@ -841,10 +881,20 @@ if (rx && !calm.matches) {
 
   const frame = (now) => {
     const t = now / 1000;
+    const dt = Math.min(0.05, last ? t - last : 0);
+    last = t;
     const box = rx.getBoundingClientRect();
     const target = clamp(-box.top / (box.height - innerHeight)) * STEPS;
+    const was = cur;
     cur += (target - cur) * 0.14;
     if (Math.abs(target - cur) < 0.001) cur = target;
+
+    // scrolling fast blows harder
+    const goal = 1 + Math.min(4, dt ? (Math.abs(cur - was) / dt) * 6 : 0);
+    wind += (goal - wind) * 0.08;
+    spin = (spin + (0.8 + wind * 1.4) * 360 * dt) % 360;
+    blades.style.transform = `rotate(${spin}deg)`;
+    swirl(t, dt);
 
     cards.forEach((c, i) => place(c, i, cur - (i + 1), t, wind));
 
@@ -867,7 +917,7 @@ if (rx && !calm.matches) {
   // runs only while the section is on screen
   let live = false;
   let raf = 0;
-  const tick = (now) => { frame(now); raf = live ? requestAnimationFrame(tick) : 0; };
+  const tick = (now) => { frame(now); raf = live ? requestAnimationFrame(tick) : (last = 0); };
   new IntersectionObserver(([e]) => {
     live = e.isIntersecting;
     if (live && !raf) raf = requestAnimationFrame(tick);
