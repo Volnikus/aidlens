@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Check your letter &middot; AidLens</title>
+  <title>AidLens: check your letter</title>
   <meta name="description" content="Upload your college aid letter, or try a sample, and see the real first-year price, the misleading lines and four years of borrowing.">
   <link rel="stylesheet" href="/style.css">
   <meta name="theme-color" content="#e4e1da">
-  <link rel="preload" href="/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/plex-mono-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231b1b1b'/><path d='M7 8v16M10 8v16M14 8v16M17 8v16M25 8v16' stroke='%23f6f4ee' stroke-width='2'/><path d='M21 8v16' stroke='%23d3242c' stroke-width='3'/></svg>">
 </head>
 <body>
@@ -18,7 +18,7 @@
       <div class="nav">
         <button type="button" class="help" popovertarget="guide">How it works</button>
       </div>
-      <div id="guide" popover>
+      <div id="guide" class="paper" popover>
         <button type="button" class="remove" popovertarget="guide" popovertargetaction="hide" aria-label="Close guide">✕</button>
         <h2>How AidLens works</h2>
         <p>About 9 in 10 colleges leave out or understate the net price in their aid letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>).</p>
@@ -32,6 +32,7 @@
     </div>
   </header>
   <main>
+    <h1 class="sr-only">Check your aid letter</h1>
     <ol class="steps wrap" aria-label="Steps to compare offers">
       <li><span>1</span>Your letter</li>
       <li><span>2</span>Review costs</li>
@@ -43,7 +44,7 @@
         <div class="upload">
           <div class="slot" aria-hidden="true"><span></span></div>
           <h2 id="step1"><span class="sr-only">Step 1. </span>Upload your aid letter</h2>
-          <p id="formats">PDF, JPG, PNG or WebP · Up to 3 pages</p>
+          <p id="formats">PDF, JPG, PNG or WebP, up to 3 pages</p>
           <label class="primary" for="file">
             <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
             Choose files
@@ -53,10 +54,7 @@
             <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1 0-2l-3-3q-1-1-2 0ZM14 5l5 5"/></svg>
             Enter manually
           </button>
-        </div>
-        <div id="privacy">
-          <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg>
-          <p><strong>We don’t store your letter.</strong> Pages go to xAI Grok with storage off. You can cover your name and student ID before uploading.</p>
+          <p id="privacy"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg>Not stored. Pages go to xAI Grok with storage off, and you can cover your name first.</p>
         </div>
         <div class="samples">
           <h2>Try a sample letter</h2>
@@ -77,7 +75,7 @@
 
     <section id="review" aria-labelledby="step2" hidden>
       <div class="section-head">
-        <h2 id="step2"><span>2</span>Review costs</h2>
+        <h2 id="step2" tabindex="-1"><span>2</span>Review costs</h2>
         <a href="#plan">4-year plan ↓</a>
       </div>
       <p>Check each amount against your letter. You can edit the costs and aid below.</p>
@@ -88,7 +86,7 @@
         <figcaption id="gap-text"></figcaption>
       </figure>
       <div class="warnings">
-        <h3>What to watch for</h3>
+        <h3 id="flags-title">Catches in this letter</h3>
         <ul id="flags" class="flags"></ul>
         <p id="flags-none" hidden>No red flags found. Still compare the numbers above with your letter.</p>
         <div id="questions-box" hidden>
@@ -173,7 +171,13 @@
     </section>
   </main>
   <footer class="wrap">
-    <p>Estimates, not financial advice · Plans by GradBuddy · PDF reader by Mozilla · Built for Cosmo Hacks 2026 · <a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <ul class="credits">
+      <li>Estimates, not financial advice</li>
+      <li>Plans by GradBuddy</li>
+      <li>PDF reader by Mozilla</li>
+      <li>Built for Cosmo Hacks 2026</li>
+      <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
+    </ul>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>

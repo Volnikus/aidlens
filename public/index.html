@@ -6,8 +6,8 @@
   <title>AidLens: get the real receipt for college</title>
   <meta name="description" content="Upload a college financial aid letter. AidLens separates free money from loans and shows what one year really costs.">
   <meta name="theme-color" content="#e4e1da">
-  <link rel="preload" href="/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/plex-mono-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231b1b1b'/><path d='M7 8v16M10 8v16M14 8v16M17 8v16M25 8v16' stroke='%23f6f4ee' stroke-width='2'/><path d='M21 8v16' stroke='%23d3242c' stroke-width='3'/></svg>">
 </head>
@@ -19,7 +19,7 @@
         <button type="button" class="help" popovertarget="guide">How it works</button>
         <a class="btn" href="/app.html">Check my letter</a>
       </div>
-      <div id="guide" popover>
+      <div id="guide" class="paper" popover>
         <button type="button" class="remove" popovertarget="guide" popovertargetaction="hide" aria-label="Close guide">✕</button>
         <h2>How AidLens works</h2>
         <p>About 9 in 10 colleges leave out or understate the net price in their aid letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>).</p>
@@ -49,7 +49,7 @@
           <div class="feed">
             <div class="receipt">
               <p class="c">Univ of Minnesota-Twin Cities</p>
-              <p class="c">2027-2028 · sample letter</p>
+              <p class="c">2027-2028 sample letter</p>
               <hr class="dash">
               <p class="row"><span>Tuition &amp; fees</span><span>17,850.00</span></p>
               <p class="row"><span>Housing &amp; food</span><span>12,400.00</span></p>
@@ -92,7 +92,7 @@
         <div class="tilt shadow reveal-item">
           <aside class="takeaway paper" aria-label="The formula">
             <p class="takeaway-label">The formula</p>
-            <p class="takeaway-text">Real price = cost &minus; grants &minus; scholarships</p>
+            <p class="takeaway-text">Real price = cost <span class="nw">&minus; grants</span> <span class="nw">&minus; scholarships</span></p>
             <p>Loans and work-study help you pay it. They don&rsquo;t lower it.</p>
           </aside>
         </div>
@@ -197,7 +197,13 @@
     </section>
   </main>
   <footer class="wrap">
-    <p>Estimates, not financial advice · Plans by GradBuddy · PDF reader by Mozilla · Built for Cosmo Hacks 2026 · <a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <ul class="credits">
+      <li>Estimates, not financial advice</li>
+      <li>Plans by GradBuddy</li>
+      <li>PDF reader by Mozilla</li>
+      <li>Built for Cosmo Hacks 2026</li>
+      <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
+    </ul>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>
