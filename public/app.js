@@ -382,6 +382,9 @@ function planNotes(view) {
   if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null)) {
     notes.push("Some grants don't say whether they repeat, so we assumed they do every year. Ask the college to confirm.");
   }
+  if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === false && a.amount > 0)) {
+    notes.push('GradBuddy may spread one-time aid across four years when estimating your loans. Ask the college when it will apply the award.');
+  }
   const plus = letter.aid.filter((a) => a.kind === 'parent_plus_loan').reduce((total, a) => total + a.amount, 0);
   if (plus) {
     notes.push(`Your letter offers a ${money(plus)} Parent PLUS loan each year. This plan covers that part with your own loans instead. Either way, it is borrowed money.`);
