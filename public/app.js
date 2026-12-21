@@ -44,6 +44,7 @@ let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
 let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
 let offers = []; // letters added to the comparison; kept only while the page is open
+let fightPending = false; // the price bar plays its fight once per new letter
 const MAX_OFFERS = 4;
 const amount = (v) => (typeof v === 'number' ? money(v) : '—');
 
@@ -200,8 +201,10 @@ function load(data) {
   $('#plan-result').hidden = true;
   $('#pick').hidden = true;
   setStatus('', false, '#plan-status');
+  fightPending = true;
   renderTables();
   $('#review').scrollIntoView();
+  $('#step2').focus({ preventScroll: true });
 }
 
 // ---------- 4-year plan from GradBuddy ----------
@@ -422,6 +425,7 @@ function saveOffer() {
   Object.assign($('#save-offer'), { disabled: true, textContent: 'Added to comparison ✓' });
   setStatus(`${college} is in your comparison (step 4).`, false, '#plan-status');
   renderCompare();
+  $('.see-offers').focus();
 }
 
 function renderCompare() {
@@ -452,7 +456,7 @@ function renderCompare() {
     ['Monthly payment after college', (o) => `${perMonth(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
     ['Total you would pay back', (o) => amount(o.repaid)],
     ['Red flags in the letter', (o) => String(o.redFlags)],
-    ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state} · ${o.inputs.major} · ${money(o.inputs.family_pays)} a year from family`],
+    ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state}, ${o.inputs.major}, ${money(o.inputs.family_pays)} a year from family`],
   ].map(([label, value]) => {
     const tr = document.createElement('tr');
     tr.append(header(label, 'row'), ...sorted.map((o) => el('td', value(o))));
@@ -547,6 +551,7 @@ function renderTables() {
 function metric(label, value, className = '', note = '') {
   const group = Object.assign(document.createElement('div'), { className });
   const figure = el('dd', value);
+  if (value === '—') figure.className = 'empty';
   if (note) figure.append(el('small', note));
   group.append(el('dt', label), figure);
   return group;
@@ -599,10 +604,49 @@ function renderGap() {
     ...(g.work ? [' + ', key('work', `work-study ${money(g.work)}`)] : []),
     ` = real price ${money(g.real)} this year`,
   );
+  if (fightPending) {
+    fightPending = false;
+    whenSeen($('#gap'), fight);
+  }
+}
+
+const calm = () => !matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+function whenSeen(target, then) {
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    then();
+  }, { threshold: 0.6 });
+  io.observe(target);
+}
+
+// The three parts of the bar shove each other back and forth, then settle on the real split.
+function fight() {
+  const g = bottomLineGap(letter);
+  const parts = ['letter', 'loans', 'work'].map((part) => $(`#gap .gap-${part}`));
+  if (calm() || !g?.explained || g.bottom < 0 || parts[0].getAnimations().length) return;
+  const b1 = (100 * g.bottom) / g.real;
+  const b2 = b1 + (100 * g.loans) / g.real;
+  const clamp = (v) => Math.min(97, Math.max(3, v));
+  const swings = [[50, 50], [-17, 13], [12, -10], [-8, 6], [5, -4], [-2, 1.5]];
+  const frames = swings.map(([d1, d2], i) => {
+    const a = i ? clamp(b1 + d1) : d1;
+    const c = !g.loans ? a : g.work ? Math.max(a, clamp(i ? b2 + d2 : d2)) : 100;
+    return [a, c - a, 100 - c];
+  });
+  frames.push([b1, b2 - b1, 100 - b2]); // ends exactly where the numbers say
+  parts.forEach((el, i) => el.animate(frames.map((f) => ({ width: `${f[i]}%` })), { duration: 1800, easing: 'cubic-bezier(.3, .9, .35, 1)' }));
+  $('#gap .gap-bar').animate([
+    { transform: 'none' }, { transform: 'translateY(-5px) rotate(-.7deg)' }, { transform: 'translateY(3px) rotate(.6deg)' },
+    { transform: 'translateY(-2px) rotate(-.3deg)' }, { transform: 'none' },
+  ], { duration: 1000, delay: 120, easing: 'ease-out' });
 }
 
 function renderFlags() {
   const flags = letterFlags(letter);
+  const n = flags.length;
+  $('#flags-title').textContent = n ? `${n} ${n === 1 ? 'catch' : 'catches'} in this letter` : 'Catches in this letter';
   $('#flags').replaceChildren(
     ...flags.map((f) => {
       const item = Object.assign(document.createElement('li'), { className: `flag ${f.level}` });
@@ -617,7 +661,11 @@ function renderFlags() {
   );
   const blank = !letter.costs.some((c) => c.amount > 0) && !letter.aid.some((a) => a.amount > 0);
   $('#flags-none').hidden = flags.length > 0 || blank;
-  $('#questions').replaceChildren(...flags.map((f) => el('li', f.question)));
+  const asked = flags.map((f) => f.question).join('\n');
+  if ($('#questions').dataset.asked !== asked) {
+    $('#questions').replaceChildren(...flags.map((f) => el('li', f.question)));
+    $('#questions').dataset.asked = asked;
+  }
   $('#questions-box').hidden = !flags.length;
   $('#copy-status').textContent = '';
 }
@@ -670,6 +718,8 @@ if ($('#file')) {
     letter.costs.push({ label: '', amount: 0, kind: 'other' });
     renderTables();
   });
+  // hover or tap the bar to watch the parts fight again
+  for (const type of ['pointerenter', 'click']) $('#gap').addEventListener(type, fight);
   $('#add-aid').addEventListener('click', () => {
     letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
     renderTables();
@@ -701,12 +751,25 @@ if (quiz) {
       const why = q.querySelector('.q-why');
       why.textContent = (ok ? 'Right. ' : 'Not quite. ') + why.textContent;
       why.hidden = false;
+      why.tabIndex = -1;
+      why.focus();
       bar.style.setProperty('--pct', `${(answered / items.length) * 100}%`);
       score.textContent = answered < items.length
-        ? `${answered} of ${items.length} answered · ${right} right`
+        ? `${answered} of ${items.length} answered, ${right} right`
         : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'The section above explains the ones you missed.'}`;
     });
   }
+}
+
+// The step list says which step you are on, for screen readers too (the colour comes from CSS).
+const steps = document.querySelectorAll('.steps li');
+if (steps.length) {
+  const markStep = () => {
+    const at = !$('#compare').hidden ? 3 : !$('#plan-result').hidden ? 2 : !$('#review').hidden ? 1 : 0;
+    steps.forEach((li, i) => (i === at ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
+  };
+  markStep();
+  new MutationObserver(markStep).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
 // The printer on the landing page turns a little toward the pointer, so the receipt reads as an object.
@@ -742,6 +805,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       if (!e.isIntersecting) continue;
       e.target.classList.add('in');
       io.unobserve(e.target);
+      setTimeout(() => e.target.style.setProperty('--delay', '0ms'), 1400);
     }
   }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
 
@@ -764,4 +828,25 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   new MutationObserver((ms) => {
     for (const m of ms) if (!m.target.hidden) watch(m.target);
   }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+}
+
+// Cards lean toward the pointer a little, like objects on a counter.
+const TILT = '.what-grid li, .q, .flag, .fix, .hides li';
+if (matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) {
+  let tilted = null;
+  const settle = () => {
+    tilted?.classList.remove('tilting');
+    tilted = null;
+  };
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest?.(TILT);
+    if (card !== tilted) settle();
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    card.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    card.classList.add('tilting');
+    tilted = card;
+  });
+  document.addEventListener('pointerleave', settle);
 }
