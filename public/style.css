@@ -1035,3 +1035,46 @@ footer { text-align: left; }
   .model .leader { display: none; }
   section.cta-band { margin: 32px 8px 0; border-radius: 16px; }
 }
+
+/* ---------- Dark landing, after the Imogen page: the whole front page sits on near-black ---------- */
+:root:has(body.dark) { background: #07040e; }
+body.dark {
+  --ink: #f4f1ff;
+  --paper: #07040e;
+  --muted: rgba(244,241,255,.72);
+  --faint: rgba(244,241,255,.5);
+  --line: rgba(255,255,255,.1);
+  --lav: rgba(255,255,255,.04);
+  --lav-2: rgba(255,255,255,.08);
+  --teal: #b49cff;
+  --accent-text: #b9a3ff;
+  --card: #140c28;
+  --shadow: none;
+  --shadow-pill: none;
+  background: var(--paper);
+  color: var(--ink);
+}
+.dark .masthead .wrap { background: rgba(20,12,40,.62); border: 1px solid rgba(255,255,255,.12); }
+.dark button { background: var(--lav-2); }
+.dark button:hover { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+.dark .pill-cta, .dark .pill-cta:hover { color: #070019; }
+.dark :is(.lesson, .course a span, .term, .term:hover, .model-ask) { color: var(--accent-text); }
+.dark .term { background: none; border-bottom-color: rgba(180,156,255,.6); }
+.dark :is(.lesson, .course a span) { background: rgba(111,60,255,.22); }
+.dark .faq-list h3::after { color: var(--accent-text); }
+.dark :is(.course a:hover, .hides li:hover, .hides li:focus-visible) { background: var(--lav-2); border-color: rgba(255,255,255,.2); }
+.dark :is(.hides li, .check-list label) { border-color: var(--line); }
+.dark :is(.what-grid li:not(.feature), .q, .faq-list li, .stats-grid > div) { background: var(--lav); border-color: var(--line); }
+.dark .faq-list li:hover, .dark .faq-list li:focus-visible { background: var(--lav-2); }
+.dark .q-picks button.right { border-color: rgba(110,210,140,.5); background: rgba(80,190,120,.16); color: #a8f0be; }
+.dark .q-picks button.wrong { border-color: rgba(240,120,100,.5); background: rgba(230,90,70,.16); color: #ffb9ad; }
+.dark .q.is-right { border-color: rgba(110,210,140,.35); background: rgba(80,190,120,.06); }
+.dark .q.is-wrong { border-color: rgba(240,120,100,.35); background: rgba(230,90,70,.06); }
+.dark :is(.term-pop, .model-detail, #guide) { background: var(--card); color: var(--ink); border: 1px solid rgba(255,255,255,.12); }
+.dark #guide::backdrop { background: rgba(3,2,8,.6); }
+.dark section.cta-band { background: radial-gradient(50% 80% at 90% 0%, rgba(111,60,255,.45) 0, rgba(111,60,255,0) 70%), #120a26; border: 1px solid rgba(255,255,255,.08); }
+.dark .help { background: none; }
+body.dark { color-scheme: dark; }
+.dark .quiz-bar { background: var(--lav-2); }
+.dark .masthead .wrap { animation-name: nav-lift-dark; }
+@keyframes nav-lift-dark { to { box-shadow: 0 18px 36px rgba(0,0,0,.45); background: rgba(20,12,40,.9); } }
