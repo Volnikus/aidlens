@@ -814,7 +814,7 @@ if (rx && !calm.matches) {
 
     cards.forEach((c, i) => {
       const d = cur - (i + 1);
-      const fanned = -34 + (68 * i) / (N - 1);
+      const fanned = (i - 2.5) * 1.2;
       let x = 0, y = 0, rot = fanned, s = 1, tx = 0, ty = 0, o = 1;
       if (d > -1) { // out of the clip, fluttering up to the screen
         const e = ease(clamp(d + 1));
