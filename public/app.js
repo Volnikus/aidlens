@@ -780,106 +780,91 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
-// Landing: a desk fan blows clipped receipts around. Each scroll step tears one receipt off the stack,
-// flies it round the screen and slaps it onto the glass beside its caption, then slides it off as
-// the next one comes. s runs 0 (intro) .. N + 1 (end card).
+// Landing: a big desk fan blows receipts out into the room. One scroll pulls the detailed receipt out
+// of the fan, flies it round the room and slaps it over the screen; then the page carries on.
 const rx = document.querySelector('.rx');
 if (rx && !calm.matches) {
   const intro = rx.querySelector('.rx-intro');
-  const fan = rx.querySelector('.rx-fan');
-  const caps = [...rx.querySelectorAll('.rx-caps li')];
-  const cards = [...rx.querySelectorAll('.rx-r')];
-  const end = rx.querySelector('.rx-end');
-  const N = cards.length;
-  const STEPS = N + 1;
+  const card = rx.querySelector('.rx-big');
+  const fan = rx.querySelector('.rx-blower');
+  const blades = rx.querySelector('.rx-blades');
+  const cv = rx.querySelector('.rx-swirl');
+  const ctx = cv.getContext('2d');
   const clamp = (x) => Math.min(Math.max(x, 0), 1);
   const ease = (x) => x * x * (3 - 2 * x);
   const back = (x) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; // easeOutBack, ~10% overshoot
-  rx.classList.add('rx-on');
-  rx.style.setProperty('--steps', STEPS);
-
-  let cur = null; // snaps to the real scroll on the first frame, so a restored page does not replay every receipt
-  let on = -1;
-  let wind = 1; // 1 calm .. 5 when scrolling fast
-  let last = 0;
-  let spin = 0;
-
-  // the swirl: plain paper bits orbiting a vortex on a canvas behind the text
-  const cv = rx.querySelector('.rx-swirl');
-  const ctx = cv.getContext('2d');
-  const blades = rx.querySelector('.rx-blades');
   const rnd = (a, b) => a + Math.random() * (b - a);
-  let dpr = 1, W = 0, H = 0, bits = [];
+  rx.classList.add('rx-on');
+
+  let W = 0, H = 0, dpr = 1, hx = 0, hy = 0, cw = 0, ch = 0, band0 = 80, bits = [];
+  let cur = null; // snaps to the real scroll on the first frame, so a restored page does not replay
+  let wind = 1, last = 0, spin = 0;
+
+  // a paper bit leaving the fan hub: heads out, wobbles, grows as it comes at you
+  const spawn = (b, age = 0) => Object.assign(b, {
+    age, life: rnd(2.5, 5), th: (W < 760 ? -2.3 : Math.PI) + rnd(-0.95, 0.95), v: rnd(160, 420),
+    wob: rnd(20, 60), f: rnd(1, 3), spin: rnd(-3, 3), flip: rnd(1, 3), grow: rnd(60, 150), ph: rnd(0, 7), d: 0,
+  });
   const size = () => {
-    dpr = Math.min(devicePixelRatio, 2); W = cv.clientWidth; H = cv.clientHeight;
+    W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(devicePixelRatio, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const n = W < 760 ? 40 : 80;
-    // keep the bits on resize (phone URL bar), so they do not jump
+    const f = fan.getBoundingClientRect(), pin = rx.firstElementChild.getBoundingClientRect();
+    hx = f.left + f.width / 2 - pin.left; hy = f.top + f.height / 3 - pin.top; // hub sits at (100, 100) of the 200x300 art
+    cw = card.offsetWidth; ch = card.offsetHeight;
+    band0 = document.querySelector('.masthead')?.getBoundingClientRect().bottom + 8 || 80;
+    const n = W < 760 ? 45 : 90;
     while (bits.length > n) bits.pop();
-    while (bits.length < n) bits.push({ th: rnd(0, 7), r0: rnd(0.15, 0.48), a: rnd(0.04, 0.1), f: rnd(0.2, 0.6), w: rnd(0.15, 0.4), spin: rnd(-2, 2), flip: rnd(1, 3), size: rnd(34, 64), ph: rnd(0, 7) });
+    while (bits.length < n) bits.push(spawn({}, rnd(0, 4)));
   };
   size();
   addEventListener('resize', size);
 
-  const swirl = (t, dt) => {
+  const swirl = (dt, calmText) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    const narrow = W < 760, m = Math.min(W, H);
-    const cx = W * (narrow ? 0.6 : 0.66), cy = H * (narrow ? 0.62 : 0.5);
-    for (const p of bits) {
-      p.th += p.w * wind * dt;
-      const R = (p.r0 + p.a * Math.sin(t * p.f * 2 * Math.PI + p.ph)) * m;
-      const x = cx + Math.cos(p.th) * R * 1.5, y = cy + Math.sin(p.th) * R;
-      const ang = p.spin * t + p.ph, fx = Math.max(0.15, Math.abs(Math.cos(t * p.flip + p.ph))); // fake 3D flip
+    const narrow = W < 760;
+    for (const b of bits) {
+      b.age += dt;
+      b.d += b.v * (0.5 + wind * 0.5) * dt;
+      const k = b.age / b.life;
+      const x = hx + Math.cos(b.th) * b.d - Math.sin(b.th) * Math.sin(b.age * b.f + b.ph) * b.wob * k * 3;
+      const y = hy + Math.sin(b.th) * b.d + Math.cos(b.th) * Math.sin(b.age * b.f + b.ph) * b.wob * k * 3;
+      const w = 10 + b.grow * k, h = w * 1.5;
+      if (k >= 1 || x < -h || y < -h || x > W + h || y > H + h) { spawn(b); continue; }
+      const ang = b.spin * b.age + b.ph, fx = Math.max(0.15, Math.abs(Math.cos(b.age * b.flip + b.ph))); // fake 3D flip
       const co = Math.cos(ang), si = Math.sin(ang);
       ctx.setTransform(dpr * co * fx, dpr * si * fx, -dpr * si, dpr * co, dpr * x, dpr * y);
-      ctx.globalAlpha = (narrow ? y < H * 0.45 : x < W * 0.42) ? 0.3 : 0.85; // keep the captions readable
-      const w = p.size, h = w * 1.5;
+      const dim = calmText && (narrow ? y < H * 0.75 : x < W * 0.45); // keep the intro readable
+      ctx.globalAlpha = Math.min(1, b.age * 4) * (dim ? 0.25 : 0.9);
       ctx.fillStyle = '#fbfaf6';
       ctx.fillRect(-w / 2, -h / 2, w, h);
-      ctx.fillStyle = '#c9c8c0';
-      for (let j = 0; j < 3; j++) ctx.fillRect(-w * 0.35, -h * 0.3 + j * h * 0.18, w * (j === 2 ? 0.45 : 0.7), Math.max(1.5, w * 0.04));
+      ctx.fillStyle = '#c9c0b4';
+      for (let j = 0; j < 4; j++) ctx.fillRect(-w * 0.35, -h * 0.32 + j * h * 0.15, w * (j === 3 ? 0.4 : 0.7), Math.max(1, w * 0.035));
     }
   };
 
-  // one receipt's pose; d = cur - (i + 1): < -1 hanging, then flight, slap, rest (around 0), slide off
-  const place = (c, i, d, t, wind) => {
-    const W = innerWidth, H = innerHeight;
-    const narrow = W < 760;
-    const stack = +getComputedStyle(fan).getPropertyValue('--stack') || 1;
-    const a = fan.getBoundingClientRect();
-    const h = c.offsetHeight;
-    // landing band: below the phone caption (or the masthead), above the bottom edge
-    const band0 = narrow ? caps[i].offsetTop + caps[i].offsetHeight + 12 : 88, band1 = H - 16;
-    const k = Math.min(narrow ? 1.05 : 1.3, (H * (narrow ? 1 : 0.82)) / h, (band1 - band0) / h);
-    const top0x = a.left + c.offsetLeft + c.offsetWidth / 2; // top centre, where the clip grips it
-    const top0y = a.top + c.offsetTop;
-    const hx = top0x, hy = top0y + (h * stack) / 2; // hanging centre
-    const lx = W * (narrow ? 0.5 : H < 500 ? 0.72 : 0.62); // landing centre, clear of the caption
-    const ly = Math.min(Math.max(H * (narrow ? 0.64 : 0.52), band0 + (h * k) / 2), band1 - (h * k) / 2);
-    let px = hx, py = hy, rot = (i - 2.5) * 1.2 + Math.sin(t * 3 + i) * 1.5 * wind, s = stack, sx = 1, sy = 1, tx = 0;
-    if (d > -1) {
-      const e = ease(clamp((d + 1) / 0.65)); // flight: a loop round the screen, small and spinning
-      px = hx + (lx - hx) * e - Math.sin(e * Math.PI) * 0.32 * W;
-      py = hy + (ly - hy) * e - Math.sin(e * 2 * Math.PI) * 0.16 * H;
-      rot = (rot + (420 - rot) * Math.min(1, e * 8)) * (1 - e) - 4 * e;
-      s = stack + (0.55 - stack) * e - 0.25 * stack * Math.sin(e * Math.PI);
-      tx = Math.sin(e * Math.PI * 3) * 40;
+  // the detailed receipt; p runs 0..1 over the pinned scroll
+  const place = (p) => {
+    const k = Math.min((W - 16) / cw, (H - 12 - band0) / ch); // cover the screen
+    const lx = W / 2, ly = band0 + (H - 12 - band0) / 2;
+    let x = hx, y = hy, s = 0.05, rot = 0, tx = 0, sx = 1, sy = 1;
+    const fly = ease(clamp((p - 0.08) / 0.47));
+    if (p > 0.08) { // out of the fan, round the room, growing as it comes
+      x = hx + (lx - hx) * fly - Math.sin(fly * Math.PI) * 0.28 * W;
+      y = hy + (ly - hy) * fly - Math.sin(fly * 2 * Math.PI) * 0.2 * H;
+      s = 0.05 + 0.3 * fly;
+      rot = 540 * (1 - fly) - 4 * fly;
+      tx = Math.sin(fly * Math.PI * 3) * 40;
     }
-    if (d > -0.35) { // slap onto the glass: overshoot, squish, settle
-      const z = clamp((d + 0.35) / 0.2);
-      px = lx; py = ly; tx = 0;
-      s = 0.55 + (k - 0.55) * back(z);
-      sx = 1 + 0.05 * Math.sin(z * Math.PI); sy = 1 - 0.08 * Math.sin(z * Math.PI);
-      rot = -4 + 2 * z;
+    if (p > 0.55) { // slap onto the glass: overshoot, squish, settle
+      const z = clamp((p - 0.55) / 0.15);
+      x = lx; y = ly; tx = 0;
+      s = 0.35 + (k - 0.35) * back(z);
+      sx = 1 + 0.04 * Math.sin(z * Math.PI); sy = 1 - 0.07 * Math.sin(z * Math.PI);
+      rot = -4 * (1 - z);
     }
-    if (d > 0.35) { // slide off, down and left
-      const e = ease(clamp((d - 0.35) / 0.65));
-      px -= e * 0.6 * W; py += e * 1.15 * H; rot -= e * 22;
-    }
-    const x = px - top0x, y = py - (h * s) / 2 - top0y;
-    c.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) rotateX(${tx}deg) scale(${s * sx}, ${s * sy})`;
-    c.style.zIndex = d > -0.97 ? 50 + i : N - i; // the section starts a few px above the top, so cur is never quite 0
+    card.style.transform = `translate(${x - cw / 2}px, ${y - ch / 2}px) rotate(${rot}deg) rotateX(${tx}deg) scale(${s * sx}, ${s * sy})`;
+    card.style.opacity = clamp((p - 0.08) / 0.04);
   };
 
   const frame = (now) => {
@@ -887,35 +872,24 @@ if (rx && !calm.matches) {
     const dt = Math.min(0.05, last ? t - last : 0);
     last = t;
     const box = rx.getBoundingClientRect();
-    const target = clamp(-box.top / (box.height - innerHeight)) * STEPS;
+    const target = clamp(-box.top / (box.height - innerHeight));
     if (cur === null) cur = target;
     const was = cur;
     cur += (target - cur) * 0.14;
-    if (Math.abs(target - cur) < 0.001) cur = target;
+    if (Math.abs(target - cur) < 0.0005) cur = target;
 
-    // scrolling fast blows harder
-    const goal = 1 + Math.min(4, dt ? (Math.abs(cur - was) / dt) * 6 : 0);
+    // scrolling blows harder
+    const goal = 1 + Math.min(4, dt ? (Math.abs(cur - was) / dt) * 18 : 0);
     wind += (goal - wind) * 0.08;
     spin = (spin + (0.8 + wind * 1.4) * 360 * dt) % 360;
     blades.style.transform = `rotate(${spin}deg)`;
-    swirl(t, dt);
 
-    cards.forEach((c, i) => place(c, i, cur - (i + 1), t, wind));
-
-    const fade = clamp(cur / 0.6);
+    const fade = clamp((cur - 0.03) / 0.12);
     intro.style.opacity = 1 - fade;
     intro.style.translate = `0 ${-fade * 60}px`;
     intro.style.visibility = fade >= 1 ? 'hidden' : '';
-
-    const ci = Math.round(cur) - 1;
-    const next = cur > STEPS - 0.4 ? N : ci >= 0 && ci < N && Math.abs(cur - ci - 1) < 0.42 ? ci : -1;
-    if (next !== on) {
-      on = next;
-      caps.forEach((li, i) => li.classList.toggle('on', i === on));
-      end.classList.toggle('on', on === N);
-      const title = on === N ? end.querySelector('h2') : caps[on]?.querySelector('h2');
-      if (title) scramble(title);
-    }
+    swirl(dt, fade < 1);
+    place(cur);
   };
 
   // runs only while the section is on screen
