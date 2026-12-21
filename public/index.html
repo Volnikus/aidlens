@@ -38,6 +38,7 @@
   </header>
   <div class="progress" aria-hidden="true"></div>
   <main>
+    <div class="tour" id="tour">
     <div class="hero">
       <div class="hero-grid wrap">
         <div class="hero-copy">
@@ -46,7 +47,7 @@
           <p class="hero-lede">Some &ldquo;awards&rdquo; are loans. AidLens reads your aid letter and shows what you&rsquo;ll pay this year and owe after graduation.</p>
           <div class="hero-actions">
             <a class="pill-cta" href="/app.html"><span class="dot" aria-hidden="true"></span>Check your letter</a>
-            <a class="ghost-cta" href="#learn">Learn the basics first</a>
+            <a class="ghost-cta" href="#tour" data-go="1">Take the tour</a>
           </div>
           <ul class="hero-points">
             <li>Free money vs. money you pay back</li>
@@ -473,189 +474,41 @@
           <p class="cap cap-pay"><strong>What you still pay</strong> &mdash; the bill left for you and your family after free money.</p>
         </figcaption>
         <div class="model-detail" id="detail-grants" hidden>
-          <h3>Grants and scholarships &middot; $10,050</h3>
+          <h3>Grants and scholarships <span class="amt">$10,050</span></h3>
           <p>Gift money from the college, the state or the government. You do not pay it back and you do not work for it, so this is the only part that lowers what the year costs you.</p>
           <p class="model-ask">Ask the college: is each one renewable for all four years, and what grades or credits keep it?</p>
         </div>
         <div class="model-detail" id="detail-loans" hidden>
-          <h3>Loans offered &middot; $11,500</h3>
+          <h3>Loans offered <span class="amt">$11,500</span></h3>
           <p>Borrowed money, listed on the same page as the grants and often called an award. It pays the bill now and comes back with interest after you leave, every month for years.</p>
           <p class="model-ask">Ask the college: which of these are subsidized, and what is the interest rate on each?</p>
         </div>
         <div class="model-detail" id="detail-work" hidden>
-          <h3>Work-study &middot; $2,500</h3>
+          <h3>Work-study <span class="amt">$2,500</span></h3>
           <p>A job on campus, not a discount. The money arrives as a paycheck over the year, only if you find the job and work the hours, so it cannot pay the bill in August.</p>
           <p class="model-ask">Ask the college: how many hours a week is that, and are jobs guaranteed for first-year students?</p>
         </div>
         <div class="model-detail" id="detail-pay" hidden>
-          <h3>What you still pay &middot; $9,900</h3>
+          <h3>What you still pay <span class="amt">$9,900</span></h3>
           <p>The gap left once the free money is taken off: savings, family money, outside scholarships or more borrowing. This is the number worth comparing between offers.</p>
           <p class="model-ask">Ask the college: is anything here missing, such as books, travel or a laptop?</p>
         </div>
         <button type="button" class="model-close" hidden>Back to the whole year</button>
       </figure>
       </div>
-    </div>
-
-    <section class="stats" aria-label="Key numbers">
-      <p class="stats-lead reveal-item">Grants, loans and work-study, all on one page, all called &ldquo;aid&rdquo;. Here is why that matters.</p>
-      <dl class="stats-grid">
-        <div class="reveal-item"><dt>9 in 10</dt><dd>colleges leave out or understate the net price in their letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>)</dd></div>
-        <div class="reveal-item"><dt>$11,500</dt><dd>in loans listed as aid on our sample letter, more than its grants</dd></div>
-        <div class="reveal-item"><dt>3 min</dt><dd>to read a letter back in plain numbers, with nothing stored</dd></div>
-      </dl>
-    </section>
-
-    <nav class="course wrap" aria-label="What you will learn on this page">
-      <p class="course-title">Your 5-minute course</p>
-      <ol>
-        <li><a href="#learn"><span>1</span>What counts as free money</a></li>
-        <li><a href="#tools"><span>2</span>What AidLens shows you</a></li>
-        <li><a href="#quiz"><span>3</span>Quick check</a></li>
-        <li><a href="#checklist"><span>4</span>Before you sign</a></li>
-        <li><a href="#faq"><span>5</span>Questions</a></li>
+      <ol class="tour-steps" aria-label="Tour of the school, floor by floor">
+        <li><button type="button" data-go="0">The whole year</button></li>
+        <li><button type="button" data-go="1">Work-study</button></li>
+        <li><button type="button" data-go="2">What you still pay</button></li>
+        <li><button type="button" data-go="3">Grants and scholarships</button></li>
+        <li><button type="button" data-go="4">Loans offered</button></li>
       </ol>
-    </nav>
-
-    <section class="about" id="learn" aria-labelledby="about-title">
-      <p class="lesson reveal-item">Lesson 1 &middot; 2 min read</p>
-      <h2 id="about-title">An &ldquo;award&rdquo; is not always <em>free money</em></h2>
-      <div class="about-grid">
-        <div class="about-text">
-          <p class="reveal-item">Most letters put <button type="button" class="term" popovertarget="term-grant">grants</button>, scholarships, <button type="button" class="term" popovertarget="term-loan">loans</button> and <button type="button" class="term" popovertarget="term-ws">work-study</button> in one list and call all of it aid. Only grants and scholarships are free money. A loan is money you pay back, with interest. Work-study is a job you still have to find and work.</p>
-          <p class="reveal-item">So the figure at the bottom, often called <em>your remaining cost</em>, can look far smaller than the <button type="button" class="term" popovertarget="term-net">net price</button>. Three things hide there:</p>
-          <ul class="hides">
-            <li class="reveal-item" tabindex="0">
-              <span class="hide-label">Loans listed as awards</span>
-              <span class="hide-note">A Direct Subsidized or Unsubsidized Loan sits in the same list as a grant. You pay it back with interest after you leave.</span>
-            </li>
-            <li class="reveal-item" tabindex="0">
-              <span class="hide-label">Costs left off the list</span>
-              <span class="hide-note">Books, travel, a laptop and personal costs are often missing, so the year costs more than the letter says.</span>
-            </li>
-            <li class="reveal-item" tabindex="0">
-              <span class="hide-label">A bottom line that counts borrowed money as if it paid the bill</span>
-              <span class="hide-note">Subtracting loans and work-study from the cost makes the number you owe look small. AidLens subtracts only free money.</span>
-            </li>
-          </ul>
-        </div>
-        <aside class="takeaway reveal-item" aria-label="Key takeaway">
-          <p class="takeaway-label">Key takeaway</p>
-          <p class="takeaway-text">Real price = cost of attendance &minus; grants &minus; scholarships.</p>
-          <p>Loans and work-study help you pay that price. They do not lower it.</p>
-        </aside>
-      </div>
-    </section>
-
-    <div id="term-grant" class="term-pop" popover>
-      <p class="term-word">Grant</p>
-      <p>Money for college that you do not pay back. It comes from the government, your state or the college, usually based on need.</p>
     </div>
-    <div id="term-loan" class="term-pop" popover>
-      <p class="term-word">Loan</p>
-      <p>Borrowed money you pay back with interest, usually monthly after you leave school. A <strong>subsidized</strong> loan does not grow while you are enrolled; an <strong>unsubsidized</strong> one does.</p>
     </div>
-    <div id="term-ws" class="term-pop" popover>
-      <p class="term-word">Work-study</p>
-      <p>A part-time job, often on campus. You are paid as you work the hours, so it does not cover the bill at the start of the term.</p>
-    </div>
-    <div id="term-net" class="term-pop" popover>
-      <p class="term-word">Net price</p>
-      <p>What one year really costs after grants and scholarships come off the full cost of attendance. This is the number to compare between colleges.</p>
-    </div>
-
-    <section class="what" id="tools" aria-labelledby="what-title">
-      <p class="lesson reveal-item">Lesson 2 &middot; 1 min read</p>
-      <h2 id="what-title">It reads the letter back to you in plain numbers</h2>
-      <p class="section-lede reveal-item">Upload a letter, try a sample or type the numbers in. You get three things back.</p>
-      <ul class="what-grid">
-        <li class="reveal-item feature">
-          <h3>The real price</h3>
-          <p>What one year costs after grants and scholarships only. Loans and work-study are counted separately, so you can see what is a bill and what is a debt.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>What to watch for</h3>
-          <p>Lines that read like free money but are not, costs missing from the list, totals that do not add up. Each one comes with a question to ask the financial aid office.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Four years, not one</h3>
-          <p>An estimate of what you would owe by graduation and the monthly payment after it, so you can compare offers on the same footing.</p>
-        </li>
-      </ul>
-      <p class="caveat reveal-item">AidLens gives estimates, not financial advice, and it can misread a letter. Check every figure against your own letter and with the college.</p>
-    </section>
-
-    <section class="quiz" id="quiz" aria-labelledby="quiz-title">
-      <p class="lesson reveal-item">Lesson 3 &middot; Quick check</p>
-      <h2 id="quiz-title">Free money, or <em>not?</em></h2>
-      <p class="section-lede reveal-item">Six lines you might see on a real letter. Pick what each one is.</p>
-      <ol class="quiz-list">
-        <li class="q reveal-item" data-answer="free">
-          <p class="q-line">Federal Pell Grant <b>$4,200</b></p>
-          <div class="q-picks" role="group" aria-label="Federal Pell Grant is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A grant. The government gives it based on need and you never repay it.</p>
-        </li>
-        <li class="q reveal-item" data-answer="back">
-          <p class="q-line">Direct Unsubsidized Loan <b>$2,000</b></p>
-          <div class="q-picks" role="group" aria-label="Direct Unsubsidized Loan is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A loan. Interest starts adding up from the day it is paid out, even while you are in school.</p>
-        </li>
-        <li class="q reveal-item" data-answer="earn">
-          <p class="q-line">Federal Work-Study <b>$2,500</b></p>
-          <div class="q-picks" role="group" aria-label="Federal Work-Study is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A job. You earn it a paycheck at a time, and only if you find the job and work the hours.</p>
-        </li>
-        <li class="q reveal-item" data-answer="free">
-          <p class="q-line">Presidential Merit Scholarship <b>$6,000</b></p>
-          <div class="q-picks" role="group" aria-label="Presidential Merit Scholarship is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A scholarship, so free money. Ask whether it renews every year and what grades keep it.</p>
-        </li>
-        <li class="q reveal-item" data-answer="back">
-          <p class="q-line">Parent PLUS Loan <b>$8,000</b></p>
-          <div class="q-picks" role="group" aria-label="Parent PLUS Loan is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A loan your parent takes out in their own name. It is still borrowed money, often at a higher rate.</p>
-        </li>
-        <li class="q reveal-item" data-answer="back">
-          <p class="q-line">Direct Subsidized Loan <b>$3,500</b></p>
-          <div class="q-picks" role="group" aria-label="Direct Subsidized Loan is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>Still a loan. The government covers the interest while you are enrolled, but you repay every dollar.</p>
-        </li>
-      </ol>
-      <div class="quiz-result" aria-live="polite">
-        <p class="quiz-score">0 of 6 answered</p>
-        <div class="quiz-bar" aria-hidden="true"><span></span></div>
-      </div>
-    </section>
-
-    <section class="checklist" id="checklist" aria-labelledby="check-title">
-      <p class="lesson reveal-item">Lesson 4 &middot; Before you sign</p>
-      <h2 id="check-title">A checklist for every letter</h2>
-      <p class="section-lede reveal-item">Tick each one off as you go. It stays on this page only, and nothing is saved.</p>
-      <ul class="check-list">
-        <li class="reveal-item"><label><input type="checkbox"> I know which lines are grants and which are loans</label></li>
-        <li class="reveal-item"><label><input type="checkbox"> I found the full cost of attendance, including books and travel</label></li>
-        <li class="reveal-item"><label><input type="checkbox"> I worked out the real price: cost minus free money only</label></li>
-        <li class="reveal-item"><label><input type="checkbox"> I asked whether each grant renews for all four years</label></li>
-        <li class="reveal-item"><label><input type="checkbox"> I compared at least two offers on the same footing</label></li>
-      </ul>
-      <p class="check-count" aria-live="polite">0 of 5 done</p>
-    </section>
 
     <section class="faq" id="faq" aria-labelledby="faq-title">
       <div class="faq-intro">
-        <p class="lesson reveal-item">Lesson 5 &middot; Questions</p>
+        <p class="lesson reveal-item">Questions</p>
         <h2 id="faq-title">Questions students ask</h2>
         <p class="reveal-item">A quick guide to what AidLens reads, what it cannot know, and what to do with the numbers it gives you.</p>
       </div>

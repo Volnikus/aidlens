@@ -707,63 +707,72 @@ if (model) {
     model.querySelector('.slice').focus();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
-}
 
-// Landing-page lessons: a quiz, a checklist, and the course outline ticking off as you read.
-const quiz = document.querySelector('.quiz-list');
-if (quiz) {
-  const items = [...quiz.querySelectorAll('.q')];
-  const score = document.querySelector('.quiz-score');
-  const bar = document.querySelector('.quiz-bar span');
-  let answered = 0;
-  let right = 0;
-  for (const q of items) {
-    q.querySelector('.q-picks').addEventListener('click', (e) => {
-      const pick = e.target.closest('button');
-      if (!pick || q.dataset.done) return;
-      q.dataset.done = '1';
-      const ok = pick.dataset.pick === q.dataset.answer;
-      answered++;
-      if (ok) right++;
-      for (const b of q.querySelectorAll('.q-picks button')) {
-        b.disabled = true;
-        if (b.dataset.pick === q.dataset.answer) b.classList.add('right');
-      }
-      if (!ok) pick.classList.add('wrong');
-      q.classList.add(ok ? 'is-right' : 'is-wrong');
-      const why = q.querySelector('.q-why');
-      why.textContent = (ok ? 'Right. ' : 'Not quite. ') + why.textContent;
-      why.hidden = false;
-      bar.style.setProperty('--pct', `${(answered / items.length) * 100}%`);
-      score.textContent = answered < items.length
-        ? `${answered} of ${items.length} answered · ${right} right`
-        : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'Scroll up to Lesson 1 for the ones you missed.'}`;
-    });
-  }
-}
+  // The tour: the hero stays pinned while you scroll and the camera visits each floor, roof first.
+  const tour = document.getElementById('tour');
+  const hero = tour?.querySelector('.hero');
+  const art = model.querySelector('.model-art');
+  const stops = [null, 'work', 'pay', 'grants', 'loans'];
+  // each floor's spot in the drawing (share of its width and height), how close the camera gets, and how far it turns
+  const shots = { work: [0.28, 0.3, 2.3, -7], pay: [0.28, 0.44, 1.8, 6], grants: [0.28, 0.57, 1.4, -5], loans: [0.28, 0.7, 1.15, 7] };
+  const goButtons = [...document.querySelectorAll('.tour-steps [data-go]')];
+  let step = -1;
 
-const checklist = document.querySelector('.check-list');
-if (checklist) {
-  const boxes = [...checklist.querySelectorAll('input')];
-  const count = document.querySelector('.check-count');
-  checklist.addEventListener('change', () => {
-    const done = boxes.filter((b) => b.checked).length;
-    count.textContent = done === boxes.length ? 'All 5 done. You are ready to compare offers.' : `${done} of ${boxes.length} done`;
-  });
-}
-
-const course = document.querySelectorAll('.course a');
-if (course.length) {
-  const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      document.querySelector(`.course a[href="#${e.target.id}"]`)?.classList.add('done');
-      seen.unobserve(e.target);
+  const aim = () => {
+    const key = stops[step];
+    const set = (k, v) => art.style.setProperty(k, v);
+    if (!key) {
+      set('--tx', '0px'); set('--ty', '0px'); set('--zoom', '1'); set('--turn', '0deg'); set('--tilt', '0deg');
+      return;
     }
-  }, { rootMargin: '0px 0px -55% 0px' });
-  for (const a of course) {
-    const target = document.querySelector(a.getAttribute('href'));
-    if (target) seen.observe(target);
+    const [fx, fy, zoom, turn] = shots[key];
+    const box = model.getBoundingClientRect();
+    const h = box.width * 450 / 980; // the drawing's own proportions (viewBox 980 x 450)
+    const stage = hero.getBoundingClientRect();
+    const wide = innerWidth > 960;
+    set('--fx', `${fx * 100}%`);
+    set('--fy', `${fy * 100}%`);
+    set('--tx', `${stage.left + stage.width * (wide ? 0.32 : 0.5) - (box.left + fx * box.width)}px`);
+    set('--ty', `${stage.top + stage.height * (wide ? 0.5 : 0.34) - (box.top + fy * h)}px`);
+    set('--zoom', String(zoom));
+    set('--turn', `${turn}deg`);
+    set('--tilt', '12deg');
+  };
+
+  const show = () => {
+    const key = stops[step];
+    if (model.classList.contains('open')) openSlice(null);
+    hero.classList.toggle('touring', Boolean(key));
+    for (const s of slices) s.classList.toggle('is-focus', s.dataset.slice === key);
+    for (const d of details) d.hidden = !key || d.id !== `detail-${key}`;
+    for (const b of goButtons) {
+      if (Number(b.dataset.go) === step) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    }
+    aim();
+  };
+
+  const update = () => {
+    const r = tour.getBoundingClientRect();
+    const run = r.height - innerHeight;
+    const p = run > 0 ? Math.min(0.999, Math.max(0, -r.top / run)) : 0;
+    const next = Math.floor(p * stops.length);
+    if (next !== step) { step = next; show(); }
+  };
+
+  if (tour) {
+    tour.classList.add('tour-on');
+    addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    addEventListener('resize', () => { aim(); update(); });
+    update();
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-go]');
+      if (!b) return;
+      e.preventDefault();
+      const run = tour.offsetHeight - innerHeight;
+      const top = scrollY + tour.getBoundingClientRect().top + run * (Number(b.dataset.go) + 0.5) / stops.length;
+      scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
   }
 }
 
