@@ -798,7 +798,7 @@ if (rx && !calm.matches) {
   rx.classList.add('rx-on');
   rx.style.setProperty('--steps', STEPS);
 
-  let cur = 0;
+  let cur = null; // snaps to the real scroll on the first frame, so a restored page does not replay every receipt
   let on = -1;
   let wind = 1; // 1 calm .. 5 when scrolling fast
   let last = 0;
@@ -849,11 +849,14 @@ if (rx && !calm.matches) {
     const stack = +getComputedStyle(fan).getPropertyValue('--stack') || 1;
     const a = fan.getBoundingClientRect();
     const h = c.offsetHeight;
-    const k = Math.min(narrow ? 1.05 : 1.3, (H * (narrow ? 0.6 : 0.82)) / h);
+    // landing band: below the phone caption (or the masthead), above the bottom edge
+    const band0 = narrow ? caps[i].offsetTop + caps[i].offsetHeight + 12 : 88, band1 = H - 16;
+    const k = Math.min(narrow ? 1.05 : 1.3, (H * (narrow ? 1 : 0.82)) / h, (band1 - band0) / h);
     const top0x = a.left + c.offsetLeft + c.offsetWidth / 2; // top centre, where the clip grips it
     const top0y = a.top + c.offsetTop;
     const hx = top0x, hy = top0y + (h * stack) / 2; // hanging centre
-    const lx = W * (narrow ? 0.5 : 0.62), ly = H * (narrow ? 0.64 : 0.52); // landing centre
+    const lx = W * (narrow ? 0.5 : H < 500 ? 0.72 : 0.62); // landing centre, clear of the caption
+    const ly = Math.min(Math.max(H * (narrow ? 0.64 : 0.52), band0 + (h * k) / 2), band1 - (h * k) / 2);
     let px = hx, py = hy, rot = (i - 2.5) * 1.2 + Math.sin(t * 3 + i) * 1.5 * wind, s = stack, sx = 1, sy = 1, tx = 0;
     if (d > -1) {
       const e = ease(clamp((d + 1) / 0.65)); // flight: a loop round the screen, small and spinning
@@ -885,6 +888,7 @@ if (rx && !calm.matches) {
     last = t;
     const box = rx.getBoundingClientRect();
     const target = clamp(-box.top / (box.height - innerHeight)) * STEPS;
+    if (cur === null) cur = target;
     const was = cur;
     cur += (target - cur) * 0.14;
     if (Math.abs(target - cur) < 0.001) cur = target;

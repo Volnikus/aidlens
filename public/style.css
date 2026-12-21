@@ -780,6 +780,13 @@ body.dark { color-scheme: dark; }
 .rx-caps h2, .rx-end h2 { margin-bottom: 14px; color: #fff; font: 700 clamp(2.2rem, 4vw, 3.6rem)/1 var(--display); letter-spacing: -.05em; }
 .rx-caps p:not(.rx-eyebrow), .rx-end > p { max-width: 36ch; color: rgba(255,255,255,.82); font-size: 1.05rem; line-height: 1.5; }
 
+/* phone on its side: small stack and fan, so the landed receipt has room */
+@media (max-height: 500px) and (min-width: 761px) {
+  .rx-on .rx-fan { --stack: .55; }
+  .rx-on .rx-clip { left: -28px; top: -26px; width: 56px; }
+  .rx-on .rx-blower { width: 120px; }
+}
+
 @media (max-width: 760px) {
   .rx-r { --edge: 10px; width: 240px; padding: 18px 18px calc(16px + var(--edge)); font-size: 11px; }
   .rx-r h3 { font-size: 14px; }
