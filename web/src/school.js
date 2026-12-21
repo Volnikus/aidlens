@@ -126,7 +126,7 @@ export function buildSchool() {
   computerLab(B, decal);
   scienceLab(B, decal);
   cafeteria(B, decal);
-  library(B);
+  library(B, decal);
   gym(B, decal);
   hall(B, decal);
 
@@ -328,13 +328,13 @@ function corridor(B, decal) {
     for (let i = 0; i < 6; i++) B.box('painted', pick(['#f4efe3', '#f2d36b', '#9fc6e8', '#f3a99b', '#bfe0b0']), [0.32, 0.42, 0.01], [x - 0.8 + i * 0.32 + (rnd() - 0.5) * 0.06, 2.75 + (rnd() - 0.5) * 0.35, 3.14], [0, 0, (rnd() - 0.5) * 0.12]);
   }
   const sign = (label, x, z, rotY) => decal(TX.signTex(label, { bg: '#20324a', fg: '#f7f2ea', w: 512, h: 128, size: 50, spacing: 6 }), 1.7, 0.42, [x, 3.05, z], rotY);
-  sign('Classroom 104', -19.4, 6.88, Math.PI);
-  sign('Computer lab', -8.5, 6.88, Math.PI);
-  sign('Science lab', 8.5, 6.88, Math.PI);
-  sign('Cafeteria', 20.5, 6.88, Math.PI);
-  sign('Library', -20, 3.12, 0);
-  sign('Gymnasium', -0.5, 3.12, 0);
-  sign('Assembly hall', 19.5, 3.12, 0);
+  sign('Free money', -19.4, 6.88, Math.PI);
+  sign('Reading', -8.5, 6.88, Math.PI);
+  sign('Renewal', 8.5, 6.88, Math.PI);
+  sign('Real price', 20.5, 6.88, Math.PI);
+  sign('Loans', -20, 3.12, 0);
+  sign('Work-study', -0.5, 3.12, 0);
+  sign('4-year plan', 19.5, 3.12, 0);
   for (const x of [-28.7, 28.7]) B.box('light', '#39d17a', [0.04, 0.22, 0.5], [x, 3.4, 5]);
   B.cyl('painted', '#c0322b', 0.08, 0.08, 0.5, [-12, 1.1, 6.7], 10);
   B.box('metal', '#bfc3c7', [0.5, 0.35, 0.3], [12, 0.9, 6.72]);
@@ -366,7 +366,7 @@ function classroom(B, decal) {
   officeChair(B, -28.0, 13.0, -Math.PI / 2);
   B.box('metal', '#9aa0a6', [0.05, 1.5, 5.0], [-28.79, 1.9, 11]);
   B.box('metal', '#9aa0a6', [0.12, 0.04, 4.6], [-28.73, 1.14, 11]);
-  decal(TX.boardTex(), 4.8, 1.35, [-28.76, 1.9, 11], Math.PI / 2);
+  decal(TX.noteTex(1024, 288, { bg: '#f7f7f4', fg: '#2a2a2a', accent: '#1f4fa3', title: 'Today: free money vs. loans', rows: [['Grants + scholarships', 'free'], ['Loans', 'paid back'], ['Work-study', 'earned']] }), 4.8, 1.35, [-28.76, 1.9, 11], Math.PI / 2);
   B.cyl('painted', '#f4f2ee', 0.2, 0.2, 0.04, [-28.78, 3.35, 13.7], 20, [0, 0, Math.PI / 2]);
   B.cyl('metal', '#2a2d31', 0.22, 0.22, 0.03, [-28.8, 3.35, 13.7], 20, [0, 0, Math.PI / 2]);
   // posters and a cork board on the corridor wall
@@ -400,7 +400,7 @@ function computerLab(B, decal) {
       officeChair(B, x, z + 0.62, 0);
     }
   }
-  decal(TX.slideTex(), 3.6, 2.0, [-13, 2.45, 7.12], 0, { glow: true });
+  decal(TX.noteTex(1024, 576, { bg: '#0f1a2e', fg: '#d6deeb', accent: '#7fb4ff', title: 'Reading your letter', rows: [['Federal Pell Grant', 'free money'], ['Direct Subsidized Loan', 'loan'], ['Federal Work-Study', 'job'], ['Parent PLUS Loan', 'loan']] }), 3.6, 2.0, [-13, 2.45, 7.12], 0, { glow: true });
   B.box('painted', '#e9e6df', [0.4, 0.15, 0.35], [-13, C - 0.25, 10.5]);
   B.box('metal', '#2a2d31', [0.05, 0.2, 0.05], [-13, C - 0.1, 10.5]);
   const t = at(B, -15.8, 8.0, 0);
@@ -452,7 +452,7 @@ function scienceLab(B, decal) {
   B.span('painted', '#e3e5e4', [11.9, 2.0, 7.1], [15.1, 2.45, 7.95]);
   B.span('glass', GLASS, [12.05, 1.25, 7.9], [14.95, 2.0, 7.93]);
   B.box('light', WARM, [2.8, 0.02, 0.6], [13.5, 1.98, 7.5]);
-  decal(TX.periodicTex(), 3.2, 1.88, [6.12, 2.2, 11], Math.PI / 2);
+  decal(TX.noteTex(1024, 600, { bg: '#f3f1ec', fg: '#23262b', accent: '#2f8a46', title: 'Will the grant renew?', rows: [['Grants, year 1', '$12,800'], ['Year 2', 'not stated'], ['If they stop', '$38,400 more']] }), 2.9, 1.4, [13.5, 3.25, 7.12]);
   // cabinets and bottles under the windows
   B.span('painted', '#e9e7e2', [7, 0, 14.2], [17, 0.88, 14.82]);
   B.span('painted', '#1d2125', [7, 0.88, 14.18], [17, 0.92, 14.82]);
@@ -501,7 +501,7 @@ function cafeteria(B, decal) {
   for (const z of [8.3, 11.2, 14.1]) B.box('metal', '#c9ccd0', [0.03, 0.62, 0.03], [27.34, 1.25, z]);
   for (let i = 0; i < 8; i++) B.box('painted', pick(trayCols), [0.45, 0.015, 0.33], [27.6, 0.95 + i * 0.018, 7.7]);
   B.span('metal', '#b9bdc1', [27.3, 0, 7.4], [28.0, 0.94, 8.0]);
-  decal(TX.menuTex(), 3.2, 1.6, [28.79, 2.6, 11.2], -Math.PI / 2);
+  decal(TX.noteTex(768, 384, { bg: '#1d2a24', fg: '#f4efe2', accent: '#f2c46d', title: 'The real price', rows: [['Letter says', '$9,900'], ['+ loans', '$11,500'], ['+ work-study', '$2,500'], ['= one year', '$23,900']] }), 3.2, 1.6, [28.79, 2.6, 11.2], -Math.PI / 2);
   // vending machine and bins
   B.span('painted', '#1c1f24', [17.6, 0, 7.3], [18.4, 1.9, 8.2]);
   B.span('light', '#9fd0ff', [18.41, 0.7, 7.4], [18.42, 1.8, 8.0]);
@@ -509,8 +509,9 @@ function cafeteria(B, decal) {
   plant(B, 28.3, 14.4, 0.9);
 }
 
-function library(B) {
+function library(B, decal) {
   B.span('fabric', '#4f5f6f', [-28.83, 0, -14.83], [-12.1, 0.012, 2.9]);
+  decal(TX.signTex('LOANS ARE PAID BACK', { bg: '#20324a', fg: '#f7f2ea', size: 58, spacing: 8 }), 2.6, 0.33, [-28.78, 2.55, -8.9], Math.PI / 2);
   wall(B, 'wall', '#e6dfd2', -12, -15, -12, 3, 0, H, 0.2);
   B.span('ceil', CEIL, [-29, C, -15], [-12, C + 0.2, 3]);
   ceilingPanels(B, [-26, -22, -18, -14.5], [-12, -8, -4, 0]);
@@ -593,7 +594,7 @@ function gym(B, decal) {
     B.box('fabric', '#f4f2ee', [1.0, 0.08, 0.025], [x, 4.6, -14.79]);
   }
   B.box('metal', '#1c1e22', [0.2, 2.0, 4.3], [9.8, 6.8, -6]);
-  decal(TX.scoreTex(), 4, 1.75, [9.69, 6.8, -6], -Math.PI / 2, { glow: true });
+  decal(TX.noteTex(512, 224, { bg: '#0b0c0e', fg: '#f0f0f0', accent: '#ff4a2e', title: 'WORK-STUDY $2,500', rows: [['Paid', 'over the year'], ['Pays 1st bill', 'no']] }), 4, 1.75, [9.69, 6.8, -6], -Math.PI / 2, { glow: true });
   for (const x of [-8.5, -3.5, 1.5, 6.5]) for (const z of [-12, -7.5, -3]) {
     B.cyl('metal', '#2a2d31', 0.01, 0.01, 1.2, [x, 9.3, z], 4);
     B.cyl('painted', '#5f646b', 0.2, 0.45, 0.32, [x, 8.55, z], 18);
@@ -621,6 +622,7 @@ function hall(B, decal) {
   for (let z = -13; z <= 1.0; z += 0.22) B.cyl('fabric', '#8a1c25', 0.14, 0.14, 6.6, [Math.round((z + 13) / 0.22) % 2 ? 28.45 : 28.6, 4.3, z], 8);
   for (const zc of [-12.6, 0.6]) for (let z = zc - 0.6; z <= zc + 0.6; z += 0.2) B.cyl('fabric', '#7a1820', 0.12, 0.12, 6.6, [25.2 + (Math.round(z * 5) % 2) * 0.15, 4.3, z], 8);
   B.span('fabric', '#7a1820', [24.65, 6.9, -13.2], [24.85, 7.6, 1.2]);
+  decal(TX.signTex('YOUR 4-YEAR PLAN  ·  $92,471', { bg: '#2a2324', fg: '#f2c46d', size: 50, spacing: 6 }), 6, 0.75, [28.2, 4.6, -9.6], -Math.PI / 2);
   // lectern and microphone
   const l = at(B, 25.6, -10.4, -Math.PI / 2);
   l.box('wood', '#6e4e35', [0.7, 1.1, 0.5], 0, 1.55, 0);

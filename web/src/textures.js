@@ -28,98 +28,12 @@ export function welcomeTex() {
     g.fillText('WELCOME', 512, 175);
     g.font = `400 40px ${SANS}`;
     if ('letterSpacing' in g) g.letterSpacing = '10px';
-    g.fillText('LEARN  ·  MAKE  ·  BELONG', 512, 250);
+    g.fillText('UPLOAD  ·  CHECK  ·  COMPARE', 512, 250);
   });
 }
 
-export function boardTex() {
-  return canvasTexture(1024, 288, (g) => {
-    g.fillStyle = '#f7f7f4';
-    g.fillRect(0, 0, 1024, 288);
-    g.font = `italic 600 42px ${SANS}`;
-    g.fillStyle = '#1f4fa3';
-    g.fillText('Today: Photosynthesis', 40, 66);
-    g.font = `italic 400 34px ${SANS}`;
-    g.fillStyle = '#2a2a2a';
-    g.fillText('6CO\u2082 + 6H\u2082O + light  \u2192  C\u2086H\u2081\u2082O\u2086 + 6O\u2082', 40, 130);
-    g.fillStyle = '#b23a3a';
-    g.fillText('Homework: p. 112, Q1\u20135', 40, 200);
-    g.strokeStyle = '#d99a1e';
-    g.lineWidth = 5;
-    g.beginPath();
-    g.arc(870, 110, 50, 0, Math.PI * 2);
-    g.stroke();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      g.beginPath();
-      g.moveTo(870 + Math.cos(a) * 64, 110 + Math.sin(a) * 64);
-      g.lineTo(870 + Math.cos(a) * 88, 110 + Math.sin(a) * 88);
-      g.stroke();
-    }
-    g.strokeStyle = '#2f8a46';
-    g.beginPath();
-    g.moveTo(870, 270);
-    g.quadraticCurveTo(840, 220, 870, 190);
-    g.stroke();
-  });
-}
 
-export function slideTex() {
-  return canvasTexture(1024, 576, (g) => {
-    g.fillStyle = '#0f1a2e';
-    g.fillRect(0, 0, 1024, 576);
-    g.fillStyle = '#7fb4ff';
-    g.font = `700 54px ${SANS}`;
-    g.fillText('Intro to coding', 60, 100);
-    g.font = '30px Menlo, Consolas, monospace';
-    const lines = [
-      ['#c792ea', 'function ', '#82aaff', 'greet', '#d6deeb', '(name) {'],
-      ['#d6deeb', '  return ', '#ecc48d', '`Hello, ${name}!`', '#d6deeb', ';'],
-      ['#d6deeb', '}'],
-      [],
-      ['#c792ea', 'for ', '#d6deeb', '(let i = 0; i < 3; i++) {'],
-      ['#d6deeb', '  console.', '#82aaff', 'log', '#d6deeb', '(greet(', '#ecc48d', "'class'", '#d6deeb', '));'],
-      ['#d6deeb', '}'],
-    ];
-    lines.forEach((parts, row) => {
-      let x = 60;
-      for (let i = 0; i < parts.length; i += 2) {
-        g.fillStyle = parts[i];
-        g.fillText(parts[i + 1], x, 180 + row * 50);
-        x += g.measureText(parts[i + 1]).width;
-      }
-    });
-  });
-}
 
-const ELEMENTS = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe'.split(' ');
-
-export function periodicTex() {
-  return canvasTexture(1024, 600, (g) => {
-    g.fillStyle = '#f3f1ec';
-    g.fillRect(0, 0, 1024, 600);
-    g.fillStyle = '#23262b';
-    g.font = `700 40px ${SANS}`;
-    g.fillText('Periodic table of the elements', 40, 60);
-    const cell = 52, x0 = 40, y0 = 90;
-    // column of each element in the first five periods
-    const cols = [[0, 17], [0, 1, 12, 13, 14, 15, 16, 17], [0, 1, 12, 13, 14, 15, 16, 17], [...Array(18).keys()], [...Array(18).keys()]];
-    const tint = ['#f29e8e', '#f6c77b', '#9fd3a8', '#8ec5e8', '#c7b3e6'];
-    let n = 0;
-    cols.forEach((row, r) => row.forEach((c) => {
-      const sym = ELEMENTS[n++];
-      const x = x0 + c * cell, y = y0 + r * cell;
-      g.fillStyle = c < 2 ? tint[0] : c > 11 ? tint[3] : tint[1];
-      if (c === 17) g.fillStyle = tint[4];
-      g.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-      g.fillStyle = '#23262b';
-      g.font = `600 20px ${SANS}`;
-      g.fillText(sym, x + 10, y + 34);
-    }));
-    g.fillStyle = tint[2];
-    for (let c = 2; c < 17; c++) g.fillRect(x0 + c * cell + 2, y0 + 6.2 * cell, cell - 4, cell - 4);
-  });
-}
 
 export function courtTex() {
   return canvasTexture(1024, 640, (g) => {
@@ -143,44 +57,7 @@ export function courtTex() {
   });
 }
 
-export function scoreTex() {
-  return canvasTexture(512, 224, (g) => {
-    g.fillStyle = '#0b0c0e';
-    g.fillRect(0, 0, 512, 224);
-    g.fillStyle = '#f0f0f0';
-    g.font = `700 28px ${SANS}`;
-    g.textAlign = 'center';
-    g.fillText('HOME', 120, 50);
-    g.fillText('GUEST', 392, 50);
-    g.fillStyle = '#ff4a2e';
-    g.font = `700 104px ${SANS}`;
-    g.fillText('54', 120, 160);
-    g.fillText('48', 392, 160);
-    g.fillStyle = '#ffc23d';
-    g.font = `700 52px ${SANS}`;
-    g.fillText('4:12', 256, 120);
-    g.font = `600 22px ${SANS}`;
-    g.fillText('PERIOD 3', 256, 190);
-  });
-}
 
-export function menuTex() {
-  return canvasTexture(768, 384, (g) => {
-    g.fillStyle = '#1d2a24';
-    g.fillRect(0, 0, 768, 384);
-    g.fillStyle = '#f4efe2';
-    g.font = `700 46px ${SANS}`;
-    g.fillText("Today's menu", 40, 70);
-    g.font = `400 32px ${SANS}`;
-    const items = [['Tomato soup', '$1.50'], ['Chicken rice bowl', '$3.25'], ['Veggie pasta', '$3.00'], ['Fruit cup', '$0.75'], ['Milk / juice', '$0.50']];
-    items.forEach(([a, b], i) => {
-      g.fillStyle = '#f4efe2';
-      g.fillText(a, 40, 140 + i * 50);
-      g.fillStyle = '#f2c46d';
-      g.fillText(b, 600, 140 + i * 50);
-    });
-  });
-}
 
 export function trackTex() {
   return canvasTexture(1024, 512, (g) => {
@@ -205,5 +82,27 @@ export function trackTex() {
     g.strokeRect(330, 150, 364, 212);
     g.beginPath(); g.moveTo(512, 150); g.lineTo(512, 362); g.stroke();
     g.beginPath(); g.arc(512, 256, 30, 0, Math.PI * 2); g.stroke();
+  });
+}
+
+// A board with a title and label/value rows: whiteboard, projector slide, menu, scoreboard.
+export function noteTex(w, h, { bg, fg, accent, title, rows }) {
+  return canvasTexture(w, h, (g) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    const pad = w * 0.04, line = (h * 0.9) / (rows.length + 1.3);
+    g.fillStyle = accent;
+    g.font = `700 ${line * 0.8}px ${SANS}`;
+    g.fillText(title, pad, h * 0.05 + line * 0.85);
+    g.font = `600 ${line * 0.64}px ${SANS}`;
+    rows.forEach(([a, b], i) => {
+      const y = h * 0.05 + line * (i + 2.05);
+      g.fillStyle = fg;
+      g.textAlign = 'left';
+      g.fillText(a, pad, y);
+      g.fillStyle = accent;
+      g.textAlign = 'right';
+      g.fillText(b, w - pad, y);
+    });
   });
 }
