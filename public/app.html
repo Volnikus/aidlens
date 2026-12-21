@@ -58,9 +58,8 @@
           <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg>
           <p><strong>We don’t store your letter.</strong> Pages go to xAI Grok with storage off. You can cover your name and student ID before uploading.</p>
         </div>
-        <div class="samples paper">
+        <div class="samples">
           <h2>Try a sample letter</h2>
-          <p>Each fictional offer has something to look for.</p>
           <button type="button" data-sample="1">
             <span>University of Minnesota<small>Loans listed as awards</small></span>
           </button>
@@ -92,7 +91,7 @@
         <h3>What to watch for</h3>
         <ul id="flags" class="flags"></ul>
         <p id="flags-none" hidden>No red flags found. Still compare the numbers above with your letter.</p>
-        <div id="questions-box" class="paper" hidden>
+        <div id="questions-box" hidden>
           <h3>Questions to ask the financial aid office</h3>
           <ol id="questions"></ol>
           <button type="button" id="copy-questions">Copy the questions</button>
@@ -121,7 +120,6 @@
 
     <section id="plan" aria-labelledby="step3" hidden>
       <h2 id="step3"><span>3</span>Your 4-year plan</h2>
-      <p>Estimate your debt and monthly payments after graduation.</p>
       <p class="notes" id="plan-privacy">We send your college, major, home state, costs, family contribution and aid details to GradBuddy to calculate your plan. We don’t store them, and GradBuddy says it doesn’t either.</p>
       <form id="plan-form" class="plan-form" aria-describedby="plan-privacy">
         <label>Home state
@@ -165,7 +163,7 @@
 
     <section id="compare" aria-labelledby="step4" hidden>
       <h2 id="step4"><span>4</span>Compare your offers</h2>
-      <p>Compare up to four offers using the same home state and major. Offers within budget come first, sorted by debt. Closing this page clears the list.</p>
+      <p>Up to four offers, lowest debt first. Closing the page clears the list.</p>
       <p id="compare-warning" class="notes" role="status"></p>
       <p class="scroll-hint">Scroll across the table to see more offers →</p>
       <div class="table-wrap" tabindex="0" role="region" aria-labelledby="step4">
@@ -175,8 +173,7 @@
     </section>
   </main>
   <footer class="wrap">
-    <p>AidLens gives estimates, not financial advice. Confirm the final numbers with the college's financial aid office.</p>
-    <p>Plans by GradBuddy · PDF reader by Mozilla · Built for Cosmo Hacks 2026 · <a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></p>
+    <p>Estimates, not financial advice · Plans by GradBuddy · PDF reader by Mozilla · Built for Cosmo Hacks 2026 · <a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></p>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>
