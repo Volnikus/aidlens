@@ -16,15 +16,19 @@
 }
 .t3 *, .t3 *::before, .t3 *::after { box-sizing: border-box; }
 .t3-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.t3-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; cursor: grab; background: #07090d; will-change: clip-path; }
+.t3-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; cursor: grab; will-change: clip-path;
+  background:
+    radial-gradient(55% 60% at 72% 38%, rgba(140, 155, 255, 0.55), transparent 70%),
+    radial-gradient(70% 70% at 15% 90%, rgba(255, 107, 91, 0.18), transparent 70%),
+    linear-gradient(160deg, #3348ff 0%, #1f2bd6 45%, #0c1170 100%); }
 .t3-stage.ready { opacity: 1; }
 .t3-dragging .t3-stage { cursor: grabbing; }
 .t3-dragging { user-select: none; }
 .t3-stage::after { /* soft vignette so the text always reads, and dark edges that meet the page */
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(to bottom, transparent 70%, rgba(7, 4, 14, 0.85)),
-    radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.4));
+    linear-gradient(to bottom, transparent 78%, rgba(7, 4, 14, 0.5)),
+    radial-gradient(130% 100% at 50% 45%, transparent 65%, rgba(5, 8, 50, 0.35));
 }
 
 .t3-progress { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, 0.08); }
@@ -70,7 +74,6 @@
 .t3-panel dd { margin: 4px 0 0; font: 700 20px/1.15 var(--text, inherit); letter-spacing: -0.02em; color: var(--t3-accent); font-variant-numeric: tabular-nums; }
 
 .t3-end { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 40px)); padding: clamp(28px, 4vw, 48px); border-radius: 40px; background: var(--t3-card); text-align: center; box-shadow: 0 40px 90px rgba(4, 6, 30, 0.4); }
-.t3-intro::before { content: ""; position: absolute; inset: -40% -30% -30% -40%; z-index: -1; background: radial-gradient(closest-side, rgba(5, 4, 12, 0.7), transparent); pointer-events: none; }
 .t3 .t3-end h2 { color: var(--t3-card-ink); font-size: clamp(36px, 4.6vw, 64px); line-height: 0.98; }
 .t3-end .t3-lede { color: var(--t3-card-mute); }
 .t3-end .t3-lede { margin: 0 auto 26px; }

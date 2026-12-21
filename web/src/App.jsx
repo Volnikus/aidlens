@@ -3,13 +3,12 @@ import { Canvas } from '@react-three/fiber';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Scene from './Scene.jsx';
-import { CHAPTERS, KEYS, TOTAL, progressAt } from './chapters.js';
+import { CHAPTERS, STEPS, progressAt } from './chapters.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const pad = (n) => String(n).padStart(2, '0');
-const VH_PER_UNIT = 70;
-const LAST = KEYS.length - 1;
+const VH_PER_STEP = 110;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Words rise and sharpen one after another when their panel turns on.
@@ -73,7 +72,7 @@ export default function App() {
       if (!drag) return;
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (drag.touch && Math.abs(dy) > Math.abs(dx)) return; // vertical swipes keep scrolling
-      tour.yaw = Math.max(-1.1, Math.min(1.1, drag.yaw + dx * 0.004));
+      tour.yaw = drag.yaw + dx * 0.006;
       if (!drag.touch) tour.pitch = Math.max(-0.35, Math.min(0.35, drag.pitch + dy * 0.003));
     };
     const up = () => { drag = null; el.classList.remove('t3-dragging'); };
@@ -89,34 +88,30 @@ export default function App() {
     };
   }, [tour]);
 
-  const onFrame = useCallback((s, u) => {
-    if (bar.current) bar.current.style.transform = `scaleX(${u})`;
-    let ci = 0;
-    CHAPTERS.forEach((c, i) => { if (s >= c.first - 0.5) ci = i; });
+  const onFrame = useCallback((s) => {
+    if (bar.current) bar.current.style.transform = `scaleX(${s / STEPS})`;
+    const ci = Math.min(Math.max(Math.round(s) - 1, 0), CHAPTERS.length - 1);
     setActive(ci);
-    const c = CHAPTERS[ci];
-    const end = s > LAST - 0.25;
-    setStage(s < 0.3 ? 'intro' : end ? 'end' : 'tour');
-    setShown(!end && s >= c.first + 0.35 && s <= c.last + 0.55 ? ci : -1);
+    setStage(s < 0.5 ? 'intro' : s > STEPS - 0.5 ? 'end' : 'tour');
+    setShown(Math.abs(s - ci - 1) < 0.4 ? ci : -1);
     if (!ready) setReady(true);
   }, [ready]);
 
-  const go = (keyIndex) => {
+  const go = (step) => {
     const el = track.current;
-    const top = el.getBoundingClientRect().top + scrollY + progressAt(keyIndex) * (el.offsetHeight - innerHeight);
+    const top = el.getBoundingClientRect().top + scrollY + progressAt(step) * (el.offsetHeight - innerHeight);
     scrollTo({ top, behavior: calm() ? 'auto' : 'smooth' });
   };
 
   return (
-    <div className="t3" ref={track} style={{ height: `${TOTAL * VH_PER_UNIT + 100}vh` }}>
+    <div className="t3" ref={track} style={{ height: `${STEPS * VH_PER_STEP + 100}vh` }}>
       <div className="t3-pin">
         <div className={`t3-stage ${ready ? 'ready' : ''}`} aria-hidden="true">
           <Canvas
-            shadows="percentage"
             frameloop={near ? 'always' : 'never'}
             dpr={[1, 1.5]}
-            gl={{ antialias: true, powerPreference: 'high-performance' }}
-            camera={{ fov: 48, near: 0.1, far: 700, position: [0, 13, 62] }}
+            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+            camera={{ fov: 35, near: 0.1, far: 50, position: [0, 0, 9] }}
           >
             <Scene tour={tour} onFrame={onFrame} />
           </Canvas>
@@ -124,11 +119,11 @@ export default function App() {
 
         <div className="t3-progress" aria-hidden="true"><span ref={bar} /></div>
 
-        <nav className="t3-chapters" aria-label="Tour rooms">
+        <nav className="t3-chapters" aria-label="Tour sections">
           <ol>
             {CHAPTERS.map((c, i) => (
               <li key={c.id}>
-                <button type="button" className={i === active ? 'on' : ''} aria-current={i === active ? 'step' : undefined} onClick={() => go(Math.min(c.first + 1, c.last))}>
+                <button type="button" className={i === active ? 'on' : ''} aria-current={i === active ? 'step' : undefined} onClick={() => go(i + 1)}>
                   <span className="t3-lbl">{c.topic}</span>
                   <span className="t3-num">{pad(i + 1)}</span>
                 </button>
@@ -140,13 +135,13 @@ export default function App() {
         <div className={`t3-intro ${stage === 'intro' ? 'on' : ''}`}>
           <p className="t3-eyebrow">The tour</p>
           <h2><Words text="Walk through an aid letter." /></h2>
-          <p className="t3-lede">Four rooms, four things AidLens checks. Keep scrolling, drag to look around.</p>
+          <p className="t3-lede">Five things AidLens checks, one at a time. Keep scrolling, drag to spin.</p>
           <p className="t3-hint" aria-hidden="true"><span className="t3-mouse" />Scroll</p>
         </div>
 
         {CHAPTERS.map((c, i) => (
           <article key={c.id} className={`t3-panel ${c.side} ${shown === i ? 'on' : ''}`} aria-hidden={shown !== i}>
-            <p className="t3-eyebrow">{pad(i + 1)} — {c.name} · {c.topic}</p>
+            <p className="t3-eyebrow">{pad(i + 1)} — {c.topic}</p>
             <h3><Words text={c.title} /></h3>
             <p className="t3-text">{c.text}</p>
             <dl>
