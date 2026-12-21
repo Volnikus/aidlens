@@ -120,7 +120,7 @@ a.brand { text-decoration: none; color: inherit; }
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr);
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
   width: min(1260px, 93%);
@@ -866,11 +866,7 @@ footer { text-align: left; }
 .model {
   position: relative;
   margin: 0;
-  padding: 18px 18px 20px;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 24px;
-  background: rgba(24,6,78,.32);
-  backdrop-filter: blur(6px);
+  margin-right: -3%;
 }
 .model-art { display: block; width: 100%; height: auto; overflow: visible; transition: transform .7s cubic-bezier(.22,.7,.3,1); }
 .slice { --dx: 0px; --dy: -14px; cursor: pointer; transition: transform .42s cubic-bezier(.22,.7,.3,1), opacity .42s; }
@@ -961,7 +957,7 @@ footer { text-align: left; }
   .quiz-list { grid-template-columns: 1fr; }
   .about, .what, .quiz, .checklist { padding-block: 48px 8px; }
   .faq { padding-block: 48px 24px; }
-  .model { padding: 10px 6px 14px; border-radius: 18px; }
+  .model { margin-right: 0; }
   .slice-name { font-size: 40px; paint-order: stroke; stroke: #2b0b86; stroke-width: 10px; stroke-linejoin: round; }
   .model .leader { display: none; }
   section.cta-band { margin: 32px 8px 0; border-radius: 16px; }
