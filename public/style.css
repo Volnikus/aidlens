@@ -120,10 +120,10 @@ a.brand { text-decoration: none; color: inherit; }
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.45fr);
   gap: clamp(24px, 4vw, 56px);
   align-items: center;
-  width: min(1260px, 93%);
+  width: min(1380px, 95%);
   padding-top: 118px;
 }
 h1 {
@@ -866,7 +866,7 @@ footer { text-align: left; }
 .model {
   position: relative;
   margin: 0;
-  margin-right: -3%;
+  margin-right: -1%;
 }
 .model-art { display: block; width: 100%; height: auto; overflow: visible; transition: transform .7s cubic-bezier(.22,.7,.3,1); }
 .slice { --dx: 0px; --dy: -14px; cursor: pointer; transition: transform .42s cubic-bezier(.22,.7,.3,1), opacity .42s; }
