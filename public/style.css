@@ -763,15 +763,15 @@ body.dark { color-scheme: dark; }
 .rx-on .rx-hint { display: block; margin-top: 34px; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.7); }
 .rx-on .rx-swirl { display: block; position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .rx-on .rx-intro, .rx-on .rx-caps, .rx-on .rx-end { z-index: 10; }
-.rx-on .rx-blower { display: block; position: absolute; z-index: 5; right: 2vw; bottom: 5%; width: clamp(150px, min(18vw, 34vh), 260px); height: auto; filter: drop-shadow(0 18px 30px rgba(6,10,60,.45)); }
+.rx-on .rx-blower { display: block; position: absolute; z-index: 5; right: 2vw; bottom: 5%; width: clamp(140px, min(15vw, 28vh), 220px); height: auto; filter: drop-shadow(0 18px 30px rgba(6,10,60,.45)); }
 .rx-blower .rx-blades { fill: rgba(255,255,255,.88); transform-box: view-box; transform-origin: 100px 100px; }
 .rx-blower .rx-cage { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 2.5; }
 .rx-blower .rx-hub { fill: #14151c; }
 .rx-blower .rx-stand { fill: #14151c; }
 /* the stack hangs from the clip; .rx-fan is a 0x0 anchor at the clip's grip */
-.rx-on .rx-fan { --stack: 1; position: absolute; z-index: 20; left: 70%; top: 15%; width: 0; height: 0; margin: 0; display: block; perspective: 1400px; }
+.rx-on .rx-fan { --stack: 1; position: absolute; z-index: 20; left: 80%; top: 15%; width: 0; height: 0; margin: 0; display: block; perspective: 1400px; }
 .rx-on .rx-r { position: absolute; left: -150px; top: 8px; transform-origin: 50% 0; will-change: transform; box-shadow: 0 14px 30px rgba(6,10,60,.28); }
-.rx-on .rx-clip { display: block; position: absolute; z-index: 60; left: -48px; top: -40px; width: 96px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+.rx-on .rx-clip { display: block; position: absolute; z-index: 49; left: -48px; top: -40px; width: 96px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
 .rx-on .rx-caps { display: block; margin: 0; padding: 0; list-style: none; }
 .rx-on .rx-caps li, .rx-on .rx-end { position: absolute; left: clamp(24px, 6vw, 96px); top: 50%; max-width: 440px; margin: 0; transform: translateY(-50%); opacity: 0; visibility: hidden; translate: 0 18px; transition: opacity .45s, visibility 0s .45s, translate .6s cubic-bezier(.2,.7,.1,1); }
 .rx-on .rx-caps li.on, .rx-on .rx-end.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .45s, visibility 0s, translate .6s cubic-bezier(.2,.7,.1,1); }
@@ -786,9 +786,9 @@ body.dark { color-scheme: dark; }
   .rx-total { font-size: 13px; }
   .rx-on .rx-intro, .rx-on .rx-caps li, .rx-on .rx-end { top: 96px; left: 20px; right: 20px; transform: none; }
   .rx-on .rx-intro .hero-lede { display: none; }
-  .rx-on .rx-fan { --stack: .55; left: 30%; top: 58%; }
+  .rx-on .rx-fan { --stack: .55; left: 30%; top: 62%; }
   .rx-on .rx-r { left: -120px; }
-  .rx-on .rx-clip { left: -38px; top: -34px; width: 76px; }
+  .rx-on .rx-clip { left: -28px; top: -26px; width: 56px; }
   .rx-on .rx-blower { right: -30px; bottom: 3%; width: 150px; }
   .rx-caps p:not(.rx-eyebrow) { font-size: .95rem; }
 }

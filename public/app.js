@@ -780,8 +780,9 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
-// Landing: a fan of receipts. Each scroll step pulls one receipt out of the clip and up to the screen
-// beside its caption, then blows it away as the next one comes. s runs 0 (intro) .. N + 1 (end card).
+// Landing: a desk fan blows clipped receipts around. Each scroll step tears one receipt off the stack,
+// flies it round the screen and slaps it onto the glass beside its caption, then slides it off as
+// the next one comes. s runs 0 (intro) .. N + 1 (end card).
 const rx = document.querySelector('.rx');
 if (rx && !calm.matches) {
   const intro = rx.querySelector('.rx-intro');
@@ -793,43 +794,59 @@ if (rx && !calm.matches) {
   const STEPS = N + 1;
   const clamp = (x) => Math.min(Math.max(x, 0), 1);
   const ease = (x) => x * x * (3 - 2 * x);
+  const back = (x) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; // easeOutBack, ~10% overshoot
   rx.classList.add('rx-on');
   rx.style.setProperty('--steps', STEPS);
 
   let cur = 0;
   let on = -1;
-  const frame = () => {
+  let wind = 1;
+
+  // one receipt's pose; d = cur - (i + 1): < -1 hanging, then flight, slap, rest (around 0), slide off
+  const place = (c, i, d, t, wind) => {
+    const W = innerWidth, H = innerHeight;
+    const narrow = W < 760;
+    const stack = +getComputedStyle(fan).getPropertyValue('--stack') || 1;
+    const a = fan.getBoundingClientRect();
+    const h = c.offsetHeight;
+    const k = Math.min(narrow ? 1.05 : 1.3, (H * (narrow ? 0.6 : 0.82)) / h);
+    const top0x = a.left + c.offsetLeft + c.offsetWidth / 2; // top centre, where the clip grips it
+    const top0y = a.top + c.offsetTop;
+    const hx = top0x, hy = top0y + (h * stack) / 2; // hanging centre
+    const lx = W * (narrow ? 0.5 : 0.62), ly = H * (narrow ? 0.64 : 0.52); // landing centre
+    let px = hx, py = hy, rot = (i - 2.5) * 1.2 + Math.sin(t * 3 + i) * 1.5 * wind, s = stack, sx = 1, sy = 1, tx = 0;
+    if (d > -1) {
+      const e = ease(clamp((d + 1) / 0.65)); // flight: a loop round the screen, small and spinning
+      px = hx + (lx - hx) * e - Math.sin(e * Math.PI) * 0.32 * W;
+      py = hy + (ly - hy) * e - Math.sin(e * 2 * Math.PI) * 0.16 * H;
+      rot = (rot + (420 - rot) * Math.min(1, e * 8)) * (1 - e) - 4 * e;
+      s = stack + (0.55 - stack) * e - 0.25 * stack * Math.sin(e * Math.PI);
+      tx = Math.sin(e * Math.PI * 3) * 40;
+    }
+    if (d > -0.35) { // slap onto the glass: overshoot, squish, settle
+      const z = clamp((d + 0.35) / 0.2);
+      px = lx; py = ly; tx = 0;
+      s = 0.55 + (k - 0.55) * back(z);
+      sx = 1 + 0.05 * Math.sin(z * Math.PI); sy = 1 - 0.08 * Math.sin(z * Math.PI);
+      rot = -4 + 2 * z;
+    }
+    if (d > 0.35) { // slide off, down and left
+      const e = ease(clamp((d - 0.35) / 0.65));
+      px -= e * 0.6 * W; py += e * 1.15 * H; rot -= e * 22;
+    }
+    const x = px - top0x, y = py - (h * s) / 2 - top0y;
+    c.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) rotateX(${tx}deg) scale(${s * sx}, ${s * sy})`;
+    c.style.zIndex = d > -0.97 ? 50 + i : N - i; // the section starts a few px above the top, so cur is never quite 0
+  };
+
+  const frame = (now) => {
+    const t = now / 1000;
     const box = rx.getBoundingClientRect();
     const target = clamp(-box.top / (box.height - innerHeight)) * STEPS;
     cur += (target - cur) * 0.14;
     if (Math.abs(target - cur) < 0.001) cur = target;
 
-    // where a pulled receipt lands, as an offset from the clip
-    const narrow = innerWidth < 760;
-    const pivot = fan.getBoundingClientRect();
-    const h = cards[0].offsetHeight;
-    const k = Math.min(narrow ? 1.05 : 1.3, (innerHeight * (narrow ? 0.6 : 0.82)) / h);
-    const fx = innerWidth * (narrow ? 0.5 : 0.62) - pivot.left;
-    const fy = innerHeight * (narrow ? 0.64 : 0.52) + (h * k) / 2 - pivot.top;
-
-    cards.forEach((c, i) => {
-      const d = cur - (i + 1);
-      const fanned = (i - 2.5) * 1.2;
-      let x = 0, y = 0, rot = fanned, s = 1, tx = 0, ty = 0, o = 1;
-      if (d > -1) { // out of the clip, fluttering up to the screen
-        const e = ease(clamp(d + 1));
-        const lift = Math.sin(e * Math.PI);
-        x = fx * e; y = fy * e - lift * 140; rot = fanned + (-3 - fanned) * e; s = 1 + (k - 1) * e;
-        tx = lift * 28; ty = lift * -36;
-      }
-      if (d > 0.3) { // blown away to the top left
-        const e = ease(clamp((d - 0.3) / 0.7));
-        x -= e * innerWidth; y -= e * innerHeight * 0.5; rot -= e * 60; ty += e * 70; o = 1 - e * e;
-      }
-      c.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) rotateX(${tx}deg) rotateY(${ty}deg) scale(${s})`;
-      c.style.opacity = o;
-      c.style.zIndex = d > -1 ? 50 + i : N - i;
-    });
+    cards.forEach((c, i) => place(c, i, cur - (i + 1), t, wind));
 
     const fade = clamp(cur / 0.6);
     intro.style.opacity = 1 - fade;
@@ -845,13 +862,14 @@ if (rx && !calm.matches) {
       const title = on === N ? end.querySelector('h2') : caps[on]?.querySelector('h2');
       if (title) scramble(title);
     }
-    return cur !== target;
   };
 
+  // runs only while the section is on screen
+  let live = false;
   let raf = 0;
-  const tick = () => { raf = frame() ? requestAnimationFrame(tick) : 0; };
-  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  addEventListener('scroll', kick, { passive: true });
-  addEventListener('resize', kick);
-  kick();
+  const tick = (now) => { frame(now); raf = live ? requestAnimationFrame(tick) : 0; };
+  new IntersectionObserver(([e]) => {
+    live = e.isIntersecting;
+    if (live && !raf) raf = requestAnimationFrame(tick);
+  }).observe(rx);
 }
