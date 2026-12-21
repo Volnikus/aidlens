@@ -625,7 +625,7 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   border-radius: 16px;
   background: #f9f7fe;
   cursor: default;
-  transition: background-color .25s;
+  transition: background-color .3s;
 }
 .faq-list li:hover, .faq-list li:focus-visible { background: var(--lav-2); }
 .faq-list li:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
@@ -640,20 +640,29 @@ th { font-size: .9rem; color: var(--faint); font-weight: 500; }
   font-size: 1.5rem;
   font-weight: 400;
   line-height: 1;
+  transition: transform .45s cubic-bezier(.2,.7,.1,1);
 }
-.faq-list li:hover h3::after, .faq-list li:focus-visible h3::after { content: "\2212"; }
+.faq-list li:hover h3::after, .faq-list li:focus-visible h3::after { transform: rotate(135deg); }
 .faq-list p {
   max-width: 56ch;
   max-height: 0;
   margin: 0;
   overflow: hidden;
   opacity: 0;
+  translate: 0 -6px;
   color: var(--muted);
   font-size: .96rem;
   line-height: 1.5;
-  transition: max-height .34s cubic-bezier(.22,.7,.3,1), opacity .3s, margin-top .34s;
+  /* --h is the answer's real height, set by app.js, so opening and closing run at an even pace */
+  transition: max-height .45s cubic-bezier(.45,0,.2,1), margin-top .45s cubic-bezier(.45,0,.2,1), opacity .25s, translate .45s cubic-bezier(.2,.7,.1,1);
 }
-.faq-list li:hover p, .faq-list li:focus-visible p { max-height: 14em; opacity: 1; margin-top: 10px; }
+.faq-list li:hover p, .faq-list li:focus-visible p {
+  max-height: var(--h, 14em);
+  margin-top: 10px;
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: .05s, .05s, .15s, .05s;
+}
 
 /* Closing call to action: recal's dark rounded footer panel */
 section.cta-band {
@@ -833,12 +842,12 @@ footer { text-align: left; }
 @keyframes window-glow { 45% { opacity: .68; } }
 
 @media (hover: none) {
-  .faq-list p { max-height: 14em; opacity: 1; margin-top: 10px; transition: none; }
+  .faq-list p { max-height: none; margin-top: 10px; opacity: 1; translate: none; transition: none; }
   .faq-list h3 { color: var(--ink); }
-  .faq-list h3::after { content: "\2212"; }
+  .faq-list h3::after { content: "\2212"; transform: none; transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .model-art, .slice, .faq-list p, .pill-cta, .pill-cta .dot { transition: none; }
+  .model-art, .slice, .faq-list li, .faq-list h3, .faq-list h3::after, .faq-list p, .pill-cta, .pill-cta .dot { transition: none; }
   .model-detail { animation: none; }
 }
 

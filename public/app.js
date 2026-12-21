@@ -751,6 +751,14 @@ if (model) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
 }
 
+// FAQ answers open to their measured height, so the hover animation is even both ways.
+const answers = document.querySelectorAll('.faq-list p');
+if (answers.length) {
+  const size = () => { for (const p of answers) p.style.setProperty('--h', `${p.scrollHeight}px`); };
+  size();
+  addEventListener('resize', size);
+}
+
 const headings = document.querySelectorAll('h1, .faq h2, .cta-band h2, main section h2');
 if (headings.length) {
   const seen = new WeakSet();
