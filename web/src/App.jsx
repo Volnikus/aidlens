@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Scene from './Scene.jsx';
+import { scramble } from './scramble.js';
 import { CHAPTERS, STEPS, progressAt } from './chapters.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -98,6 +99,12 @@ export default function App() {
       removeEventListener('pointercancel', up);
     };
   }, [tour]);
+
+  // every time a title comes on screen, it settles out of pixel blocks
+  useEffect(() => {
+    const el = track.current?.querySelector(stage === 'tour' ? '.t3-panel.on h3' : `.t3-${stage} h2`);
+    if (stage !== 'tour' || shown >= 0) scramble(el);
+  }, [shown, stage]);
 
   const onFrame = useCallback((s) => {
     if (bar.current) bar.current.style.transform = `scaleX(${s / STEPS})`;

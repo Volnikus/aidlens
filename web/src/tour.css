@@ -87,7 +87,7 @@
 /* show/hide: the card slides and fades, then each word sharpens in turn */
 .t3-intro, .t3-panel, .t3-end { opacity: 0; visibility: hidden; translate: 0 18px; pointer-events: none; transition: opacity 0.5s ease, visibility 0s linear 0.5s, translate 0.7s var(--t3-ease); }
 .t3-intro.on, .t3-panel.on, .t3-end.on { opacity: 1; visibility: visible; translate: 0 0; pointer-events: auto; transition: opacity 0.6s ease, visibility 0s, translate 0.8s var(--t3-ease); }
-.t3-w { display: inline-block; white-space: pre; opacity: 0; filter: blur(8px); transform: translateY(0.45em); transition: opacity 0.5s ease, filter 0.6s ease, transform 0.7s var(--t3-ease); }
+.t3-w { display: inline-block; white-space: pre; opacity: 0; transform: translateY(0.45em); transition: opacity 0.5s ease, transform 0.7s var(--t3-ease); }
 .on .t3-w { opacity: 1; filter: none; transform: none; transition-delay: calc(0.12s + var(--i) * 0.06s); }
 .t3-text, .t3-panel dl, .t3-lede, .t3-hint, .t3-actions { opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.6s var(--t3-ease); }
 .on .t3-text, .on dl, .on .t3-lede, .on .t3-hint, .on .t3-actions { opacity: 1; transform: none; transition-delay: 0.35s; }

@@ -676,12 +676,13 @@ if ($('#file')) {
   });
 }
 
-// Headings scramble into place letter by letter, after the Imogen page. Screen readers get the real text.
+// Headings scramble into place in pixel blocks every time they scroll in, and break back into blocks
+// as they scroll out. Screen readers get the real text.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#%&';
+const GLYPHS = '█▓▒░▚▞▙▛▜▟';
 const originals = new WeakMap();
 const runs = new WeakMap();
-const scramble = (el) => {
+const scramble = (el, out = false) => {
   if (calm.matches) return;
   if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -696,19 +697,21 @@ const scramble = (el) => {
   }
   const run = (runs.get(el) || 0) + 1;
   runs.set(el, run);
+  const total = at;
   const t0 = performance.now();
   const frame = (now) => {
     if (runs.get(el) !== run) return;
     const t = now - t0;
     let done = true;
     for (const { n, text, start } of parts) {
-      let out = '';
+      let line = '';
       for (let k = 0; k < text.length; k++) {
         const ch = text[k];
-        if (/\s/.test(ch) || t >= 120 + (start + k) * 24) out += ch;
-        else { done = false; out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
+        const real = out ? t < (total - start - k) * 10 : t >= 120 + (start + k) * 24;
+        if (/\s/.test(ch) || real) { line += ch; if (out && !/\s/.test(ch)) done = false; }
+        else { if (!out) done = false; line += GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
       }
-      n.data = out;
+      n.data = line;
     }
     if (!done) requestAnimationFrame(frame);
   };
@@ -748,12 +751,16 @@ if (model) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
 }
 
-const headings = document.querySelectorAll('.faq h2, .cta-band h2');
+const headings = document.querySelectorAll('h1, .faq h2, .cta-band h2, main section h2');
 if (headings.length) {
-  const once = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { scramble(e.target); once.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -20% 0px' });
-  for (const h of headings) once.observe(h);
+  const seen = new WeakSet();
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { seen.add(e.target); scramble(e.target); }
+      else if (seen.has(e.target)) scramble(e.target, true);
+    }
+  }, { rootMargin: '-4% 0px -10% 0px' });
+  for (const h of headings) io.observe(h);
 }
 
 // Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.

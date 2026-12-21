@@ -1,0 +1,75 @@
+/* Letter page in the tour's look (after lusion.co): an electric-blue page, white rounded sheets,
+   bold tight type, blue pill buttons. Loaded after style.css by app.html only; every rule is
+   scoped to body.lx so the front page is untouched. Inside the white sheets the old styles still apply. */
+:root:has(body.lx) { background: #0c1170; }
+body.lx {
+  --lx-blue: #3348ff;
+  --lx-navy: #0b0d1f;
+  --lx-lilac: #dfe3ff;
+  --lx-sheet: 32px;
+  --teal: var(--lx-blue);
+  min-height: 100vh;
+  background:
+    radial-gradient(55% 45% at 78% 8%, rgba(140, 155, 255, 0.55), transparent 70%),
+    radial-gradient(60% 50% at 8% 60%, rgba(255, 107, 91, 0.14), transparent 70%),
+    linear-gradient(170deg, #3348ff 0%, #1f2bd6 40%, #0c1170 100%) fixed;
+}
+
+/* type */
+.lx h2 { font-weight: 700; letter-spacing: -0.045em; }
+
+/* nav: a dark glass pill on the blue */
+.lx .masthead .wrap { background: rgba(11, 13, 31, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: none; }
+.lx .brand { color: #fff; }
+.lx .brand span, .lx .brand svg { color: #aab5ff; }
+.lx .help { color: rgba(255, 255, 255, 0.78); }
+.lx .help:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+/* step pills */
+.lx .steps { color: rgba(255, 255, 255, 0.68); }
+.lx .steps li:first-child,
+.lx main:has(#review:not([hidden])) .steps li:nth-child(2),
+.lx main:has(#plan-result:not([hidden])) .steps li:nth-child(3),
+.lx main:has(#compare:not([hidden])) .steps li:last-child { background: #fff; color: var(--lx-blue); }
+
+/* buttons */
+.lx .primary { background: var(--lx-blue); color: #fff; }
+.lx .primary:hover { background: var(--lx-navy); color: #fff; }
+
+/* step 1: two cards and the privacy line */
+.lx .upload { background: var(--lx-lilac); border-radius: var(--lx-sheet); }
+.lx .samples { border-radius: var(--lx-sheet); box-shadow: 0 40px 90px rgba(4, 6, 30, 0.3); }
+.lx .samples button:hover, .lx .samples button:focus-visible { background: #eef0ff; }
+.lx #privacy { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.82); }
+.lx #privacy p { color: rgba(255, 255, 255, 0.82); }
+.lx #privacy svg, .lx #privacy strong { color: #fff; }
+
+/* steps 2 to 4: each on its own white sheet */
+.lx main > section:not(.start) {
+  margin-bottom: 28px;
+  padding: clamp(28px, 4.5vw, 64px);
+  background: #fff;
+  border-radius: var(--lx-sheet);
+  box-shadow: 0 40px 90px rgba(4, 6, 30, 0.3);
+}
+.lx section:not(.start) h2 span {
+  display: block;
+  width: fit-content;
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--lx-blue);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.lx dl .net { background: var(--lx-blue); }
+
+/* footer on the blue */
+.lx footer { color: rgba(255, 255, 255, 0.66); }
+.lx footer a { color: #fff; }
+
+@media (max-width: 760px) {
+  .lx main > section:not(.start) { width: auto; margin-inline: 8px; border-radius: 24px; }
+}
