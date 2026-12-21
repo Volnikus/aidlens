@@ -395,7 +395,7 @@ input[type="number"] { font-family: var(--mono); }
 input:where(:not(#file, [type="checkbox"])):hover, select:hover { border-color: var(--faded); }
 input:where(:not(#file, [type="checkbox"])):focus, select:focus { border-color: var(--ink); }
 input::placeholder { color: #8c877e; }
-.college { display: grid; grid-template-columns: auto minmax(0, 580px); gap: 14px; align-items: center; }
+.college { display: grid; grid-template-columns: auto minmax(0, 580px); justify-content: start; gap: 14px; align-items: center; }
 
 /* the six numbers of step 2, and the plan's numbers */
 dl:not(:empty) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-block: 28px; border: 2px solid var(--ink); background: var(--paper); }
