@@ -709,6 +709,64 @@ if (model) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
 }
 
+// Landing-page lessons: a quiz, a checklist, and the course outline ticking off as you read.
+const quiz = document.querySelector('.quiz-list');
+if (quiz) {
+  const items = [...quiz.querySelectorAll('.q')];
+  const score = document.querySelector('.quiz-score');
+  const bar = document.querySelector('.quiz-bar span');
+  let answered = 0;
+  let right = 0;
+  for (const q of items) {
+    q.querySelector('.q-picks').addEventListener('click', (e) => {
+      const pick = e.target.closest('button');
+      if (!pick || q.dataset.done) return;
+      q.dataset.done = '1';
+      const ok = pick.dataset.pick === q.dataset.answer;
+      answered++;
+      if (ok) right++;
+      for (const b of q.querySelectorAll('.q-picks button')) {
+        b.disabled = true;
+        if (b.dataset.pick === q.dataset.answer) b.classList.add('right');
+      }
+      if (!ok) pick.classList.add('wrong');
+      q.classList.add(ok ? 'is-right' : 'is-wrong');
+      const why = q.querySelector('.q-why');
+      why.textContent = (ok ? 'Right. ' : 'Not quite. ') + why.textContent;
+      why.hidden = false;
+      bar.style.setProperty('--pct', `${(answered / items.length) * 100}%`);
+      score.textContent = answered < items.length
+        ? `${answered} of ${items.length} answered · ${right} right`
+        : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'Scroll up to Lesson 1 for the ones you missed.'}`;
+    });
+  }
+}
+
+const checklist = document.querySelector('.check-list');
+if (checklist) {
+  const boxes = [...checklist.querySelectorAll('input')];
+  const count = document.querySelector('.check-count');
+  checklist.addEventListener('change', () => {
+    const done = boxes.filter((b) => b.checked).length;
+    count.textContent = done === boxes.length ? 'All 5 done. You are ready to compare offers.' : `${done} of ${boxes.length} done`;
+  });
+}
+
+const course = document.querySelectorAll('.course a');
+if (course.length) {
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      document.querySelector(`.course a[href="#${e.target.id}"]`)?.classList.add('done');
+      seen.unobserve(e.target);
+    }
+  }, { rootMargin: '0px 0px -55% 0px' });
+  for (const a of course) {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) seen.observe(target);
+  }
+}
+
 // Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
 // Only JS-observed elements are ever hidden, so anything rendered later still shows without it.
 const SELECTOR = [
