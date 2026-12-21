@@ -37,7 +37,18 @@ export default function App() {
       // the tour is pulled up so it rises over the last part of the zoom instead of after a dark gap
       gsap.set(track.current, { marginTop: '-70vh' });
       gsap.set(hero, { margin: 0 }); // a pinned element with side margins widens the page
-      const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: '+=140%', scrub: true, pin: true } });
+      // while zooming, drop the big drop-shadow and stop the floors bobbing: both repaint the whole SVG
+      // every frame, and the blur grows with the scale
+      const art = model.querySelector('.model-art');
+      const slices = model.querySelectorAll('.slice');
+      let zooming = false;
+      const setZoom = (on) => {
+        if (on === zooming) return;
+        zooming = on;
+        if (art) art.style.filter = on ? 'none' : '';
+        slices.forEach((el) => { el.style.animationPlayState = on ? 'paused' : ''; });
+      };
+      const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: '+=140%', scrub: true, pin: true, onUpdate: (st) => setZoom(st.progress > 0.001) } });
       tl.to(hero.querySelectorAll('.hero-copy > *'), { y: -70, opacity: 0, ease: 'none', duration: 0.35 }, 0)
         .to(model.querySelectorAll('figcaption, .model-detail'), { opacity: 0, duration: 0.12 }, 0)
         .to(model, { scale: 9, transformOrigin: '48% 68%', ease: 'power2.in', duration: 1 }, 0);
