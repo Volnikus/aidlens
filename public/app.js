@@ -676,7 +676,7 @@ if ($('#file')) {
   });
 }
 
-// Landing-page lessons: a quiz, a checklist, and the course outline ticking off as you read.
+// Landing-page quiz: pick what each aid line is.
 const quiz = document.querySelector('.quiz-list');
 if (quiz) {
   const items = [...quiz.querySelectorAll('.q')];
@@ -704,34 +704,24 @@ if (quiz) {
       bar.style.setProperty('--pct', `${(answered / items.length) * 100}%`);
       score.textContent = answered < items.length
         ? `${answered} of ${items.length} answered · ${right} right`
-        : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'Scroll up to Lesson 1 for the ones you missed.'}`;
+        : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'The section above explains the ones you missed.'}`;
     });
   }
 }
 
-const checklist = document.querySelector('.check-list');
-if (checklist) {
-  const boxes = [...checklist.querySelectorAll('input')];
-  const count = document.querySelector('.check-count');
-  checklist.addEventListener('change', () => {
-    const done = boxes.filter((b) => b.checked).length;
-    count.textContent = done === boxes.length ? 'All 5 done. You are ready to compare offers.' : `${done} of ${boxes.length} done`;
+// The printer on the landing page turns a little toward the pointer, so the receipt reads as an object.
+const rig = document.querySelector('.rig');
+if (rig && matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) {
+  let frame = 0;
+  addEventListener('pointermove', (e) => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const x = e.clientX / innerWidth - 0.5;
+      const y = e.clientY / innerHeight - 0.5;
+      rig.style.setProperty('--ry', `${(-18 + x * 16).toFixed(2)}deg`);
+      rig.style.setProperty('--rx', `${(-12 - y * 10).toFixed(2)}deg`);
+    });
   });
-}
-
-const course = document.querySelectorAll('.course a');
-if (course.length) {
-  const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      document.querySelector(`.course a[href="#${e.target.id}"]`)?.classList.add('done');
-      seen.unobserve(e.target);
-    }
-  }, { rootMargin: '0px 0px -55% 0px' });
-  for (const a of course) {
-    const target = document.querySelector(a.getAttribute('href'));
-    if (target) seen.observe(target);
-  }
 }
 
 // Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
