@@ -676,39 +676,6 @@ if ($('#file')) {
   });
 }
 
-// The campus pie on the landing page: hover is CSS, clicking a slice opens its panel.
-const model = document.getElementById('model');
-if (model) {
-  const details = [...model.querySelectorAll('.model-detail')];
-  const slices = [...model.querySelectorAll('.slice')];
-  const closeBtn = model.querySelector('.model-close');
-
-  const openSlice = (key) => {
-    for (const s of slices) {
-      const on = s.dataset.slice === key;
-      s.classList.toggle('is-open', on);
-      s.setAttribute('aria-expanded', String(on));
-    }
-    for (const d of details) d.hidden = d.id !== `detail-${key}`;
-    model.classList.toggle('open', Boolean(key));
-    closeBtn.hidden = !key;
-  };
-
-  for (const s of slices) {
-    s.addEventListener('click', () => openSlice(s.classList.contains('is-open') ? null : s.dataset.slice));
-    s.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      openSlice(s.classList.contains('is-open') ? null : s.dataset.slice);
-    });
-  }
-  closeBtn.addEventListener('click', () => {
-    openSlice(null);
-    model.querySelector('.slice').focus();
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
-}
-
 // Landing-page lessons: a quiz, a checklist, and the course outline ticking off as you read.
 const quiz = document.querySelector('.quiz-list');
 if (quiz) {
