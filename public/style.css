@@ -949,3 +949,39 @@ body.dark { color-scheme: dark; }
   .tour-on .hero { top: 8px; height: calc(100svh - 16px); }
   .tour-on .hero-points { display: none; }
 }
+
+/* Tour text arrives like the Imogen page: the heading scrambles (app.js), the lines sharpen out of a blur */
+@keyframes sharpen-in { from { opacity: 0; filter: blur(10px); transform: translateY(14px); } }
+.touring .model-detail { animation: none; }
+.touring .model-detail > * { animation: sharpen-in .8s cubic-bezier(.22,.7,.3,1) both; }
+.touring .model-detail > :nth-child(2) { animation-delay: .25s; }
+.touring .model-detail > :nth-child(3) { animation-delay: .45s; }
+
+/* The block wave between stops: a band of dark blocks sweeps over the stage, then clears */
+.blocks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 14), 1fr);
+  grid-auto-rows: 1fr;
+  gap: 3px;
+  pointer-events: none;
+}
+.blocks i {
+  border-radius: 5px;
+  background: linear-gradient(180deg, #2d1a68, #150b33);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -2px 0 rgba(0,0,0,.35);
+  opacity: 0;
+  transform: scale(.2);
+}
+@keyframes block-pass {
+  35%, 60% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(.2) translateY(-8px); }
+}
+.blocks.go-up i { animation: block-pass .75s cubic-bezier(.3,.7,.3,1) var(--up) both; }
+.blocks.go-down i { animation: block-pass .75s cubic-bezier(.3,.7,.3,1) var(--down) both; }
+@media (prefers-reduced-motion: reduce) {
+  .blocks { display: none; }
+  .touring .model-detail > * { animation: none; }
+}

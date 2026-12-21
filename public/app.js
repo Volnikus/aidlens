@@ -676,6 +676,76 @@ if ($('#file')) {
   });
 }
 
+// Headings scramble into place letter by letter, after the Imogen page. Screen readers get the real text.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#%&';
+const originals = new WeakMap();
+const runs = new WeakMap();
+const scramble = (el) => {
+  if (calm.matches) return;
+  if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const parts = [];
+  let at = 0;
+  while (walker.nextNode()) {
+    const n = walker.currentNode;
+    if (!originals.has(n)) originals.set(n, n.data);
+    const text = originals.get(n);
+    parts.push({ n, text, start: at });
+    at += text.trim() ? text.length : 0;
+  }
+  const run = (runs.get(el) || 0) + 1;
+  runs.set(el, run);
+  const t0 = performance.now();
+  const frame = (now) => {
+    if (runs.get(el) !== run) return;
+    const t = now - t0;
+    let done = true;
+    for (const { n, text, start } of parts) {
+      let out = '';
+      for (let k = 0; k < text.length; k++) {
+        const ch = text[k];
+        if (/\s/.test(ch) || t >= 120 + (start + k) * 24) out += ch;
+        else { done = false; out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
+      }
+      n.data = out;
+    }
+    if (!done) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+};
+
+// Between stops a wave of blocks sweeps across the stage (where the Imogen page uses liquid).
+const blockWave = (stage) => {
+  const wall = document.createElement('div');
+  wall.className = 'blocks';
+  wall.setAttribute('aria-hidden', 'true');
+  stage.append(wall);
+  const build = () => {
+    const cols = Math.max(4, Math.round(stage.clientWidth / 96));
+    const rows = Math.max(4, Math.round(stage.clientHeight / 96));
+    wall.style.setProperty('--cols', cols);
+    wall.replaceChildren();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const b = document.createElement('i');
+        const jitter = Math.random() * 0.12;
+        b.style.setProperty('--up', `${(rows - 1 - r) * 0.055 + jitter}s`);
+        b.style.setProperty('--down', `${r * 0.055 + jitter}s`);
+        wall.append(b);
+      }
+    }
+  };
+  build();
+  addEventListener('resize', build);
+  return (down) => {
+    if (calm.matches) return;
+    wall.classList.remove('go-up', 'go-down');
+    void wall.offsetWidth; // restart the animation
+    wall.classList.add(down ? 'go-up' : 'go-down');
+  };
+};
+
 // The campus pie on the landing page: hover is CSS, clicking a slice opens its panel.
 const model = document.getElementById('model');
 if (model) {
@@ -716,6 +786,7 @@ if (model) {
   // each floor's spot in the drawing (share of its width and height), how close the camera gets, and how far it turns
   const shots = { work: [0.28, 0.3, 2.3, -7], pay: [0.28, 0.44, 1.8, 6], grants: [0.28, 0.57, 1.4, -5], loans: [0.28, 0.7, 1.15, 7] };
   const goButtons = [...document.querySelectorAll('.tour-steps [data-go]')];
+  const wave = hero ? blockWave(hero) : () => {};
   let step = -1;
 
   const aim = () => {
@@ -745,6 +816,7 @@ if (model) {
     hero.classList.toggle('touring', Boolean(key));
     for (const s of slices) s.classList.toggle('is-focus', s.dataset.slice === key);
     for (const d of details) d.hidden = !key || d.id !== `detail-${key}`;
+    if (key) scramble(model.querySelector(`#detail-${key} h3`));
     for (const b of goButtons) {
       if (Number(b.dataset.go) === step) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
@@ -757,7 +829,10 @@ if (model) {
     const run = r.height - innerHeight;
     const p = run > 0 ? Math.min(0.999, Math.max(0, -r.top / run)) : 0;
     const next = Math.floor(p * stops.length);
-    if (next !== step) { step = next; show(); }
+    if (next === step) return;
+    if (step >= 0) wave(next > step);
+    step = next;
+    show();
   };
 
   if (tour) {
@@ -774,6 +849,14 @@ if (model) {
       scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }
+}
+
+const headings = document.querySelectorAll('.faq h2, .cta-band h2');
+if (headings.length) {
+  const once = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { scramble(e.target); once.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -20% 0px' });
+  for (const h of headings) once.observe(h);
 }
 
 // Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
