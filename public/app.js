@@ -1,3 +1,4 @@
+import { emailLink, emailText } from '/email.js';
 import { bottomLineGap, letterCost, letterFlags, money } from '/flags.js';
 import { lookText, markAmount, openCount, openParts, plain, settle } from '/look.js';
 import { rivals } from '/rivals.js';
@@ -257,20 +258,29 @@ async function handlePlan() {
       showPick(body);
       return;
     }
-    setStatus('Your plan is ready below.', false, '#plan-status');
+    const own = body.source === 'aidlens'; // GradBuddy didn't answer, so our server estimated the plan
+    const saved = own ? await savedPlan(inputs) : null;
+    if (id !== latestPlan) return;
+    if (saved) {
+      showSavedPlan(saved, inputs);
+      return;
+    }
+    setStatus(own ? "GradBuddy isn't answering right now, so AidLens estimated this plan itself." : 'Your plan is ready below.', false, '#plan-status');
     showPlan({ ...body, inputs });
-    checkNoRenewal(id, inputs, body);
+    if (body.years) showNoRenewal(body, body.if_aid_stops);
+    else checkNoRenewal(id, inputs, body);
   } catch (err) {
     if (id !== latestPlan) return;
     const saved = await savedPlan(inputs);
     if (id !== latestPlan) return;
-    if (saved) {
-      setStatus(`GradBuddy is unavailable right now, so this is the plan saved on ${saved.saved_on} for this sample letter.`, false, '#plan-status');
-      showPlan({ ...saved.plan, inputs });
-      return;
-    }
-    setStatus(err.message, true, '#plan-status');
+    if (saved) showSavedPlan(saved, inputs);
+    else setStatus(err.message, true, '#plan-status');
   }
+}
+
+function showSavedPlan(saved, inputs) {
+  setStatus(`GradBuddy is unavailable right now, so this is the plan saved on ${saved.saved_on} for this sample letter.`, false, '#plan-status');
+  showPlan({ ...saved.plan, inputs });
 }
 
 // if GradBuddy is down during a demo, an unedited sample letter still gets the plan saved for the same answers
@@ -290,22 +300,28 @@ async function savedPlan(inputs) {
   }
 }
 
-// when the letter doesn't say whether grants repeat, plan once more as if they stop after year 1
+const unclearAid = () => letter.aid.filter((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null && a.amount > 0);
+
+// what the letter leaves open: the debt if the aid that doesn't say it renews stops after year 1
+function showNoRenewal(base, borrowed) {
+  const unclear = unclearAid();
+  const more = borrowed - base.borrowed;
+  const which = unclear.map((a) => a.label || 'that grant').join(' and ');
+  $('#plan-renewal').textContent = unclear.length && more > 0
+    ? `If ${which} ${unclear.length > 1 ? 'stop' : 'stops'} after the first year, you'd borrow ${money(borrowed)} over 4 years instead: ${money(more)} more.`
+    : '';
+}
+
+// without the four years in the answer, ask GradBuddy for a second plan where that aid stops
 async function checkNoRenewal(id, inputs, base) {
-  $('#plan-renewal').textContent = '';
-  const unclear = letter.aid.filter((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null && a.amount > 0);
+  const unclear = unclearAid();
   if (!unclear.length || typeof base.borrowed !== 'number') return;
   const oneYear = { ...letter, aid: letter.aid.map((a) => (unclear.includes(a) ? { ...a, renewable: false } : a)) };
   try {
     const { ok, body } = await ask('/api/plan', { letter: plain(oneYear), ...inputs, college: collegeOverride });
     if (id !== latestPlan) return;
     if (!ok || typeof body.borrowed !== 'number') throw new Error();
-    const more = body.borrowed - base.borrowed;
-    const which = unclear.map((a) => a.label || 'that grant').join(' and ');
-    const stop = unclear.length > 1 ? 'stop' : 'stops';
-    $('#plan-renewal').textContent = more > 0
-      ? `If ${which} ${stop} after the first year, you'd borrow ${money(body.borrowed)} over 4 years instead: ${money(more)} more.`
-      : '';
+    showNoRenewal(base, body.borrowed);
   } catch {
     if (id === latestPlan) $('#plan-renewal').textContent = "Couldn't check what happens if the grants stop after year 1. Ask the college.";
   }
@@ -352,9 +368,10 @@ function planLead(view) {
   const { borrowed, monthly_payment: monthly, feasible } = view;
   if (typeof borrowed !== 'number' || typeof monthly !== 'number') return view.lead ?? '';
   if (!borrowed) return "You wouldn't need to borrow anything.";
-  return feasible
-    ? `Plan on paying ${perMonth(monthly)} a month after you graduate.`
-    : `The lowest monthly payment that would work is ${perMonth(monthly)}.`;
+  // our own estimate has no opinion on the budget: feasible is null
+  return feasible === false
+    ? `The lowest monthly payment that would work is ${perMonth(monthly)}.`
+    : `Plan on paying ${perMonth(monthly)} a month after you graduate.`;
 }
 
 function showPlan(view) {
@@ -365,14 +382,15 @@ function showPlan(view) {
   $('#plan-lead').textContent = planLead(view);
   const numbers = [
     ['Borrowed over 4 years', view.borrowed, 'net'],
-    [view.feasible ? 'Monthly payment after graduation' : 'Lowest monthly payment that works', view.monthly_payment, 'listed', perMonth],
+    [view.feasible === false ? 'Lowest monthly payment that works' : 'Monthly payment after graduation', view.monthly_payment, 'listed', perMonth],
     ['Total you would pay back', view.total_repaid],
     [`Expected starting salary${view.salary_year ? ` (${view.salary_year} data)` : ''}`, view.starting_salary],
   ].filter(([, value]) => typeof value === 'number');
   $('#plan-numbers').replaceChildren(
     ...numbers.map(([term, value, className, format = money]) => metric(term, format(value), className)),
   );
-  const loans = view.loans ?? [];
+  renderYears(view.years ?? []);
+  const loans = view.years ? [] : (view.loans ?? []); // the years already say where the money comes from
   $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
   $('#plan-loans-box').hidden = !loans.length;
   $('#plan-details').replaceChildren(...(view.details ?? []).map((d) => el('li', d)));
@@ -392,11 +410,53 @@ function showPlan(view) {
   $('#plan-result').scrollIntoView();
 }
 
+// each year adds a slab to the pile of debt; the receipt under it shows the sum
+function renderYears(years) {
+  const add = (list) => list.reduce((t, n) => t + n, 0);
+  const total = add(years.map((y) => y.borrow));
+  $('#plan-years-box').hidden = !total;
+  let before = 0;
+  $('#plan-years').replaceChildren(...years.map((y, i) => {
+    const owed = before + y.borrow;
+    const pile = Object.assign(document.createElement('div'), { className: 'pile' });
+    const slab = document.createElement('span');
+    slab.style.setProperty('--new', owed ? y.borrow / owed : 0);
+    pile.append(slab);
+    const sofar = Object.assign(el('p', money(owed)), { className: 'so-far' });
+    sofar.append(el('small', i === years.length - 1 ? ' in total' : ' so far'));
+    const less = i > 0 && y.free < years[i - 1].free;
+    const slip = document.createElement('dl');
+    slip.append(...[
+      ['Costs', money(y.cost)],
+      ['Free money', money(-y.free), less ? 'less' : ''],
+      ['Campus job', money(-y.work)],
+      ['Family', money(-y.family)],
+      ['To borrow', money(y.borrow), 'sum'],
+    ].filter(([, value, name]) => name === 'sum' || value !== '$0')
+      .map(([term, value, name]) => metric(term, value, name, name === 'less' ? `was ${money(years[i - 1].free)}` : '')));
+    before = owed;
+    const li = document.createElement('li');
+    li.style.setProperty('--i', i);
+    li.style.setProperty('--owed', total ? owed / total : 0);
+    li.append(sofar, pile, el('h5', `Year ${i + 1}`), slip);
+    return li;
+  }));
+  $('#plan-years').classList.remove('play');
+  if (total) whenSeen($('#plan-years .pile'), () => $('#plan-years').classList.add('play'));
+  const federal = add(years.map((y) => y.federal));
+  $('#plan-federal').textContent = total > federal
+    ? `As a dependent student, you can cover at most ${money(federal)} of this with federal loans in your own name. The other ${money(total - federal)} would take Parent PLUS or private loans.`
+    : 'Federal loans in your own name can cover all of this.';
+}
+
 function planNotes(view) {
   const notes = [];
+  const own = view.source === 'aidlens';
   const estimated = (view.estimated ?? []).map((f) => ESTIMATED_NAMES[f]).filter(Boolean);
   const cost = letterCost(letter);
-  if (cost.total && !cost.itemized) {
+  if (own) {
+    // our estimate uses the letter's own numbers, a lone total too
+  } else if (cost.total && !cost.itemized) {
     // a total can't be split into tuition and housing, so it isn't sent to GradBuddy
     notes.push(`Your letter gives only a total cost of ${money(cost.total)}. GradBuddy needs tuition, housing and other costs separately, so this plan uses its own estimate for ${view.college_name ?? 'this college'} instead.`);
   } else if (estimated.length) {
@@ -405,11 +465,11 @@ function planNotes(view) {
   if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null)) {
     notes.push("Some grants don't say whether they repeat, so we assumed they do every year. Ask the college to confirm.");
   }
-  if (letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === false && a.amount > 0)) {
+  if (!view.years && letter.aid.some((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === false && a.amount > 0)) {
     notes.push('GradBuddy may spread one-time aid across four years when estimating your loans. Ask the college when it will apply the award.');
   }
   const plus = letter.aid.filter((a) => a.kind === 'parent_plus_loan').reduce((total, a) => total + a.amount, 0);
-  if (plus) {
+  if (plus && !view.years) {
     notes.push(`Your letter offers a ${money(plus)} Parent PLUS loan each year. This plan covers that part with your own loans instead. Either way, it is borrowed money.`);
   }
   return notes;
@@ -431,6 +491,7 @@ function saveOffer() {
     college,
     inputs: shownPlan.inputs,
     feasible: shownPlan.feasible,
+    own: shownPlan.source === 'aidlens',
     borrowed: shownPlan.borrowed,
     monthly: shownPlan.monthly_payment,
     repaid: shownPlan.total_repaid,
@@ -458,7 +519,9 @@ function renderCompare() {
   // the status region stays in the page so screen readers announce new text
   $('#compare-warning').textContent = mixed
     ? 'These plans use different answers in step 3 (home state, major or family money), so their debts don\'t compare fairly. Plan each letter again with the same answers.'
-    : '';
+    : offers.some((o) => o.own) && !offers.every((o) => o.own)
+      ? 'GradBuddy planned some of these and AidLens estimated the rest, so a small difference in debt may not be real.'
+      : '';
   const header = (text, scope) => Object.assign(el('th', text), { scope });
   const head = document.createElement('tr');
   head.append(
@@ -473,7 +536,7 @@ function renderCompare() {
   const rows = [
     ['Free money over 4 years', (o) => amount(o.free)],
     ['Borrowed over 4 years', (o) => amount(o.borrowed)],
-    ['Monthly payment after college', (o) => `${perMonth(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
+    ['Monthly payment after college', (o) => `${perMonth(o.monthly)}${o.feasible === false ? ' (over budget)' : ''}`],
     ['Total you would pay back', (o) => amount(o.repaid)],
     ['Red flags in the letter', (o) => String(o.redFlags)],
     ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state}, ${o.inputs.major}, ${money(o.inputs.family_pays)} a year from family`],
@@ -804,12 +867,12 @@ function renderFlags() {
   $('#copy-status').textContent = '';
 }
 
-async function copyQuestions() {
-  const lines = letterFlags(letter).map((f, i) => `${i + 1}. ${f.question}`);
-  const from = letter.college_name ? ` from ${letter.college_name}` : '';
+const letterQuestions = () => letterFlags(letter).map((f) => f.question);
+
+async function copyEmail() {
   try {
-    await navigator.clipboard.writeText(`Questions about my financial aid offer${from}:\n${lines.join('\n')}`);
-    $('#copy-status').textContent = 'Copied. Paste them into an email to the financial aid office.';
+    await navigator.clipboard.writeText(emailText(letter, letterQuestions()));
+    $('#copy-status').textContent = 'Copied. Add your name before you send it.';
   } catch {
     $('#copy-status').textContent = "Couldn't copy here. Select the questions above and copy them.";
   }
@@ -858,7 +921,9 @@ if ($('#file')) {
   for (const [code, name] of Object.entries(STATES)) $('#home-state').add(new Option(name, code));
   $('#plan-form').addEventListener('input', stalePlan);
   $('#save-offer').addEventListener('click', saveOffer);
-  $('#copy-questions').addEventListener('click', copyQuestions);
+  $('#copy-email').addEventListener('click', copyEmail);
+  // written when it's needed, so it always has the numbers on screen
+  $('#open-email').addEventListener('click', (e) => { e.currentTarget.href = emailLink(letter, letterQuestions()); });
   $('#add-letter').addEventListener('click', () => {
     $('#step1').scrollIntoView();
     $('#file').focus({ preventScroll: true });
