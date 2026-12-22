@@ -1,6 +1,7 @@
 import { emailLink, emailText } from '/email.js';
 import { bottomLineGap, keepingAid, letterCost, letterFlags, money } from '/flags.js';
 import { lookText, markAmount, openCount, openParts, plain, settle } from '/look.js';
+import { receipt } from '/receipt.js';
 import { rivals } from '/rivals.js';
 
 const COST_KINDS = {
@@ -45,6 +46,8 @@ let letter = null;
 let latest = 0; // id of the newest request; answers to older ones are ignored
 let latestPlan = 0;
 let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
+let paper = null; // the printed receipt, see receipt.js
+let wasReading = false;
 let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
 let openAtFirst = 0; // places where the two readings of this letter differed
@@ -157,7 +160,8 @@ function showPreview(pages) {
 
 // the reader takes the pages in while the AI reads them
 function reading(on) {
-  $('.upload').classList.toggle('reading', on);
+  if ($('.upload').classList.toggle('reading', on) !== wasReading) paper?.[on ? 'tear' : 'print'](); // the old receipt is torn off, a new one comes out
+  wasReading = on;
   if (on) $('.reader').scrollIntoView({ block: 'center' }); // the samples sit below it, and a phone shows only half of step 1
 }
 
@@ -888,6 +892,7 @@ function renderSlip(printed, loans, earn, real, whole) {
   ];
   $('#slip-from').textContent = letter.college_name || 'Your letter';
   $('#slip').replaceChildren(...rows.map(([label, value]) => metric(label, value)));
+  paper?.update();
 }
 
 // the letter's price plus the loans and work-study it counted as aid adds up to the real price
@@ -972,6 +977,7 @@ if ($('#file')) {
     if (files.length) handleUpload(files);
   });
   const card = $('.upload');
+  paper = receipt($('.reader .slip'));
   for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
     card.addEventListener(type, (e) => {
       e.preventDefault();
