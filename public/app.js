@@ -1,4 +1,5 @@
 import { bottomLineGap, letterCost, letterFlags, money } from '/flags.js';
+import { lookText, markAmount, openCount, openParts, plain, settle } from '/look.js';
 import { rivals } from '/rivals.js';
 
 const COST_KINDS = {
@@ -44,6 +45,8 @@ let latestPlan = 0;
 let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
 let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
+let openAtFirst = 0; // places where the two readings of this letter differed
+let showLines = false; // the letter's own words under each line
 let offers = []; // letters added to the comparison; kept only while the page is open
 let gapBar = null; // the price bar whose parts shove each other
 const MAX_OFFERS = 4;
@@ -106,17 +109,26 @@ async function filesToPages(files) {
   return { pages: pages.slice(0, MAX_PAGES), skipped: Math.max(0, total - MAX_PAGES) };
 }
 
-async function readWithAi(pages) {
-  const res = await fetch('/api/extract', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ pages }),
-  });
-  if (res.status === 429) throw new Error('Too many tries in a minute. Wait a moment and try again.');
+// our own server functions; whatever goes wrong comes back as a sentence a student can act on
+async function ask(path, payload) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(110_000),
+    });
+  } catch (err) {
+    throw new Error(err.name === 'TimeoutError' ? 'That took too long. Try again in a minute.' : "Couldn't reach AidLens. Check your internet and try again.");
+  }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
-  return body;
+  if (res.ok || body.closest) return { ok: res.ok, body };
+  const known = { 413: 'These pages are too large to send. Upload fewer pages.', 429: 'Too many tries in a minute. Wait a moment and try again.' };
+  throw new Error(body.error || known[res.status] || `Something went wrong on our side (${res.status}). Try again in a minute.`);
 }
+
+const readWithAi = async (pages) => (await ask('/api/extract', { pages })).body;
 
 // ---------- page actions ----------
 
@@ -207,6 +219,7 @@ function emptyLetter() {
 
 function load(data) {
   letter = data;
+  openAtFirst = openCount(letter);
   collegeOverride = null;
   sampleShown = null;
   latestPlan++;
@@ -238,18 +251,12 @@ async function handlePlan() {
     family_pays: Math.max(0, Math.round(Number($('#family-pays').value) || 0)),
   };
   try {
-    const res = await fetch('/api/plan', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ letter, ...inputs, college: collegeOverride }),
-    });
-    const body = await res.json().catch(() => ({}));
+    const { body } = await ask('/api/plan', { letter: plain(letter), ...inputs, college: collegeOverride });
     if (id !== latestPlan) return;
-    if (res.status === 422 && body.closest) {
+    if (body.closest) {
       showPick(body);
       return;
     }
-    if (!res.ok) throw new Error(body.error || `Server error (${res.status})`);
     setStatus('Your plan is ready below.', false, '#plan-status');
     showPlan({ ...body, inputs });
     checkNoRenewal(id, inputs, body);
@@ -290,14 +297,9 @@ async function checkNoRenewal(id, inputs, base) {
   if (!unclear.length || typeof base.borrowed !== 'number') return;
   const oneYear = { ...letter, aid: letter.aid.map((a) => (unclear.includes(a) ? { ...a, renewable: false } : a)) };
   try {
-    const res = await fetch('/api/plan', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ letter: oneYear, ...inputs, college: collegeOverride }),
-    });
-    const body = await res.json();
+    const { ok, body } = await ask('/api/plan', { letter: plain(oneYear), ...inputs, college: collegeOverride });
     if (id !== latestPlan) return;
-    if (!res.ok || typeof body.borrowed !== 'number') throw new Error();
+    if (!ok || typeof body.borrowed !== 'number') throw new Error();
     const more = body.borrowed - base.borrowed;
     const which = unclear.map((a) => a.label || 'that grant').join(' and ');
     const stop = unclear.length > 1 ? 'stop' : 'stops';
@@ -540,29 +542,153 @@ function row(cells) {
   return tr;
 }
 
+// ---------- the second reading ----------
+
+function question(text, answers) {
+  const box = Object.assign(document.createElement('div'), { className: 'look' });
+  const buttons = Object.assign(document.createElement('div'), { className: 'look-answers' });
+  buttons.append(...answers.map(([label, act]) => {
+    const button = Object.assign(el('button', label), { type: 'button' });
+    button.addEventListener('click', () => {
+      act();
+      renderTables();
+      nextLook();
+    });
+    return button;
+  }));
+  box.append(el('p', text), buttons);
+  return box;
+}
+
+// one row across the whole table, right under the line it belongs to
+function under(table, content, className) {
+  const tr = Object.assign(document.createElement('tr'), { className: `under-row ${className}` });
+  const td = tr.insertCell();
+  td.colSpan = $(`#${table} thead tr`).cells.length;
+  td.append(content);
+  return tr;
+}
+
+function lineQuestion(item, list, kinds) {
+  const [part] = openParts(item);
+  const pick = (value) => () => { if (value !== undefined) item[part] = value; settle(item, part); };
+  const { other } = item;
+  switch (part) {
+    case 'missing':
+      return question('Only one of our two readings found this line. Is it on your letter?', [
+        ['Yes, keep it', pick()],
+        ['No, remove it', () => list.splice(list.indexOf(item), 1)],
+      ]);
+    case 'amount':
+      return question('Which amount does your letter show?', [item.amount, other.amount].map((v) => [money(v), pick(v)]));
+    case 'kind':
+      return question(kinds === COST_KINDS ? 'What is this cost for?' : 'What kind of aid is this? Look for a word like loan, grant or work-study.', [item.kind, other.kind].map((v) => [kinds[v], pick(v)]));
+    default:
+      return question('Does your letter say this comes back every year?', [item.renewable, other.renewable].map((v) => [RENEWS[v], pick(v)]));
+  }
+}
+
+function printedLine(item) {
+  const strip = Object.assign(document.createElement('div'), { className: 'strip' });
+  strip.append(
+    Object.assign(el('span', 'On the letter: '), { className: 'sr-only' }),
+    ...markAmount(item.quote, item.amount).map(([text, isAmount]) => (isAmount ? el('mark', text) : text)),
+  );
+  return strip;
+}
+
+// everything that goes under one line of a table
+function notesUnder(table, item, list, kinds) {
+  return [
+    ...(item.quote && showLines ? [under(table, printedLine(item), 'printed')] : []),
+    ...(item.other ? [under(table, lineQuestion(item, list, kinds), 'open')] : []),
+  ];
+}
+
+// lines only the second reading found
+function extraRows(table, extra = [], list) {
+  return extra.map((item) => {
+    const drop = () => extra.splice(extra.indexOf(item), 1);
+    return under(table, question(`One of our two readings also found "${item.label}", ${money(item.amount)}. Is it on your letter?`, [
+      ['Yes, add it', () => { drop(); list.push(item); }],
+      ['No', drop],
+    ]), 'open');
+  });
+}
+
+function renderLook() {
+  const { check } = letter;
+  const open = openCount(letter);
+  $('#look').textContent = lookText(letter, openAtFirst);
+  $('#look').classList.toggle('open', open > 0);
+  $('#look-next').hidden = !open;
+  const price = [];
+  if (check && 'bottom_line' in check) {
+    const name = (line) => {
+      if (!line) return 'It has no final price';
+      return line.amount < 0 ? `${money(-line.amount)} back to you` : money(line.amount);
+    };
+    price.push(question('Which final price does your letter show?', [letter.bottom_line, check.bottom_line].map((line) => [name(line), () => {
+      letter.bottom_line = line;
+      delete check.bottom_line;
+    }])));
+  }
+  $('#look-price').replaceChildren(...price);
+  const quoted = [...letter.costs, ...letter.aid].some((item) => item.quote);
+  document.querySelectorAll('.show-lines').forEach((b) => {
+    b.hidden = !quoted;
+    b.setAttribute('aria-pressed', String(showLines));
+  });
+}
+
+function nextLook() {
+  const next = $('.look button');
+  if (!next) return $('#step2').focus({ preventScroll: true });
+  next.focus({ preventScroll: true });
+  next.closest('.look').scrollIntoView({ block: 'center' });
+}
+
+// typing the right value into the table answers the question too
+function typed(table, item, part) {
+  if (!item.other || !(part in item.other)) return;
+  settle(item, part);
+  const [list, kinds] = table === 'costs' ? [letter.costs, COST_KINDS] : [letter.aid, AID_KINDS];
+  const line = $(`#${table} tbody`).querySelectorAll('tr:not(.open, .printed)')[list.indexOf(item)];
+  let row = line.nextElementSibling;
+  if (row?.matches('.printed')) row = row.nextElementSibling;
+  if (item.other) row.replaceWith(under(table, lineQuestion(item, list, kinds), 'open'));
+  else row.remove();
+  renderLook();
+}
+
 function renderTables() {
   $('#college').value = letter.college_name;
   $('#costs tbody').replaceChildren(
-    ...letter.costs.map((c, i) =>
+    ...letter.costs.flatMap((c, i) => [
       row([
         field('text', c.label, `Cost ${i + 1} name`, (v) => { c.label = v; renderSummary(); }),
-        field('number', c.amount, `Cost ${i + 1} amount`, (v) => { c.amount = v; renderSummary(); }),
-        choice(COST_KINDS, c.kind, `Cost ${i + 1} type`, (v) => { c.kind = v; renderSummary(); }),
+        field('number', c.amount, `Cost ${i + 1} amount`, (v) => { c.amount = v; typed('costs', c, 'amount'); renderSummary(); }),
+        choice(COST_KINDS, c.kind, `Cost ${i + 1} type`, (v) => { c.kind = v; typed('costs', c, 'kind'); renderSummary(); }),
         removeButton(`Remove cost ${i + 1}`, () => { letter.costs.splice(i, 1); renderTables(); $('#add-cost').focus(); }),
       ]),
-    ),
+      ...notesUnder('costs', c, letter.costs, COST_KINDS),
+    ]),
+    ...extraRows('costs', letter.check?.extra_costs, letter.costs),
   );
   $('#aid tbody').replaceChildren(
-    ...letter.aid.map((a, i) =>
+    ...letter.aid.flatMap((a, i) => [
       row([
         field('text', a.label, `Aid ${i + 1} name`, (v) => { a.label = v; renderSummary(); }),
-        field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; renderSummary(); }),
-        choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; renderSummary(); }),
-        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); renderSummary(); }),
+        field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; typed('aid', a, 'amount'); renderSummary(); }),
+        choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; typed('aid', a, 'kind'); renderSummary(); }),
+        choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); typed('aid', a, 'renewable'); renderSummary(); }),
         removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); $('#add-aid').focus(); }),
       ]),
-    ),
+      ...notesUnder('aid', a, letter.aid, AID_KINDS),
+    ]),
+    ...extraRows('aid', letter.check?.extra_aid, letter.aid),
   );
+  renderLook();
   renderSummary();
 }
 
@@ -744,6 +870,11 @@ if ($('#file')) {
     letter.costs.push({ label: '', amount: 0, kind: 'other' });
     renderTables();
   });
+  $('#look-next').addEventListener('click', nextLook);
+  document.querySelectorAll('.show-lines').forEach((b) => b.addEventListener('click', () => {
+    showLines = !showLines;
+    renderTables();
+  }));
   $('#add-aid').addEventListener('click', () => {
     letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
     renderTables();

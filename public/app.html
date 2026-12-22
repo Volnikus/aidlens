@@ -120,9 +120,13 @@
         <h2 id="step2" tabindex="-1"><span>2</span>Review costs</h2>
         <a href="#plan">4-year plan ↓</a>
       </div>
-      <p>Check each amount against your letter. You can edit the costs and aid below.</p>
+      <div class="look-top">
+        <p id="look" role="status"></p>
+        <button type="button" id="look-next" hidden>Show me</button>
+      </div>
       <label class="college">College <input id="college" type="text"></label>
       <dl id="summary" aria-label="First year costs and aid"></dl>
+      <div id="look-price"></div>
       <figure id="gap" class="gap" hidden>
         <div class="gap-bar" aria-hidden="true"><span class="gap-letter"></span><span class="gap-loans"></span><span class="gap-work"></span></div>
         <figcaption id="gap-text"></figcaption>
@@ -139,7 +143,10 @@
         </div>
       </div>
 
-      <h3 id="cost-label">Costs for one year</h3>
+      <div class="table-head">
+        <h3 id="cost-label">Costs for one year</h3>
+        <button type="button" class="show-lines" aria-pressed="false" hidden>Show the letter's own lines</button>
+      </div>
       <div class="table-wrap">
         <table id="costs" aria-labelledby="cost-label">
           <thead><tr><th>Line on the letter</th><th>Amount ($)</th><th>Type</th><th><span class="sr-only">Remove</span></th></tr></thead>
@@ -148,7 +155,10 @@
       </div>
       <button type="button" id="add-cost">+ Add a cost</button>
 
-      <h3 id="aid-label">Aid for one year</h3>
+      <div class="table-head">
+        <h3 id="aid-label">Aid for one year</h3>
+        <button type="button" class="show-lines" aria-pressed="false" hidden>Show the letter's own lines</button>
+      </div>
       <div class="table-wrap">
         <table id="aid" aria-labelledby="aid-label">
           <thead><tr><th>Line on the letter</th><th>Amount ($)</th><th>Aid type</th><th>Every year?</th><th><span class="sr-only">Remove</span></th></tr></thead>
