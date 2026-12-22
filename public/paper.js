@@ -1,4 +1,4 @@
-// Everything the landing's scenes print: receipts, stamps, tapes, polaroids and the 24 test letters.
+// Everything the landing's scenes print: receipts, stamps, tapes, polaroids and sign plates.
 // Each is drawn once on a 2D canvas and becomes one layer of a texture array.
 import { rnd, reseed } from '/gl.js';
 
@@ -29,8 +29,8 @@ const LISTS = [
 export const TW = 512, TH = 912;
 export const TORN = [4, 5, 6, 3]; // the awards that are not free, in the order the fan tears them off
 export const LISTED = [8, 9, 10, 11, 12, 13, 14]; // layers: all seven, worded as the letter words them
-export const LAYER = { list: 4, stamps: 15, tape: 16, polaroids: 17, card: 18, blank: 19, letters: 20 };
-export const FACES = 24;
+export const LAYER = { list: 4, stamps: 15, tape: 16, polaroids: 17, card: 18, blank: 19, sign: 20 };
+export const FACES = 21;
 export const STAMP_ROW = 182 / TH, STAMP_AT = 692 / TH; // a stamp's height on its sheet, and where it lands on a receipt
 
 const INK = '#1d2126', RED = '#c9261f', M = 40;
@@ -53,7 +53,7 @@ export function print(c, k) {
     STAMPS.forEach((s, i) => stamp(s, i * 182 + 91));
     const y = 4 * 182 + 91; c.fillStyle = '#12805a'; c.beginPath(); c.arc(TW / 2, y, 82, 0, 7); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = 20; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(TW / 2 - 36, y + 4); c.lineTo(TW / 2 - 9, y + 30); c.lineTo(TW / 2 + 38, y - 26); c.stroke(); c.lineCap = 'butt'; c.lineJoin = 'miter';
-  } else if (k === LAYER.tape) tape(); else if (k === LAYER.blank) blank(); else if (k >= LAYER.letters) letters(); else snaps();
+  } else if (k === LAYER.tape) tape(); else if (k === LAYER.blank) blank(); else if (k === LAYER.sign) sign(); else snaps();
 
   function receipt() {
     const edge = (y, d) => { for (let i = 0; i <= 32; i++) c.lineTo(d > 0 ? (i / 32) * TW : TW - (i / 32) * TW, y + (i % 2 ? 0 : 13) * (d > 0 ? 1 : -1)); };
@@ -112,20 +112,9 @@ export function print(c, k) {
     paper(0, 0, TW, TH, '#fdfcf9', '#f1efe9'); c.strokeStyle = '#8fa6b3'; c.lineWidth = 3; c.setLineDash([16, 12]); c.strokeRect(20, 34, TW - 40, TH - 68); c.setLineDash([]);
   }
 
-  function letters() { // six test letters to a layer: number, layout and grey lines, no invented figures
-    const kinds = ['table', 'table', 'photo', 'pages', 'table', 'photo', 'table', 'pages', 'photo', 'table', 'pages', 'photo', 'prose', 'prose', 'photoprose', 'prose', 'prose', 'photoprose', 'terms', 'terms', 'phototerms', 'terms', 'terms', 'phototerms'];
-    for (let i = 0; i < 6; i++) {
-      const n = (k - LAYER.letters) * 6 + i, kind = kinds[n], w = 256, h = 304, photo = kind.startsWith('photo'); reseed(91 + n * 37);
-      c.save(); c.translate((i % 2) * w, Math.floor(i / 2) * h); c.beginPath(); c.rect(0, 0, w, h); c.clip();
-      if (photo) { c.fillStyle = '#3a3a38'; c.fillRect(0, 0, w, h); c.translate(w / 2, h / 2); c.rotate(n % 2 ? 0.07 : -0.06); c.scale(0.9, 0.9); c.translate(-w / 2, -h / 2); paper(0, 0, w, h, '#f4efe2', '#c9c3b5'); } else paper(0, 0, w, h, '#fdfcf8', '#ecebe5');
-      text(String(n + 1).padStart(2, '0'), 20, 62, big(56)); c.fillStyle = INK; c.fillRect(104, 28, 130, 10); c.fillStyle = '#9aa3aa'; c.fillRect(104, 48, 86, 7);
-      c.fillStyle = INK; c.fillRect(20, 80, w - 40, 3);
-      const line = (x, y, l, dark) => { c.fillStyle = dark ? '#5c666e' : '#aab1b6'; c.fillRect(x, y, l, 7); };
-      if (kind.endsWith('prose')) for (let j = 0; j < 12; j++) line(20, 98 + j * 16, j % 5 === 4 ? rnd(70, 130) : rnd(180, 214), j % 5 === 2);
-      else if (kind.endsWith('terms')) for (let j = 0; j < 10; j++) { line(20, 98 + j * 19, rnd(44, 76)); for (const x of [116, 160, 204]) line(x, 98 + j * 19, 32, x === 204); }
-      else for (let j = 0; j < 10; j++) { line(20, 98 + j * 19, rnd(70, 138), j === 4 || j === 9); line(196, 98 + j * 19, rnd(28, 40), true); }
-      if (kind === 'pages') { c.fillStyle = '#d3d1ca'; c.beginPath(); c.moveTo(w, h - 42); c.lineTo(w, h); c.lineTo(w - 42, h); c.fill(); }
-      c.restore();
-    }
+  function sign() { // the plates over the fan: ten digits, a dollar sign and a comma for the drums, then the words
+    const cw = TW / 3, ch = 182;
+    [...'0123456789$,'].forEach((d, i) => { c.save(); c.translate((i % 3) * cw + cw / 2, Math.floor(i / 3) * ch + ch / 2); c.beginPath(); c.rect(-cw / 2, -ch / 2, cw, ch); c.clip(); c.scale(d === ',' ? 2.7 : 1.17, 1); text(d, 0, d === ',' ? 58 : 68, big(d === ',' ? 170 : 196), INK, 'center'); c.restore(); });
+    ['The letter says', 'The year costs'].forEach((t, i) => fit(t.toUpperCase(), TW / 2, 4 * ch + i * 91 + 66, 64, TW - 14, INK, 'center'));
   }
 }

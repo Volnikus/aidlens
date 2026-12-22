@@ -5,6 +5,7 @@
 import { sin, cos, sqrt, abs, min, max, PI, hypot, exp, clamp, mix, smooth, rnd, reseed, cross, norm, sub, I, mul, T, S, RX, RY, RZ, chain, at, turn, persp, ortho, look, curve, bends, STEEL, SATIN, WIRE, DARK, MOTOR, RUBBER, CABLE, SCRAP, Mesh, COMMON } from '/gl.js';
 import { AWARDS, LETTER_PRICE, TORN, TW, TH, FACES, print, usd } from '/paper.js';
 import { createStory } from '/story.js';
+import { createSigns } from '/signs.js';
 import { wire } from '/film.js';
 
 const film = document.querySelector('.film');
@@ -246,6 +247,8 @@ function start() {
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(kind, w, gl.CLAMP_TO_EDGE);
   }
 
+  const signs = createSigns({ gl, compile, buffer, faces, meshProg: prog.mesh }), plates = [...hero.querySelectorAll('.chip')];
+
   // shadow map
   const MAP = 1536, map = gl.createTexture(), depthTarget = gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, map);
@@ -267,16 +270,18 @@ function start() {
     const hh = max(H, hero.offsetHeight); tall = hh / H;
     view = (phone ? max(6.6, 3.55 / (W / hh)) : max(5, 7.6 / (W / hh))) / tall; // world height of the picture
     eyeZ = view / 2 / Math.tan(FOV / 2);
-    // on narrower desktops the clip steps right, out of the way of the words
-    const room = hero.querySelector('.lede')?.getBoundingClientRect(), clipX = clamp(((room ? room.right - r.left : 0) + 56 + (0.95 * H) / view) / W, 0.553, 0.645);
-    const at0 = phone ? spot(0.8, 0.765) : spot(0.797 + (clipX - 0.553) * 0.6, 0.575);
+    // the plates hang where the page puts its two price boxes, and on phones the machine stands under them
+    const top = hero.getBoundingClientRect().top, boxes = plates.map((p) => { const b = p.getBoundingClientRect(); return [b.left - r.left, b.top - top, b.right - r.left, b.bottom - top]; }), under = max(...boxes.map((b) => b[3])) / hh;
+    signs.boxes(boxes); signs.place(boxes.map((b, i) => { const z = phone ? 0.45 : 0.3 + 0.25 * i, k = (eyeZ - z) / eyeZ; return [spot((b[0] + b[2]) / 2 / W, (b[1] + b[3]) / 2 / hh, z), ((b[2] - b[0]) / W) * view * (W / H) * k]; }), phone ? 0.35 : 1);
+    const clipX = 0.6, at0 = phone ? spot(0.8, max(0.785, under + (1.13 * H) / view / hh)) : spot(0.8, 0.6);
+    canvas.style.setProperty('--cut', `${((boxes[0][1] - 58) / H) * 100}%`);
     fanS = phone ? 1.0 : min(1.06, (0.29 * view * W) / H / 2.3); fanM = chain(T(...at0), RY(phone ? -0.72 : -0.6), S(fanS));
     floorY = at0[1] + FLOOR * fanS;
     blow = norm(turn(fanM, [0, 0.06, 1]));
-    pivot = phone ? spot(0.37, 0.6) : spot(clipX, 0.365); pivot[1] += CLIPLEN;
+    pivot = phone ? spot(0.36, max(0.64, under + (0.68 * H) / view / hh)) : spot(clipX, 0.385); pivot[1] += CLIPLEN;
     const P = phone
       ? [[0.34, 0.8, 0.15], [0.24, 0.87, 0.5], [0.12, 0.9, 0.6], [0, 0.86, 0.4], [-0.16, 0.8, 0.1], [-0.4, 0.76, 0]]
-      : [[clipX - 0.03, 0.6, 0.5], [clipX - 0.1, 0.72, 0.6], [0.37, 0.805, 0.6], [0.275, 0.845, 0.45], [0.18, 0.825, 0.3], [0.09, 0.785, 0.1], [-0.02, 0.76, 0], [-0.2, 0.75, 0]];
+      : [[clipX - 0.03, 0.6, 0.5], [clipX - 0.1, 0.665, 0.6], [0.37, 0.675, 0.6], [0.275, 0.645, 0.45], [0.18, 0.6, 0.3], [0.09, 0.565, 0.1], [-0.02, 0.54, 0], [-0.2, 0.52, 0]]; // between the headline and the words below it
     path = curve(P.map((p) => spot(...p)));
     const Q = phone ? [[0.62, 0.36, -0.7], [0.58, 0.58, -0.75], [0.46, 0.76, -0.6], ...P.slice(1)] : [[clipX + 0.12, -0.2, -0.6], [clipX + 0.11, 0.2, -0.7], [clipX + 0.07, 0.5, -0.75], [clipX, 0.69, -0.45], ...P.slice(1)];
     enter = curve(Q.map((p) => spot(...p)));
@@ -315,7 +320,7 @@ function start() {
     return at(clipM, [x * c - y * d, -0.27 + x * d + y * c, (3 - s.layer) * 0.011]);
   };
   const reset = () => {
-    reseed(7); stack = []; air = []; holdClip();
+    reseed(7); stack = []; air = []; holdClip(); signs.rest();
     const leans = [-0.06, 0.09, -0.12, 0.05, -0.02, 0.13, -0.15];
     [0, 1, 2, 3, 4, 5, 6].forEach((face, k) => {
       const s = new Sheet(face); s.layer = k; s.lean = leans[k]; s.pin = JAWS;
@@ -397,12 +402,13 @@ function start() {
         }
       }
     }
+    signs.step(dt, time, wind, gust);
     for (let i = air.length - 1; i >= 0; i--) if (air[i].fly.u >= 0.995) air.splice(i, 1);
 
     if (wind > 0.72 && told < TORN.length && time > next) { tear(); next = time + (told === 1 ? 1.25 : 1.05); if (told === TORN.length) spawnAt = time + 1.5; }
     if (told >= TORN.length && wind > 0.6 && time > spawnAt && air.length < (phone ? 3 : 5)) {
       const s = new Sheet([5, 0, 6, 2, 7, 1, 5, 3][Math.floor(rnd(0, 8))]);
-      s.lay(chain(T(...enter(0)), RZ(rnd(-0.8, 0.8)), RX(rnd(-0.6, 0.6)), T(0, PH / 2, 0)), rnd(-0.2, 0.2)); release(s, enter, 0, 1.12); spawnAt = time + rnd(1.5, 2.6);
+      s.lay(chain(T(...enter(0)), RZ(rnd(-0.8, 0.8)), RX(rnd(-0.6, 0.6)), T(0, PH / 2, 0)), rnd(-0.2, 0.2)); release(s, enter, 0, 1.12); spawnAt = time + rnd(1.1, 1.9);
     }
   };
 
@@ -441,7 +447,8 @@ function start() {
     for (const s of all) { s.normals(); for (let k = 0; k < NV; k++) { const i = k * 3; ink[o++] = s.p[i]; ink[o++] = s.p[i + 1]; ink[o++] = s.p[i + 2]; ink[o++] = s.n[i]; ink[o++] = s.n[i + 1]; ink[o++] = s.n[i + 2]; ink[o++] = (k % NX) / (NX - 1); ink[o++] = ((k / NX) | 0) / (NY - 1); ink[o++] = s.face + (s.pin ? stack.indexOf(s) * 0.05 : 0); } }
     gl.bindBuffer(gl.ARRAY_BUFFER, papers.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ink, 0, o);
     moveBits(dt); gl.bindBuffer(gl.ARRAY_BUFFER, bitBuf.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bitData);
-    shadows(() => { const u = use(prog.depth, lightVP); draw(fan, u, fanM); draw(rotor, u, spin(angle)); draw(clip, u, clipM); gl.uniformMatrix4fv(u.uM, false, I()); drawPapers(all.length); });
+    signs.pose();
+    shadows(() => { const u = use(prog.depth, lightVP); signs.shadow(u, draw); draw(fan, u, fanM); draw(rotor, u, spin(angle)); draw(clip, u, clipM); gl.uniformMatrix4fv(u.uM, false, I()); drawPapers(all.length); });
 
     ex += (mx * 0.42 - ex) * min(1, dt * 3.5); ey += (-my * 0.22 - ey) * min(1, dt * 3.5);
     const vp = story ? story.vp : mul(persp(FOV, W / H, 1, 60), look([ex, ey, eyeZ], [0, 0, 0], [0, 1, 0])); eye = story ? story.eye : [ex, ey, eyeZ];
@@ -450,7 +457,7 @@ function start() {
       gl.depthMask(false); u = use(prog.floor, vp); gl.uniform4f(u.uFan, fanM[12], fanM[14], fanS, 0); gl.uniform1f(u.uAlpha, above); draw(ground, u); gl.depthMask(true);
       u = use(prog.mesh, vp); gl.uniform1f(u.uMirror, 1); gl.uniform1f(u.uAlpha, above); draw(fan, u, fanM); // reflection in the polished floor
     }
-    u = use(prog.mesh, vp); draw(fan, u, fanM); draw(clip, u, clipM); draw(bitBuf, u, I());
+    u = use(prog.mesh, vp); draw(fan, u, fanM); draw(clip, u, clipM); draw(bitBuf, u, I()); signs.draw(use, draw, vp);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); use(prog.paper, vp); drawPapers(all.length); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     // blades: a slow fan is drawn once, a fast one is drawn along the arc it sweeps, like a camera would see it
     u = use(prog.mesh, vp); const arc = speed * FAN * 0.021, copies = arc < 0.02 ? 1 : 12;
@@ -466,18 +473,19 @@ function start() {
   const render = (dt) => {
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!story || onFan()) fanShot(dt);
-    if (story?.active()) { story.prepare(); if (story.deskShown()) shadows(() => story.shadow(prog.depth)); story.draw(); }
+    if (story?.active()) { story.prepare(); if (story.deskShown()) shadows(() => story.shadow(prog.depth)); else if (story.boardShown()) shadows(() => story.boardShadow(prog.depth)); story.draw(); }
   };
 
   // ---------- the price beside the fan climbs as each sheet tears off ----------
   const price = hero.querySelector('[data-price]'), tag = hero.querySelector('[data-price-tag]');
   let shown = LETTER_PRICE, goal = LETTER_PRICE;
   let quiet = false; // the still picture sets the price itself
+  signs.price(0, LETTER_PRICE); signs.price(1, LETTER_PRICE);
   const climb = (n) => {
     if (quiet) return;
     goal += n; const from = shown, to = goal, t0 = performance.now();
-    if (tag) { tag.classList.remove('bump'); void tag.offsetWidth; tag.classList.add('bump'); }
-    const tick = (now) => { const t = clamp((now - t0) / 620); shown = mix(from, to, 1 - (1 - t) ** 3); if (price) price.textContent = usd(shown); if (t < 1 && goal === to) requestAnimationFrame(tick); };
+    signs.heavier(1);
+    const tick = (now) => { const t = clamp((now - t0) / 820); shown = mix(from, to, 1 - (1 - t) ** 3); if (price) price.textContent = usd(shown); signs.price(1, shown); if (t < 1 && goal === to) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     if (told >= TORN.length) tag?.classList.add('done');
   };
@@ -511,7 +519,7 @@ function start() {
     reseed(7); drop = dropV = swing = swingV = sway = swayV = time = angle = told = next = spawnAt = 0; power = speed = wind = light = 1; reset(); quiet = true;
     for (let i = 0; i < 960; i++) step(STEP);
     quiet = false;
-    goal = shown = LETTER_PRICE + TORN.reduce((a, t) => a + AWARDS[t].amount, 0); if (price) price.textContent = usd(shown); tag?.classList.add('done');
+    goal = shown = LETTER_PRICE + TORN.reduce((a, t) => a + AWARDS[t].amount, 0); if (price) price.textContent = usd(shown); signs.price(1, shown); signs.settle(); tag?.classList.add('done');
     speed = 0; render(0.016);
   };
 
@@ -539,7 +547,7 @@ function start() {
   document.addEventListener('visibilitychange', run);
   calm.addEventListener('change', () => { roll(); run(); if (calm.matches) still(); });
   low.addEventListener('change', () => { roll(); if (calm.matches || frozen) still(); });
-  if (matchMedia('(hover: hover)').matches) film.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+  if (matchMedia('(hover: hover)').matches) film.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; if (scrollY < H * 0.6) { const b = hero.getBoundingClientRect(), i = signs.hit(e.clientX - b.left, e.clientY - b.top); if (i >= 0) signs.knock(i, clamp(e.movementX * 0.012, -0.25, 0.25)); } });
   let lastY = scrollY; addEventListener('scroll', () => { gust = min(1.6, gust + abs(scrollY - lastY) / 420); lastY = scrollY; }, { passive: true });
   canvas.addEventListener('webglcontextlost', () => { frozen = true; run(); unroll(false); hero.classList.remove('live'); hero.classList.add('flat'); });
 
