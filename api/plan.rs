@@ -1,5 +1,5 @@
 use aidlens::plan::{PlanOutcome, PlanRequest, fetch_plan};
-use aidlens::{error_response, from_another_site, http, json_response};
+use aidlens::{error_response, from_another_site, http, json_response, years};
 use http_body_util::{BodyExt, Limited};
 use serde_json::Value;
 use vercel_runtime::{Error, Request, Response, run, service_fn};
@@ -34,7 +34,10 @@ async fn handler(req: Request) -> Result<Response<Value>, Error> {
         Ok(PlanOutcome::Refused(reason)) => error_response(422, &reason),
         Err(e) => {
             eprintln!("plan failed: {e}");
-            error_response(502, "GradBuddy couldn't make a plan right now. Try again in a minute.")
+            match years::estimate(&plan) {
+                Some(view) => json_response(200, view),
+                None => error_response(502, "GradBuddy isn't answering right now. Add housing and food in step 2, and AidLens can estimate the four years itself."),
+            }
         }
     }
 }

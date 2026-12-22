@@ -1,6 +1,6 @@
 //! Turning a checked award letter into a GradBuddy 4-year repayment plan.
 
-use crate::{AidKind, AwardLetter};
+use crate::{AidKind, AwardLetter, years};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -11,10 +11,11 @@ pub const GRADBUDDY_URL: &str = "https://plan.gradbuddy.io/v1/plan";
 /// We never ask families for their income.
 const PLACEHOLDER_FAMILY_INCOME: u32 = 150_000;
 /// no single line of a letter is this big; also keeps the u32 sums far from overflowing
-const MAX_AMOUNT: u32 = 1_000_000;
-const GRADBUDDY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
+pub(crate) const MAX_AMOUNT: u32 = 1_000_000;
+/// it answers in about a second; after this, AidLens estimates the plan itself
+const GRADBUDDY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
 /// GradBuddy's names for the three kinds of cost, see `CostKind::plan_field`
-const COST_FIELDS: [&str; 3] = ["tuition", "room_and_board", "other_expenses"];
+pub(crate) const COST_FIELDS: [&str; 3] = ["tuition", "room_and_board", "other_expenses"];
 
 #[derive(Debug, Deserialize)]
 pub struct PlanRequest {
@@ -95,8 +96,8 @@ pub fn gradbuddy_request(req: &PlanRequest) -> Value {
     json!({ "person": person })
 }
 
-/// The parts of GradBuddy's answer the page shows.
-pub fn plan_view(gb: &Value) -> Value {
+/// The parts of GradBuddy's answer the page shows, plus our own look at each of the four years.
+pub fn plan_view(gb: &Value, req: &PlanRequest) -> Value {
     let feasible = gb["outcome"]["kind"] == "plan";
     let (borrowed, monthly, total_repaid) = if feasible {
         // a "no-loans" plan has no payment in its headline
@@ -117,7 +118,9 @@ pub fn plan_view(gb: &Value) -> Value {
         .as_str()
         .filter(|u| u.starts_with("https://uat.gradbuddy.io/") || u.starts_with("https://gradbuddy.io/"));
     let person = &gb["person"];
+    let by_year = borrowed.as_f64().and_then(|total| years::behind_plan(req, person, total)).unwrap_or_default();
     json!({
+        "source": "gradbuddy",
         "feasible": feasible,
         "college_name": gb["context"]["college_name"],
         "title": gb["explanation"]["title"],
@@ -132,6 +135,8 @@ pub fn plan_view(gb: &Value) -> Value {
         "salary_year": person["starting_income_source"]["data_year"],
         "estimated": estimated,
         "link": link,
+        "years": by_year["years"],
+        "if_aid_stops": by_year["if_aid_stops"],
     })
 }
 
@@ -159,10 +164,10 @@ pub async fn fetch_plan(client: &reqwest::Client, req: &PlanRequest) -> Result<P
     let res = res.map_err(|e| format!("GradBuddy didn't answer: timeout {}, connect {}", e.is_timeout(), e.is_connect()))?;
     let status = res.status();
     let body: Value = res.json().await.map_err(|_| format!("GradBuddy sent something that isn't JSON ({status})"))?;
-    read_answer(status, &body)
+    read_answer(status, &body, req)
 }
 
-fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome, String> {
+fn read_answer(status: reqwest::StatusCode, body: &Value, req: &PlanRequest) -> Result<PlanOutcome, String> {
     if status.is_success() {
         // an answer without an outcome isn't a plan, and showing it would look like one
         if body["outcome"]["kind"].as_str().is_none() {
@@ -170,7 +175,7 @@ fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome,
             let fields: Vec<&String> = body.as_object().into_iter().flat_map(|o| o.keys()).collect();
             return Err(format!("GradBuddy's answer has no plan, only {fields:?}"));
         }
-        return Ok(PlanOutcome::Plan(plan_view(body)));
+        return Ok(PlanOutcome::Plan(plan_view(body, req)));
     }
     if status.is_client_error() {
         if let Some(pick) = suggestions(body) {
@@ -277,7 +282,7 @@ mod tests {
             "context": { "college_name": "Arizona State University Campus Immersion" },
             "link": { "url": "https://uat.gradbuddy.io/undergrad-planner?plan=abc" }
         });
-        let view = plan_view(&gb);
+        let view = plan_view(&gb, &request(LETTER_1));
         assert_eq!(view["feasible"], true);
         assert_eq!(view["borrowed"], 105961.07);
         assert_eq!(view["monthly_payment"], 1754.62);
@@ -295,7 +300,7 @@ mod tests {
             "explanation": { "title": "Paying this back would take more than your budget" },
             "link": { "url": "javascript:alert(1)" }
         });
-        let view = plan_view(&gb);
+        let view = plan_view(&gb, &request(LETTER_1));
         assert_eq!(view["feasible"], false);
         assert_eq!(view["borrowed"], 92471);
         assert_eq!(view["monthly_payment"], 1353);
@@ -312,7 +317,7 @@ mod tests {
             "result": { "total_borrowed": 0, "total_cost": 0 },
             "explanation": { "title": "No loans needed" }
         });
-        let view = plan_view(&gb);
+        let view = plan_view(&gb, &request(LETTER_1));
         assert_eq!(view["feasible"], true);
         assert_eq!(view["borrowed"], 0);
         assert_eq!(view["monthly_payment"], 0);
@@ -322,20 +327,21 @@ mod tests {
     #[test]
     fn answers_map_to_outcomes() {
         use reqwest::StatusCode;
+        let req = request(LETTER_1);
         let plan = json!({ "outcome": { "kind": "plan" }, "explanation": { "title": "No loans needed" } });
-        assert!(matches!(read_answer(StatusCode::OK, &plan), Ok(PlanOutcome::Plan(_))));
-        assert!(read_answer(StatusCode::OK, &json!({})).is_err());
-        assert!(read_answer(StatusCode::OK, &json!({ "outcome": {} })).is_err());
+        assert!(matches!(read_answer(StatusCode::OK, &plan, &req), Ok(PlanOutcome::Plan(_))));
+        assert!(read_answer(StatusCode::OK, &json!({}), &req).is_err());
+        assert!(read_answer(StatusCode::OK, &json!({ "outcome": {} }), &req).is_err());
         let unknown_major = json!({ "field": "major", "closest": [{ "value": "Economics", "label": "Economics" }] });
-        assert!(matches!(read_answer(StatusCode::BAD_REQUEST, &unknown_major), Ok(PlanOutcome::Pick(_))));
+        assert!(matches!(read_answer(StatusCode::BAD_REQUEST, &unknown_major, &req), Ok(PlanOutcome::Pick(_))));
         // live GradBuddy answer for a two-year college
         let no_bachelors = json!({ "error": "Arizona Western College does not award a bachelors degree. It awards: associates.",
                                    "field": "degree_type", "closest": [{ "value": "associates", "label": "Associate's (2 years)" }] });
-        match read_answer(StatusCode::BAD_REQUEST, &no_bachelors) {
+        match read_answer(StatusCode::BAD_REQUEST, &no_bachelors, &req) {
             Ok(PlanOutcome::Refused(reason)) => assert!(reason.contains("does not award a bachelors degree")),
             _ => panic!("a college without bachelor's degrees should be refused with GradBuddy's reason"),
         }
-        assert!(read_answer(StatusCode::BAD_GATEWAY, &json!({ "error": "down" })).is_err());
+        assert!(read_answer(StatusCode::BAD_GATEWAY, &json!({ "error": "down" }), &req).is_err());
     }
 
     #[test]

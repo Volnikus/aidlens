@@ -4,11 +4,13 @@
 //! - `tidy` fixes what code can know for sure: sums, federal loan names, the sign of a refund
 //! - `compare` puts the two readings side by side and marks every line they disagree on
 //! - `plan` turns the checked letter into a 4-year plan with GradBuddy
+//! - `years` splits that plan into its four years, and makes one of its own when GradBuddy is down
 
 pub mod compare;
 pub mod plan;
 pub mod read;
 pub mod tidy;
+pub mod years;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
