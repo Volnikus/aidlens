@@ -6,6 +6,7 @@ import {
   qx, qy, qz, qaxis, qmul, qturn, slerp, pose, STEEL, DARK, RUBBER, Mesh, COMMON,
 } from '/gl.js';
 import { AWARDS, LISTED, LAYER, DEBTS, TAPE, STAMP_ROW, STAMP_AT, TH, TW } from '/paper.js';
+import { TESTS, letter, LW, LH, RATIO } from '/letters.js';
 
 const FOV = 0.44, TAN = Math.tan(FOV / 2);
 const WARM = [2.42, 2.14, 1.78], COOL = [1.12, 1.16, 1.22];
@@ -43,6 +44,19 @@ precision mediump float; precision mediump sampler2DArray; in vec3 vT; uniform s
   // sheets pinned for good, baked into one mesh
   sheets: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aT; out vec3 vP, vN, vT; out vec4 vS;
 void main() { vP = aP; vN = aN; vT = aT; vS = uL * vec4(aP, 1.); gl_Position = uVP * vec4(aP, 1.); }`), SHEET_FS],
+  // the test letters on the board: paper or glossy print, creased and curled, some with a wire clip. aK = gloss, steel
+  note: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aT; layout(location=3) in vec2 aK; uniform mat4 uM; out vec3 vP, vN, vT; out vec2 vK; out vec4 vS;
+void main() { vec4 p = uM * vec4(aP, 1.); vP = p.xyz; vN = mat3(uM) * aN; vT = aT; vK = aK; vS = uL * p; gl_Position = uVP * p; }`), `${LIGHT}
+in vec3 vP, vN, vT; in vec2 vK; in vec4 vS; uniform sampler2DArray uInk; uniform float uGlow; out vec4 o;
+void main() {
+  vec3 V = normalize(uEye - vP), N = normalize(vN); bool back = dot(N, V) < 0.; if (back) N = -N;
+  float l = mix(shadow(vS) * pool(vP), 1., uGlow), d = max(dot(N, uKeyDir), 0.), fr = pow(1. - max(dot(N, V), 0.), 5.), sp = max(dot(N, normalize(V + uKeyDir)), 0.);
+  if (vK.y > .5) { vec3 F = vec3(.74, .77, .8); o = vec4(film(F * (room(reflect(-V, N), .22) * (.35 + .65 * l) + uKeyCol * (.1 + .55 * pow(sp, 40.)) * l)), 1.); return; }
+  vec3 ink = pow(texture(uInk, vT).rgb, vec3(2.2)); if (back) ink = mix(vec3(.72, .71, .68), ink, .08); ink *= mix(.8, .9, vK.x);
+  vec3 c = ink * (uAmb * (.8 + .2 * N.y) + uKeyCol * (d * l + .12 * uGlow));
+  c += (room(reflect(-V, N), mix(.6, .12, vK.x)) * (.02 + .9 * fr) + uKeyCol * pow(sp, mix(20., 190., vK.x)) * .22) * vK.x * (.2 + .8 * l);
+  o = vec4(film(c), 1.);
+}`],
   // furniture: aK = material (0 plain, 1 wood, 2 cork, 3 floor or wall) and gloss
   solid: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aC; layout(location=3) in vec4 aK; uniform mat4 uM; out vec3 vP, vN, vC; out vec4 vK, vS;
 void main() { vec4 p = uM * vec4(aP, 1.); vP = p.xyz; vN = mat3(uM) * aN; vC = aC; vK = aK; vS = uL * p; gl_Position = uVP * p; }`), `${LIGHT}
@@ -62,12 +76,14 @@ void main() {
 }`],
   // soft shadow a pinned sheet leaves on the cork
   blot: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=1) in vec4 aQ; out vec4 vQ; void main() { vQ = aQ; gl_Position = uVP * vec4(aP, 1.); }`), `#version 300 es
-precision highp float; in vec4 vQ; out vec4 o; void main() { vec2 d = abs(vQ.xy) - vQ.zw; float r = length(max(d, 0.)); o = vec4(0., 0., 0., .62 * smoothstep(.17, 0., r)); }`],
+precision highp float; in vec4 vQ; uniform float uDark; out vec4 o; void main() { vec2 d = abs(vQ.xy) - vQ.zw; float r = length(max(d, 0.)); o = vec4(0., 0., 0., uDark * smoothstep(.17, 0., r)); }`],
   // red yarn; aK = group, place in its group, length so far
   yarn: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aK; out vec3 vP, vN, vK; void main() { vP = aP; vN = aN; vK = aK; gl_Position = uVP * vec4(aP, 1.); }`), `${LIGHT}
 in vec3 vP, vN, vK; uniform vec4 uDrawn; out vec4 o;
 void main() { if (vK.y > uDrawn[int(vK.x + .5)]) discard; vec3 N = normalize(vN); float tw = .72 + .28 * sin(vK.z * 95. + N.y * 4.), d = max(dot(N, uKeyDir), 0.) * .8 + .2;
   o = vec4(film(vec3(.62, .018, .022) * tw * (uAmb * 1.6 + uKeyCol * d * mix(.18, 1., pool(vP)))), 1.); }`],
+  thread: [LEAF_VS(`layout(location=0) in vec3 aP; layout(location=2) in vec3 aK; out vec3 vK; void main() { vK = aK; gl_Position = uVP * vec4(aP, 1.); }`), `#version 300 es
+precision mediump float; in vec3 vK; uniform vec4 uDrawn; void main() { if (vK.y > uDrawn[int(vK.x + .5)]) discard; }`],
   glass: [LEAF_VS(`layout(location=0) in vec2 aUV; uniform mat4 uM; out vec2 vQ; void main() { vQ = aUV * 2. - 1.; gl_Position = uVP * uM * vec4(vQ, 0., 1.); }`), `#version 300 es
 precision highp float; in vec2 vQ; uniform float uAlpha; uniform float uMask; out vec4 o;
 void main() { float r = length(vQ); if (r > 1.) discard; if (uMask > .5) { o = vec4(0.); return; }
@@ -144,6 +160,29 @@ function buildLens() { // radius 1 in the xy plane, handle down to the right
   return g;
 }
 
+// One letter, one unit wide, pinned at the top: a crease or a curl, a second page behind it, a wire clip, and an edge you can see.
+function buildNote(i) {
+  const v = [], form = TESTS[i][1], print = form.includes('x'), nx = 10, ny = 18, h = RATIO, fold = !print && i % 3 !== 1; reseed(401 + i * 53);
+  const curl = rnd(0.05, 0.13), side = i % 2 ? 1 : -1, corner = rnd(0.06, 0.16), bow = rnd(0.03, 0.06), up = rnd(0.3, 0.42), dip = rnd(0.2, 0.3), out = rnd(0.4, 0.58), ramp = (x) => (Math.sqrt(x * x + 0.0009) + x) / 2;
+  const rise = print ? (u, t) => bow * (2 * u - 1) ** 2 * (0.35 + 0.65 * t) + 0.05 * t * t
+    : (u, t) => { const s = side > 0 ? u : 1 - u, c = max(0, s + t - 1.28), flap = corner * 7 * c * c, ends = 0.02 * (2 * u - 1) ** 2 * t;
+      return ends + flap + (fold ? up * t - (up + dip) * ramp(t - 1 / 3) + (dip + out) * ramp(t - 2 / 3) : curl * max(0, t) ** 2.2); };
+  const page = (dx, dy, r, z0, k, flatInk, thick, gloss) => {
+    const c = cos(r), s = sin(r), P = (u, t, d = 0) => { const X = u - 0.5, Y = (0.5 - t) * h; return [dx + X * c - Y * s, dy + X * s + Y * c, z0 + k * rise(u, t) - d]; }, e = 0.004;
+    const put = (u, t, d, n) => { const m = n || norm(cross(sub(P(u + e, t), P(u - e, t)), sub(P(u, t - e), P(u, t + e)))); v.push(...P(u, t, d), ...m, flatInk || n ? 0.5 : u, flatInk || n ? 0.975 : t, i, gloss, 0); };
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (const [p, q] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) put((x + p) / nx, (y + q) / ny, 0);
+    const rim = (f, n, count) => { const m = [n[0] * c - n[1] * s, n[0] * s + n[1] * c, 0.35]; for (let j = 0; j < count; j++) for (const [p, d] of [[0, 0], [1, 0], [1, thick], [0, 0], [1, thick], [0, thick]]) put(...f((j + p) / count), d, norm(m)); };
+    rim((w) => [w, 1], [0, -1], nx); rim((w) => [w, 0], [0, 1], nx); rim((w) => [0, w], [-1, 0], ny); rim((w) => [1, w], [1, 0], ny);
+  };
+  if (form.includes('2') || (!print && i % 4 === 0)) page(0.035 * side, -0.03, 0.055 * side, -0.006, 0.55, true, 0.01, 0.05);
+  page(0, 0, 0, print ? 0.022 : 0.014, 1, false, print ? 0.022 : 0.01, print ? 1 : 0.05);
+  if (form.includes('2') || (!print && i % 4 === 0)) { // a wire clip over the top edge holds the two pages
+    const g = new Mesh(), x = -0.33 * side, y = h / 2, w = curve([[0.055, -0.17], [0.055, 0.02], [0.028, 0.06], [-0.028, 0.06], [-0.055, 0.02], [-0.055, -0.21], [-0.03, -0.25], [0.012, -0.25], [0.032, -0.21], [0.032, -0.03], [0.014, 0.012], [-0.012, 0.012], [-0.028, -0.03], [-0.028, -0.14]].map(([p, q]) => [x + p, y + q, 0.026 + 0.012 * smooth(-0.1, 0.05, q)]));
+    g.tube(Array.from({ length: 71 }, (_, k) => w(k / 70)), 0.0085, STEEL, 6); for (let k = 0; k < g.v.length; k += 11) v.push(...g.v.slice(k, k + 6), 0, 0, i, 1, 1);
+  }
+  return { v, top: 0.05 + max(...[[0.66, 0.74], [1, 0.74], [0.66, 1], [1, 1], [0.83, 0.87]].map(([u, t]) => rise(u, t))) }; // top: how high a sticker on its lower right corner must sit
+}
+
 export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
   const prog = Object.fromEntries(Object.entries(SH).map(([k, v]) => [k, compile(v)]));
   const dress = (g) => buffer(new Float32Array(g.v), [3, 3, 3, 4]);
@@ -167,11 +206,22 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     gl.activeTexture(gl.TEXTURE0);
   }
 
+  // ---------- the 24 test letters: their own texture, drawn a letter at a time so the page never stutters ----------
+  const NK = min(innerWidth, innerHeight) < 600 ? 0.7 : 1, NW = Math.round(LW * NK), NH = Math.round(LH * NK), deck = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, deck); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 9, gl.RGBA8, NW, NH, 24);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, w, gl.CLAMP_TO_EDGE);
+  { const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameteri(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); gl.activeTexture(gl.TEXTURE0); }
+  const pad = Object.assign(document.createElement('canvas'), { width: NW, height: NH }), pen = pad.getContext('2d', { willReadFrequently: true }); let drawn = 0;
+  const type = () => { // called every frame until the deck is full
+    if (drawn >= 24) return; letter(pen, drawn, NK);
+    gl.activeTexture(gl.TEXTURE3); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, drawn++, NW, NH, 1, gl.RGBA, gl.UNSIGNED_BYTE, pad); if (drawn === 24) gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.activeTexture(gl.TEXTURE0);
+  };
+
   const cell = []; // a 12 x 18 grid every loose sheet shares
   for (let j = 0; j < 18; j++) for (let i = 0; i < 12; i++) for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) cell.push((i + a) / 12, (j + b) / 18);
   const leafGrid = buffer(new Float32Array(cell), [2]);
   const mug = dress(buildMug()), pencil = dress(buildPencil()), lens = buffer(new Float32Array(buildLens().v), [3, 3, 4, 1]);
-  let desk = null, floor = null, frame = null, sheets = null, blots = null, yarn = null, kindOf = null; // rebuilt when the window turns from wide to tall
+  let desk = null, floor = null, frame = null, sheets = null, notes = null, noteAt = [], blots = null, yarn = null, kindOf = null; // rebuilt when the window turns from wide to tall
 
   // ---------- layout ----------
   const PW = 0.84, PH = (PW * TH) / TW;
@@ -183,12 +233,12 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     reseed(tall ? 13 : 29); const l = { letters: [], polaroids: [], cards: [], notes: [] }, j = (a) => rnd(-a, a);
     if (tall) {
       Object.assign(l, { w: 9, h: 25, blank: [0, -9.1, 3.5, 4.6], zone: { letters: [0, 6.9, 8.2, 9.8], polaroids: [0, -1.15, 8.2, 5.6], cards: [0, -5.35, 8, 2.2] } });
-      for (let i = 0; i < 24; i++) l.letters.push([-3.1 + (i % 4) * 2.06 + j(0.12), 10.8 - Math.floor(i / 4) * 1.62 + j(0.08), j(0.07), 1.2]);
+      for (let i = 0; i < 24; i++) l.letters.push([-3.1 + (i % 4) * 2.06 + j(0.12), 10.85 - Math.floor(i / 4) * 1.62 + j(0.05), j(0.06), 1.1]);
       DEBTS.forEach((_, i) => l.polaroids.push([-2.7 + i * 2.7, 0.95 + j(0.05), j(0.06), 1.5])); l.tape = 3.9;
       for (let i = 0; i < 4; i++) l.cards.push([-3 + i * 2, -5.3 + j(0.1), j(0.1), 1.35]);
     } else {
       Object.assign(l, { w: 17, h: 9.4, blank: [1.75, 0.75, 2.7, 1.8], zone: { letters: [-4.05, 0, 7.7, 8.5], polaroids: [5.75, 0.75, 4.9, 7.3], cards: [3.35, -3.1, 5.9, 2.2] } });
-      for (let i = 0; i < 24; i++) l.letters.push([-7.3 + (i % 6) * 1.3 + j(0.09), 3.2 - Math.floor(i / 6) * 2.08 + j(0.16), j(0.08), 1.08]);
+      for (let i = 0; i < 24; i++) l.letters.push([-7.3 + (i % 6) * 1.3 + j(0.06), 3.2 - Math.floor(i / 6) * 2.1 + j(0.13), j(0.07), 1.12]);
       DEBTS.forEach((_, i) => l.polaroids.push([4.2 + i * 1.6, 3.35 + j(0.07), j(0.06), 1.32])); l.tape = 5.1;
       for (let i = 0; i < 4; i++) l.cards.push([1.1 + i * 1.5, -3.15 + j(0.14), j(0.1), 1.12]);
     }
@@ -196,7 +246,7 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
   };
 
   const rebuild = () => {
-    for (const b of [desk, floor, frame, sheets, blots, yarn]) if (b) { gl.deleteVertexArray(b.vao); gl.deleteBuffer(b.vbo); }
+    for (const b of [desk, floor, frame, sheets, notes, blots, yarn]) if (b) { gl.deleteVertexArray(b.vao); gl.deleteBuffer(b.vbo); }
     kindOf = phone; L = plan(phone);
     const dw = phone ? 4.7 : 8.8, dd = phone ? 7.4 : 4.8; L.desk = [dw, dd]; desk = dress(buildDesk(dw, dd));
     const f = new Solid(); f.box(0, -3.3, 0, 46, 0.02, 46, [0.05, 0.075, 0.1, 3, 0.25]); floor = dress(f);
@@ -221,14 +271,15 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     };
     const KIT = [0.3, 0.215, 0.125], folder = (x, y, r, fw, fh) => { b.m = chain(T(x, y, 0.012), RZ(r)); b.box(0, 0, 0, fw, fh, 0.012, paint(...KIT, 0.05)); b.box(-fw * 0.28, fh / 2 + 0.08, 0, fw * 0.36, 0.18, 0.012, paint(...KIT, 0.05)); b.m = I(); blot(x, y, r, fw, fh, 0.002); };
     if (phone) { folder(-2.2, 9.2, 0.05, 4, 5.4); folder(2.1, 5.2, -0.06, 3.9, 5.2); folder(-2.4, -5.4, 0.06, 3.6, 2.6); folder(2.3, -8.2, -0.05, 3.6, 5); folder(-2.6, -9.6, 0.05, 3.2, 4.8); } else { folder(-6.2, 2.2, 0.04, 3.6, 4.4); folder(-2.7, -2.3, -0.05, 4.2, 3.9); folder(0.7, 2.8, 0.05, 3.1, 3.2); folder(6.7, -2.6, -0.06, 2.7, 3.4); folder(2, -2.9, 0.03, 3.4, 2.7); folder(5.7, 2.7, 0.03, 4.8, 3); }
-    L.letters.forEach(([x, y, r, s], i) => { const k = i % 6; sheet(x, y, r, s, (s * 304) / 256, 0.03, LAYER.letters + Math.floor(i / 6), [(k % 2) / 2, Math.floor(k / 2) / 3, (k % 2) / 2 + 0.5, Math.floor(k / 2) / 3 + 1 / 3]); pin(x, y + (s * 304) / 256 / 2 - 0.09, i % 5 === 2 ? [0.03, 0.28, 0.4] : undefined); });
+    const deckV = []; noteAt = L.letters.map(([x, y, r, s], i) => { const g = buildNote(i), from = deckV.length / 11; for (const f of g.v) deckV.push(f); blot(x, y, r, s, s * RATIO); pin(x - sin(r) * (s * RATIO / 2 - 0.09), y + s * RATIO / 2 - 0.09, i % 5 === 2 ? [0.03, 0.28, 0.4] : undefined); return [from, g.v.length / 11, g.top]; });
+    notes = buffer(new Float32Array(deckV), [3, 3, 3, 2]);
     L.polaroids.forEach(([x, y, r, s]) => { const ph = (s * 456) / 512; blot(x, y, r, s, ph); pin(x, y + ph / 2 - 0.08); });
     L.cards.forEach(([x, y, , s]) => { const ch = (s * 456) / 512 * 1.2; blot(x, y, 0, s, ch); pin(x, y + ch / 2 - 0.1); });
     { const [x, y, bw, bh] = L.blank; sheet(x, y, 0, bw - 0.04, bh - 0.04, 0.035, LAYER.blank, [0.1, 0.1, 0.9, 0.9], 0); for (const a of [-1, 1]) for (const c of [-1, 1]) pin(x + a * (bw / 2 - 0.1), y + c * (bh / 2 - 0.1)); }
     frame = dress(b); sheets = buffer(new Float32Array(v), [3, 3, 3]); blots = buffer(new Float32Array(q), [3, 4]);
 
     // yarn from pin to pin. Groups: 0 letters, 1 offers, 2 questions, 3 all ends meet at the empty sheet
-    const g = [], top = (p, k = 304 / 256) => [p[0], p[1] + (p[3] * k) / 2 - 0.09, 0.15], A = L.letters.map((p) => top(p)), B = L.polaroids.map((p) => top(p, 456 / 512)), C = L.cards.map((p) => top(p, (456 / 512) * 1.2)), corner = (p) => { const [x, y, bw, bh] = L.blank; return [x + Math.sign(p[0] - x || 1) * (bw / 2 - 0.1), y + Math.sign(p[1] - y) * (bh / 2 - 0.1), 0.17]; };
+    const g = [], top = (p, k = RATIO) => [p[0], p[1] + (p[3] * k) / 2 - 0.09, 0.15], A = L.letters.map((p) => top(p)), B = L.polaroids.map((p) => top(p, 456 / 512)), C = L.cards.map((p) => top(p, (456 / 512) * 1.2)), corner = (p) => { const [x, y, bw, bh] = L.blank; return [x + Math.sign(p[0] - x || 1) * (bw / 2 - 0.1), y + Math.sign(p[1] - y) * (bh / 2 - 0.1), 0.17]; };
     const order = phone ? [0, 5, 2, 7, 10, 4, 9, 13, 6, 11, 15, 8, 12, 17, 14, 19, 22, 16, 21, 18, 23, 20] : [0, 7, 2, 9, 4, 11, 5, 10, 15, 8, 13, 6, 12, 19, 14, 21, 16, 23, 17, 22, 18, 20];
     const runs = [order.slice(1).map((n, i) => [A[order[i]], A[n]]).concat([[A[1], A[8]], [A[3], A[10]]]), [[A[phone ? 21 : 11], B[0]], [B[0], B[1]], [B[1], B[2]], [B[0], B[2]]], [[B[0], C[1]], [C[0], C[1]], [C[1], C[2]], [C[2], C[3]], [B[2], C[3]]], [A[phone ? 20 : 5], A[phone ? 23 : 17], A[phone ? 22 : 23], A[phone ? 21 : 10], B[0], B[1], B[2], C[0], C[1], C[2], C[3]].map((p) => [p, corner(p)])];
     runs.forEach((run, group) => { let done = 0; const len = run.map(([a, z]) => hypot(...sub(a, z))), all = len.reduce((x, y) => x + y, 0);
@@ -268,7 +319,8 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
 
   // ---------- state ----------
   let s = 0, flat = 0, time = 0, flip = 0, cam = null, eye = [0, 0, 11], qcam = [0, 0, 0, 1], vp = I(), sleep = 0, shake = 0, lensOn = 0, lensAt = [0, 0], lensTo = [0, 0], lensV = [0, 0], touched = -9, pointer = null, tally = -1;
-  const FLIP = 2.3, stamps = AWARDS.map(() => 0), kick = AWARDS.map(() => 0), checks = Array(24).fill(0), lifts = [0, 0, 0, 0];
+  const FLIP = 2.3, stamps = AWARDS.map(() => 0), kick = AWARDS.map(() => 0), checks = Array(24).fill(0), lifts = [0, 0, 0, 0], held = Array(24).fill(0);
+  let peek = -1, waits = 0, cast = 0, boardLight = I(), handy = false; // the letter picked off the board, and the board's own shadows
   let openCard = 0;
 
   const G = 26, thrown = (home, q, v, axis, w, t0 = 0.17) => { // where something on the desk is, flip seconds after the shove
@@ -343,6 +395,11 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     const ok = Math.floor(n); if (ok !== track.ok) { track.ok = ok; film.dispatchEvent(new CustomEvent('checked', { detail: ok })); }
     lifts.forEach((v, i) => { lifts[i] += ((i === openCard && part(beats.asks, s) > 0 && part(beats.asks, s) < 1 ? 1 : 0) - v) * min(1, dt * 7); });
 
+    // a letter under the mouse comes off the board so it can be read
+    const free = flip > 1.2 && P > 0.16 && P < 0.95, aim = free && pointer && !handy ? note(...pointer) : free ? peek : -1; if (aim === peek) waits = 0; else if ((waits += dt) > (peek < 0 ? 0.14 : 0.09)) { peek = aim; waits = 0; }
+    held.forEach((v, i) => { held[i] = i === peek ? v + (1 - v) * (1 - exp(-dt * 7)) : v * exp(-dt * 8); if (held[i] < 0.002) held[i] = 0; });
+    cast = clamp(cast + (flip > 2.2 ? dt * 1.6 : -9 * dt));
+
     // words
     const inside = (b, a, z) => { const p = part(b, s); return p > a && p < z; }, onDesk = flip < 0.2, onBoard = flip > 0.95;
     say(beats.fall, inside(beats.fall, 0.04, 0.62)); say(beats.look, onDesk && inside(beats.look, -0.02, 0.8)); tour.forEach((b) => say(b, onDesk && inside(b, 0.02, 0.8))); say(beats.total, onDesk && inside(beats.total, 0.06, 1));
@@ -363,10 +420,19 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     return slots.findIndex((o) => { const a = g[0] - o.x, b = g[2] - o.z, c = cos(o.r), d = sin(o.r); return abs(a * c - b * d) < (PW * o.s) / 2 && abs(a * d + b * c) < (PH * o.s) / 2; });
   };
 
+  const note = (x, y) => { // which letter on the board is under this point
+    const d = qturn(qcam, norm([x * TAN * aspect, -y * TAN, -1])), t = (BC[2] + 0.05 - eye[2]) / d[2]; if (t < 0) return -1; const a = eye[0] + d[0] * t - BC[0], b = eye[1] + d[1] * t - BC[1];
+    return L.letters.findIndex(([lx, ly, , s]) => abs(a - lx) < s * 0.54 && abs(b - ly) < s * RATIO * 0.54);
+  };
+  const noteAtRest = (i) => { // where a letter hangs, or how far it has come off the board
+    const [x, y, r, s] = L.letters[i], h = held[i], z = L.zone.letters, S = mix(s, phone ? 4.2 : 3.05, h * h * (3 - 2 * h)), rx = max(0, z[2] / 2 - S * 0.5), ry = max(0, z[3] / 2 - 0.5 - S * RATIO * 0.5), air = 0.012 * sin(time * 1.1 + i * 1.7) * (1 - h);
+    return chain(T(mix(x, clamp(x, z[0] - rx, z[0] + rx), h), mix(y, clamp(y, z[1] - ry, z[1] + ry), h), 0.012 + 1.5 * h), RZ(r * (1 - h) + 0.02 * sin(time * 0.9) * h), RX(-0.05 * h + air), [S, 0, 0, 0, 0, S, 0, 0, 0, 0, S * mix(1, 0.45, h), 0, 0, 0, 0, 1]);
+  };
+
   // ---------- drawing ----------
-  const KEYL = { fall: { dir: norm([-0.3, 0.45, 0.84]), col: COOL, amb: [0.1, 0.15, 0.2], pool: 9, shade: 0 }, desk: { dir: KEYD, col: WARM, amb: [0.045, 0.062, 0.085], shade: 1 }, board: { dir: KEYB, col: [1.86, 1.6, 1.28], amb: [0.05, 0.066, 0.088], shade: 0 } };
+  const KEYL = { fall: { dir: norm([-0.3, 0.45, 0.84]), col: COOL, amb: [0.1, 0.15, 0.2], pool: 9, shade: 0 }, desk: { dir: KEYD, col: WARM, amb: [0.045, 0.062, 0.085], shade: 1 }, board: { dir: KEYB, col: [1.95, 1.68, 1.34], amb: [0.056, 0.072, 0.094], shade: 0, board: true } };
   const use = (p, light, at, r, M = vp) => {
-    gl.useProgram(p.p); const { u } = p; gl.uniformMatrix4fv(u.uVP, false, M); if (u.uL) gl.uniformMatrix4fv(u.uL, false, deskLight); if (u.uEye) gl.uniform3fv(u.uEye, eye);
+    gl.useProgram(p.p); const { u } = p; gl.uniformMatrix4fv(u.uVP, false, M); if (u.uL) gl.uniformMatrix4fv(u.uL, false, light === KEYL.board || light.board ? boardLight : deskLight); if (u.uEye) gl.uniform3fv(u.uEye, eye);
     if (u.uKeyDir) gl.uniform3fv(u.uKeyDir, light.dir); if (u.uKeyCol) gl.uniform3fv(u.uKeyCol, light.col); if (u.uAmb) gl.uniform3fv(u.uAmb, light.amb); if (u.uPool) gl.uniform4f(u.uPool, at[0], at[1], at[2], r); if (u.uShade) gl.uniform1f(u.uShade, light.shade);
     if (u.uLight) gl.uniform1f(u.uLight, 1); if (u.uShadow) gl.uniform1i(u.uShadow, 1); if (u.uInk) gl.uniform1i(u.uInk, 0); if (u.uStuff) gl.uniform1i(u.uStuff, 2); if (u.uAlpha) gl.uniform1f(u.uAlpha, 1); if (u.uGlow) gl.uniform1f(u.uGlow, 0);
     return u;
@@ -404,28 +470,43 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     gl.depthMask(true);
   };
 
-  const boardThings = () => {
-    const B = KEYL.board, E = flat, wide = smooth(0.1, 0.3, part(beats.proof, s)), P = part(beats.proof, s), O = part(beats.offers, s), Q = part(beats.asks, s);
-    const mixz = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), z = L.zone; let f = mixz([0, phone ? 4 : 0, L.w, phone ? 14 : L.h], z.letters, wide); f = mixz(f, z.polaroids, smooth(-0.16, 0.2, O)); f = mixz(f, z.cards, smooth(-0.16, 0.2, Q)); f = mixz(f, [0, phone ? -6 : 0, L.w, phone ? 13 : L.h], smooth(-0.14, 0.1, E)); f = mixz(f, L.blank, smooth(0.2, 0.55, E));
-    const at = [BC[0] + f[0], BC[1] + f[1], BC[2]], r = 0.78 * max(f[2] * 0.8, f[3]), on = smooth(0.25, 1.1, flip), light = { ...B, col: B.col.map((v) => v * on) }, M = mul(vp, T(...BC));
-    const local = { ...light }, eye0 = eye; eye = sub(eye, BC); const at0 = [f[0], f[1], 0];
-    let u = use(prog.solid, local, at0, r, M); put(frame, u, I());
-    gl.useProgram(prog.blot.p); gl.uniformMatrix4fv(prog.blot.u.uVP, false, M); gl.depthMask(false); gl.bindVertexArray(blots.vao); gl.drawArrays(gl.TRIANGLES, 0, blots.n); gl.depthMask(true);
-    use(prog.sheets, local, at0, r, M); gl.bindVertexArray(sheets.vao); gl.drawArrays(gl.TRIANGLES, 0, sheets.n);
-    u = use(prog.leaf, local, at0, r, M);
-    const run = smooth(0.12, 0.62, O) * TAPE;
+  const yarnRun = (u) => gl.uniform4f(u.uDrawn, smooth(0.18, 0.72, part(beats.proof, s)), smooth(-0.05, 0.3, part(beats.offers, s)), smooth(-0.05, 0.35, part(beats.asks, s)), smooth(-0.1, 0.26, flat));
+  const pinned = (u) => { // polaroids with their tapes, and the question cards
+    const run = smooth(0.12, 0.62, part(beats.offers, s)) * TAPE;
     L.polaroids.forEach(([x, y, ro, sz], i) => {
       const ph = (sz * 456) / 512, long = min(DEBTS[i][1], run), len = (long / TAPE) * L.tape, tw = sz * 0.62;
       if (len > 0.02) leaf(u, T(x, y - ph / 2 + 0.12 - len / 2, 0.05), tw, len, LAYER.tape, { rect: [0, 0, 1, long / TAPE], bend: [0.07 * min(1, len), 0.04, 0.012, 0], phase: time * 1.4 + i });
       leaf(u, mul(T(x, y, 0.075), RZ(ro)), sz, ph, LAYER.polaroids + (i >> 1), { rect: [0, (i % 2) / 2, 1, (i % 2) / 2 + 0.5], bend: [0.05, 0.03, 0, 0] });
     });
     L.cards.forEach(([x, y, ro, sz], i) => { const ch = ((sz * 456) / 512) * 1.2, up = lifts[i]; leaf(u, chain(T(x, y - 0.02 * up, 0.04 + 0.45 * up), RZ(ro * (1 - up)), RX(-0.1 * up)), sz * (1 + 0.1 * up), ch * (1 + 0.1 * up), LAYER.card, { rect: [0, 0.5, 1, 1], bend: [0.06 + 0.03 * sin(time * 1.5 + i), 0.03, 0, 0], glow: 0.16 * up }); });
+  };
+  const boardThings = () => {
+    const B = KEYL.board, E = flat, wide = smooth(0.1, 0.3, part(beats.proof, s)), P = part(beats.proof, s), O = part(beats.offers, s), Q = part(beats.asks, s);
+    const mixz = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), z = L.zone; let f = mixz([0, phone ? 4 : 0, L.w, phone ? 14 : L.h], z.letters, wide); f = mixz(f, z.polaroids, smooth(-0.16, 0.2, O)); f = mixz(f, z.cards, smooth(-0.16, 0.2, Q)); f = mixz(f, [0, phone ? -6 : 0, L.w, phone ? 13 : L.h], smooth(-0.14, 0.1, E)); f = mixz(f, L.blank, smooth(0.2, 0.55, E));
+    const at = [BC[0] + f[0], BC[1] + f[1], BC[2]], r = 0.78 * max(f[2] * 0.8, f[3]), on = smooth(0.25, 1.1, flip), light = { ...B, col: B.col.map((v) => v * on) }, M = mul(vp, T(...BC));
+    const local = { ...light, shade: cast * 0.92 }, eye0 = eye; eye = sub(eye, BC); const at0 = [f[0], f[1], 0];
+    let u = use(prog.solid, local, at0, r, M); put(frame, u, I());
+    gl.useProgram(prog.blot.p); gl.uniformMatrix4fv(prog.blot.u.uVP, false, M); gl.uniform1f(prog.blot.u.uDark, mix(0.62, 0.3, cast)); gl.depthMask(false); gl.bindVertexArray(blots.vao); gl.drawArrays(gl.TRIANGLES, 0, blots.n); gl.depthMask(true);
+    use(prog.sheets, local, at0, r, M); gl.bindVertexArray(sheets.vao); gl.drawArrays(gl.TRIANGLES, 0, sheets.n);
+    u = use(prog.note, local, at0, r, M); gl.uniform1i(u.uInk, 3); gl.bindVertexArray(notes.vao);
+    noteAt.forEach(([from, n], i) => { gl.uniformMatrix4fv(u.uM, false, noteAtRest(i)); gl.uniform1f(u.uGlow, 0.85 * held[i]); gl.drawArrays(gl.TRIANGLES, from, n); });
+    u = use(prog.leaf, local, at0, r, M);
+    pinned(u);
     { const [x, y, bw, bh] = L.blank, air = 1 - smooth(0.3, 0.6, E); leaf(u, T(x, y, 0.06), bw, bh, LAYER.blank, { bend: [0.01 * air, 0.02 * air, 0.008 * air, 0], phase: time * 2, glow: 0.62 * smooth(0.25, 0.6, E) }); }
     gl.depthMask(false);
-    L.letters.forEach(([x, y, ro, sz], i) => { const t = checks[i]; if (t <= 0) return; const z0 = mix(2.4, 1, t * t) * sz * 0.46, h = z0; leaf(u, chain(T(x + sz * 0.33, y - sz * 0.42, 0.13 + 0.4 * (1 - t)), RZ(ro)), z0 * 1.0, h, LAYER.stamps, { rect: [0.322, 4 * STAMP_ROW, 0.678, 5 * STAMP_ROW], alpha: t * t, glow: 0.22 }); });
+    L.letters.forEach(([x, y, ro, sz], i) => { const t = checks[i]; if (t <= 0) return; const z0 = mix(2.4, 1, t * t) * 0.4 * (1 - 0.45 * held[i]); leaf(u, mul(noteAtRest(i), T(0.35 + 0.07 * held[i], -0.54 - 0.09 * held[i], noteAt[i][2] + 0.4 * (1 - t))), z0, z0, LAYER.stamps, { rect: [0.322, 4 * STAMP_ROW, 0.678, 5 * STAMP_ROW], alpha: t * t, glow: 0.22 }); });
     gl.depthMask(true);
-    u = use(prog.yarn, local, at0, r, M); gl.uniform4f(u.uDrawn, smooth(0.18, 0.72, P), smooth(-0.05, 0.3, O), smooth(-0.05, 0.35, Q), smooth(-0.1, 0.26, E)); gl.bindVertexArray(yarn.vao); gl.drawArrays(gl.TRIANGLES, 0, yarn.n);
+    u = use(prog.yarn, local, at0, r, M); yarnRun(u); gl.bindVertexArray(yarn.vao); gl.drawArrays(gl.TRIANGLES, 0, yarn.n);
     eye = eye0;
+  };
+
+  const boardShadow = (depth) => { // the lamp's view of the board: what the letters, prints, pins and yarn throw on the cork
+    const z = L.zone, P = part(beats.proof, s), O = part(beats.offers, s), Q = part(beats.asks, s), E = flat, mixz = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), all = [0, phone ? 3 : 0, L.w, phone ? 14 : L.h];
+    let f = mixz(all, z.letters, smooth(0.1, 0.3, P)); f = mixz(f, z.polaroids, smooth(-0.16, 0.2, O)); f = mixz(f, z.cards, smooth(-0.16, 0.2, Q)); f = mixz(f, [0, phone ? -6 : 0, L.w, phone ? 13 : L.h], smooth(-0.14, 0.1, E)); f = mixz(f, L.blank, smooth(0.2, 0.55, E));
+    const c = [f[0], f[1], 0]; boardLight = mul(ortho(f[2] * 0.56 + 0.6, f[3] * 0.5 + 0.6, 1, 11), look(c.map((v, i) => v + KEYB[i] * 6), c, [0, 1, 0]));
+    gl.useProgram(depth.p); gl.uniformMatrix4fv(depth.u.uVP, false, boardLight); put(frame, depth.u, I()); gl.bindVertexArray(notes.vao); noteAt.forEach(([from, n], i) => { gl.uniformMatrix4fv(depth.u.uM, false, noteAtRest(i)); gl.drawArrays(gl.TRIANGLES, from, n); });
+    gl.useProgram(prog.thread.p); gl.uniformMatrix4fv(prog.thread.u.uVP, false, boardLight); yarnRun(prog.thread.u); gl.bindVertexArray(yarn.vao); gl.drawArrays(gl.TRIANGLES, 0, yarn.n);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); pinned(use(prog.cast, KEYL.board, c, 9, boardLight));
   };
 
   const falling = () => { // other receipts drifting past the camera on the way down
@@ -449,6 +530,7 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); const u = use(prog.cast, KEYL.desk, [0, DY, 0], 9, deskLight); list.forEach((o, i) => leaf(u, o.m, PW, PH, LISTED[i], { bend: o.bend, phase: time * 2.2 + i }));
   };
   const draw = () => {
+    type();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (flip > 0.08) boardThings();
     if (deskShown()) {
@@ -468,9 +550,11 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     falling();
   };
 
+  const boardShown = () => flip > 2.2;
   return {
-    size, measure, track, prepare, shadow, draw, active, deskShown, pick, get vp() { return vp; }, get eye() { return eye; }, get s() { return s; }, get flipped() { return flip > 0; },
-    point(x, y) { pointer = [x, y]; touched = time; }, open(i) { openCard = i; }, awardTop: (i) => tour[i].top + tour[i].h * 0.35, silence() { every.forEach((b) => say(b, false)); film.classList.remove('touring', 'looking'); },
+    size, measure, track, prepare, shadow, boardShadow, draw, active, deskShown, boardShown, pick, note: (x, y) => (flip > 1.2 && part(beats.proof, s) > 0.16 && part(beats.proof, s) < 0.95 ? note(x, y) : -1),
+    tap(x, y, kind) { if (kind === 'mouse') return; const i = this.note(x, y); handy = true; peek = i === peek ? -1 : i; }, get vp() { return vp; }, get eye() { return eye; }, get s() { return s; }, get flipped() { return flip > 0; },
+    point(x, y, mouse = true) { pointer = [x, y]; touched = time; if (mouse) handy = false; else if (!handy) { handy = true; peek = -1; } }, open(i) { openCard = i; }, awardTop: (i) => tour[i].top + tour[i].h * 0.35, silence() { every.forEach((b) => say(b, false)); film.classList.remove('touring', 'looking'); },
     jump(v) { s = v; if (v > beats.total.top + beats.total.h) flip = FLIP; },
   };
 }

@@ -40,12 +40,12 @@ export function wire(film, story) {
   // pointer: the lens, and picking a receipt up
   const place = (e) => [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
   film.addEventListener('pointermove', (e) => {
-    const s = live(); if (!s) return; const [x, y] = place(e); s.point(x, y);
-    if (e.pointerType === 'mouse') film.classList.toggle('over', s.pick(x, y) >= 0 && !e.target.closest('a, button, summary, details, .pricebar'));
+    const s = live(); if (!s) return; const [x, y] = place(e); s.point(x, y, e.pointerType === 'mouse');
+    if (e.pointerType === 'mouse') film.classList.toggle('over', (s.pick(x, y) >= 0 || s.note(x, y) >= 0) && !e.target.closest('a, button, summary, details, .pricebar'));
   });
   film.addEventListener('click', (e) => {
     const s = live(); if (!s || e.target.closest('a, button, summary, details, .pricebar')) return;
-    const i = s.pick(...place(e)); if (i >= 0) scrollTo({ top: s.awardTop(i), behavior: 'smooth' });
+    const i = s.pick(...place(e)); s.tap(...place(e), e.pointerType); if (i >= 0) scrollTo({ top: s.awardTop(i), behavior: 'smooth' });
   });
 
   // each question owns one card on the board
