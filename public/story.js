@@ -107,7 +107,7 @@ class Solid extends Mesh { // colour, then material, gloss and a place on the wo
 }
 const at3 = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
 const paint = (r, g, b, gloss = 0.3) => [r, g, b, 0, gloss];
-const WOOD = [1, 1, 1, 1, 0.42, 0.24], WOODX = [0.8, 0.8, 0.8, 1, 0.42, 0.24, 1], CORK = [1, 1, 1, 2, 0.05, 0.28];
+const WOOD = [1, 1, 1, 1, 0.42, 0.24], CORK = [1, 1, 1, 2, 0.05, 0.28];
 
 function buildDesk(w, d) {
   const g = new Solid(), t = 0.2;
@@ -345,8 +345,8 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
 
     // words
     const inside = (b, a, z) => { const p = part(b, s); return p > a && p < z; }, onDesk = flip < 0.2, onBoard = flip > 0.95;
-    say(beats.fall, inside(beats.fall, 0.04, 0.62)); say(beats.look, onDesk && inside(beats.look, -0.02, 0.8)); tour.forEach((b) => say(b, onDesk && inside(b, 0.02, 0.9))); say(beats.total, onDesk && inside(beats.total, 0.06, 1));
-    say(beats.proof, onBoard && inside(beats.proof, 0.14, 0.93)); say(beats.offers, onBoard && inside(beats.offers, 0.04, 0.92)); say(beats.asks, onBoard && inside(beats.asks, 0.04, 0.93)); say(beats.last, onBoard && part(beats.last, s) > 0.5);
+    say(beats.fall, inside(beats.fall, 0.04, 0.62)); say(beats.look, onDesk && inside(beats.look, -0.02, 0.8)); tour.forEach((b) => say(b, onDesk && inside(b, 0.02, 0.8))); say(beats.total, onDesk && inside(beats.total, 0.06, 1));
+    say(beats.proof, onBoard && inside(beats.proof, 0.25, 0.93)); say(beats.offers, onBoard && inside(beats.offers, 0.04, 0.92)); say(beats.asks, onBoard && inside(beats.asks, 0.04, 0.93)); say(beats.last, onBoard && part(beats.last, s) > 0.5);
     const touring = onDesk && s > tour0 && s < tour1; if (touring !== track.touring) { track.touring = touring; film.classList.toggle('touring', touring); }
 
     // the lens follows the pointer over the desk; left alone, it wanders from award to award by itself

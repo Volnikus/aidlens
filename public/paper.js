@@ -18,7 +18,7 @@ export const AWARDS = [ // in the letter's order; kind is a row on the stamp she
 export const DEBTS = [['Minnesota', 92471], ['Arizona State', 105961], ['Boston', 331268]];
 export const TAPE = 340000; // dollars from the top of the tape to its end
 const STAMPS = [['FREE MONEY', 'You keep it', '#0b7a4b'], ['A JOB', 'You earn it', '#8a5a00'], ['LOAN', 'You pay it back', '#c9261f'], ['LOAN', 'Your parents pay it back', '#c9261f']];
-export const LISTS = [
+const LISTS = [
   { title: 'Real price', rows: [['Total cost', '33,950'], ['Grants', '-8,300'], ['Scholarship', '-1,750']], total: '$23,900', foot: 'One year', red: true },
   { title: 'Total cost', rows: [['Tuition, fees', '17,850'], ['Housing, food', '12,400'], ['Books, travel', '1,900'], ['Personal', '1,800']], total: '$33,950', foot: 'One year' },
   { title: 'Free money', rows: [['Pell Grant', '5,200'], ['State Grant', '3,100'], ['U Promise', '1,750']], total: '$10,050', foot: 'Never paid back' },
@@ -28,7 +28,6 @@ export const LISTS = [
 // ---------- layers ----------
 export const TW = 512, TH = 912;
 export const TORN = [4, 5, 6, 3]; // the awards that are not free, in the order the fan tears them off
-export const STAMPED = [0, 1, 2, 3]; // layers: those four, already stamped
 export const LISTED = [8, 9, 10, 11, 12, 13, 14]; // layers: all seven, worded as the letter words them
 export const LAYER = { list: 4, stamps: 15, tape: 16, polaroids: 17, card: 18, blank: 19, letters: 20 };
 export const FACES = 24;
