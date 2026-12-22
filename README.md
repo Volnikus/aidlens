@@ -28,8 +28,8 @@ AidLens is for high school seniors comparing offers, especially students who are
 ## What it does
 
 - **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. The AI reads every letter twice. Where the two readings differ, the page asks the student which one is right, and it can show the line it read each amount from. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
-- **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals.
-- **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. AidLens shows what each year adds to the debt and how much of it federal student loans can cover. When renewal terms are unclear, it also shows the debt if that aid ends after the first year.
+- **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals. If a grant only renews under a rule, such as a 3.0 GPA, it shows the letter's own words and what losing the grant would cost.
+- **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. AidLens shows what each year adds to the debt and who could lend it. Federal loans cover only part of it, because [parents can borrow at most $20,000 a year and $65,000 in total](https://studentaid.gov/announcements-events/big-updates) for one student since July 2026. The rest would take private loans. When aid may not renew, it also shows the debt if that aid ends after the first year.
 - **Compare up to four offers.** Plans within budget appear first, then lower debt. Different states, majors or family contributions trigger a warning and suppress the lowest-debt label. The list lasts only while the page stays open.
 
 ## How well does it read letters?
@@ -49,7 +49,7 @@ Earlier runs missed semester sums by $40 to $160, so the reader now copies each 
 
 These scores come from a single reading. AidLens now adds a second one and compares the two. The first still sends the request that was scored, but the pair has not been scored on the live endpoint yet.
 
-The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
+The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. The renewal rules AidLens quotes from a letter are newer and not part of these scores. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 
 ### Checking the loan math
 
@@ -58,7 +58,7 @@ We independently recomputed the three saved sample plans with standard loan form
 ## How it works
 
 1. **Browser.** Plain HTML, CSS and JavaScript run without a build step. [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) renders PDFs locally. The browser resizes the pages before sending them.
-2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs and totals mistaken for balances. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
+2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs, totals mistaken for balances and subtotals that would be counted twice. They also find the rule for keeping a grant in its printed line. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
 3. **Review.** [JavaScript rules](public/flags.js) calculate the price, identify issues and generate questions in the browser. Editing an amount does not send the letter back to Grok.
 4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income. [Our own calculation](src/years.rs) splits the plan into years. If GradBuddy doesn't answer, it also makes the estimate, and the page says so. For the Minnesota sample, its total debt is within 1% of GradBuddy's and its monthly payment within 6%.
 
@@ -66,7 +66,7 @@ We independently recomputed the three saved sample plans with standard loan form
 
 Plans cover U.S. bachelor’s degrees. Missing costs may require estimates. If a letter lists only a total, the review uses it and the plan explains why GradBuddy estimates the individual costs. AidLens displays estimated monthly payments rounded up to a multiple of $10. Confirm the figures with the college before deciding.
 
-If extraction fails, sample letters have saved readings. If GradBuddy fails, AidLens can show a dated plan when the sample figures and campus match the saved example. Use Minnesota as the home state, Economics as the major and $0 as the annual family contribution. Saved plans leave out the yearly amounts. Any other letter gets our own estimate, which needs housing and food costs or a printed total cost. Federal loan limits are the ones for dependent students, as most high school seniors are.
+If extraction fails, sample letters have saved readings. If GradBuddy fails, AidLens can show a dated plan when the sample figures and campus match the saved example. Use Minnesota as the home state, Economics as the major and $0 as the annual family contribution. Saved plans leave out the yearly amounts. Any other letter gets our own estimate, which needs housing and food costs or a printed total cost. Loan limits are the [2026–27 federal ones](https://fsapartners.ed.gov/knowledge-center/fsa-handbook/2026-2027/vol8/ch4-annual-aggregate-and-lifetime-loan-limits) for dependent students, as most high school seniors are. A lender can still say no.
 
 ## Run locally
 
@@ -80,7 +80,7 @@ Open [localhost:8765](http://localhost:8765/). This serves the interface and sav
 
 ## Tests
 
-Run the 54 Rust tests and 15 Node tests from the repository root.
+Run the 60 Rust tests and 15 Node tests from the repository root.
 
 ```sh
 cargo test
