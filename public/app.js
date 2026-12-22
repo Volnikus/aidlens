@@ -637,7 +637,8 @@ function renderLook() {
   const quoted = [...letter.costs, ...letter.aid].some((item) => item.quote);
   document.querySelectorAll('.show-lines').forEach((b) => {
     b.hidden = !quoted;
-    b.setAttribute('aria-pressed', String(showLines));
+    b.classList.toggle('on', showLines);
+    b.textContent = `${showLines ? 'Hide' : 'Show'} the letter's own lines`;
   });
 }
 

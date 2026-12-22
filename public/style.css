@@ -567,7 +567,7 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
 #add-cost, #add-aid, #add-letter { margin-top: 16px; }
 .table-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 56px 0 18px; }
 .table-head h3 { margin: 0; }
-.show-lines[aria-pressed="true"] { border-color: var(--ice); background: rgba(98, 214, 245, .14); }
+.show-lines.on { border-color: var(--ice); background: rgba(98, 214, 245, .14); }
 
 /* two readings of one letter: a question under every line they disagree on, and the line as it is printed */
 .look-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin: 16px 0 28px; }
@@ -582,7 +582,7 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
 .look button:hover { border-color: #1b2127; background: #1b2127; color: #fff; }
 .look button:active { transform: translateY(3px); box-shadow: none; }
 .look button:focus-visible { outline-color: #1b2127; }
-#look-price:not(:empty) { margin-top: 20px; }
+#look-price:not(:empty) { margin: 20px 0 34px; }
 .strip { position: relative; margin-inline: 14px 60px; padding: 12px 22px; background: linear-gradient(178deg, #fdfcf8, #ecebe4); color: #23262b; font: 400 1.08rem/1.4 Georgia, "Times New Roman", serif; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 18%, 100% 34%, calc(100% - 6px) 52%, 100% 70%, calc(100% - 7px) 86%, 100% 100%, 0 100%, 7px 84%, 0 66%, 6px 48%, 0 30%, 7px 14%); transform-origin: 50% 0; }
 .strip mark { padding: 1px 5px; background: #ffe07a; color: inherit; font-weight: 700; }
 
