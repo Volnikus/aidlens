@@ -375,7 +375,7 @@ h1 .big b:nth-child(9) { margin-left: -.095em; }
 }
 @media screen and (max-aspect-ratio: 95/100) and (max-height: 700px) { /* small phones: tighter words, a taller shade */
   .live .ask-them { display: none; }
-  .live .verdict { font-size: min(9.4vw, 2.3rem); }
+  .live .verdict { font-size: min(8.5vw, 2.3rem); }
   .live .words h2 { font-size: 1.5rem; }
   .live :is(.proof-beat, .offers) .say::before { background: linear-gradient(0deg, rgba(4, 9, 16, .97) 44%, rgba(4, 9, 16, .84) 56%, transparent 70%) !important; }
   .live .ask-beat .say::before { background: linear-gradient(0deg, rgba(4, 9, 16, .97) 58%, rgba(4, 9, 16, .86) 68%, transparent 78%) !important; }
@@ -976,5 +976,5 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
 @media (max-width: 640px) and (max-aspect-ratio: 95/100) { .hero .actions .btn { flex: 1 1 auto; } }
 @media (max-width: 385px) { .hero .btn { padding-inline: 10px; font-size: .92rem; } }
 @media (max-height: 520px) { .hero-in { grid-template-rows: auto auto 1fr; } .pitch { grid-row: 2; margin-top: 20px; } }
-@media (max-width: 345px) { #plan-years li:first-child dt { padding-left: 3px; letter-spacing: -.035em; } .hero { min-height: 860px; } .bar .btn.small { padding-inline: 11px; font-size: .88rem; } .hero .actions { gap: 8px; } .hero .btn { padding-inline: 6px; font-size: .84rem; } }
+@media (max-width: 345px) { .live .tally .wrap { column-gap: 6px; } .live .tally b { font-size: .98rem; } .live .tally p { font-size: .74rem; } #plan-years li:first-child dt { padding-left: 3px; letter-spacing: -.035em; } .hero { min-height: 860px; } .bar .btn.small { padding-inline: 11px; font-size: .88rem; } .hero .actions { gap: 8px; } .hero .btn { padding-inline: 6px; font-size: .84rem; } }
 @media print { .top { position: static; } .hero { min-height: 0; } }
