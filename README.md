@@ -6,13 +6,13 @@ The Minnesota sample letter says the student has **$9,900** left to pay. After g
 
 The letter counted $11,500 in loans and $2,500 in work-study as aid. The family would have to repay the loans. The student would have to earn the wages. AidLens shows how those amounts fit together and gives the student questions to take to the financial aid office.
 
-![Step 2 of the Minnesota example. The price bar adds $9,900 on the letter, $11,500 in loans and $2,500 in work-study to reach $23,900. Four warnings explain the offer.](docs/screenshot.png)
+![Step 2 of the Minnesota example. A receipt puts the real price, $23,900, next to the $9,900 on the letter. The price bar adds $9,900, $11,500 in loans and $2,500 in work-study. Four catches explain the offer.](docs/screenshot.png)
 
 ## Try two offers in the demo
 
 1. Open the [live demo](https://aidlens-three.vercel.app/) and choose **University of Minnesota**. Try these fictional letters without uploading a personal document.
-2. In **Review costs**, check the price bar and the $6,000 Parent PLUS loan. Choose **Copy the questions** to get a list you can paste into an email.
-3. For **Your 4-year plan**, choose **Minnesota**, enter **Economics** and leave the annual family contribution at **$0**. Select **Show my plan**, then **Add to comparison**. In this example, GradBuddy estimates $92,471 in borrowing over four years.
+2. In **Review costs**, check the price bar and the $6,000 Parent PLUS loan. Choose **Copy as an email** to get a message with the numbers and a question for every catch, ready to send.
+3. For **Your 4-year plan**, choose **Minnesota**, enter **Economics** and leave the annual family contribution at **$0**. Select **Show my plan**, then **Add to comparison**. In this example, GradBuddy estimates $92,471 in borrowing over four years. **How the debt grows** shows what each year adds.
 4. Choose **Check another letter** and select **Arizona State University**. Use the same answers and select **Arizona State University Campus Immersion** if prompted. Look for the renewal scenario before adding the second offer.
 
 The Arizona sample lists $12,800 in grants and scholarships without saying whether they renew. With these inputs, the live plan estimated **$105,961** in borrowing if they renew and **$144,361** if both stop after year one. With **$38,400** at stake, the student can ask what it takes to keep each award before committing.
@@ -29,7 +29,7 @@ AidLens is for high school seniors comparing offers, especially students who are
 
 - **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. The AI reads every letter twice. Where the two readings differ, the page asks the student which one is right, and it can show the line it read each amount from. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
 - **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals.
-- **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. When renewal terms are unclear, AidLens requests a second plan with that aid ending after the first year.
+- **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. AidLens shows what each year adds to the debt and how much of it federal student loans can cover. When renewal terms are unclear, it also shows the debt if that aid ends after the first year.
 - **Compare up to four offers.** Plans within budget appear first, then lower debt. Different states, majors or family contributions trigger a warning and suppress the lowest-debt label. The list lasts only while the page stays open.
 
 ## How well does it read letters?
@@ -53,20 +53,20 @@ The [scorer](eval/score.mjs) matches lines by amount within costs or aid and gro
 
 ### Checking the loan math
 
-We independently recomputed the three saved sample plans with standard loan formulas and a month-by-month simulation. The monthly payments matched GradBuddy exactly, and total repaid matched within one cent. This covers fixed-payment plans only. Test requests also showed that GradBuddy spreads a one-time award across four years (Boston's $10,000 scholarship counts as $2,500 a year), so the plan step says so. Plans remain estimates.
+We independently recomputed the three saved sample plans with standard loan formulas and a month-by-month simulation. The monthly payments matched GradBuddy exactly, and total repaid matched within one cent. This covers fixed-payment plans only. The yearly amounts AidLens shows add up to GradBuddy's total in all three plans, to the dollar. If they ever don't, the page leaves them out. Test requests also showed that GradBuddy spreads a one-time award across four years (Boston's $10,000 scholarship counts as $2,500 a year). The yearly amounts count it in the first year only. Plans remain estimates.
 
 ## How it works
 
 1. **Browser.** Plain HTML, CSS and JavaScript run without a build step. [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) renders PDFs locally. The browser resizes the pages before sending them.
 2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs and totals mistaken for balances. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
 3. **Review.** [JavaScript rules](public/flags.js) calculate the price, identify issues and generate questions in the browser. Editing an amount does not send the letter back to Grok.
-4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income.
+4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income. [Our own calculation](src/years.rs) splits the plan into years. If GradBuddy doesn't answer, it also makes the estimate, and the page says so. For the Minnesota sample, its total debt is within 1% of GradBuddy's and its monthly payment within 6%.
 
 ### Limits and saved examples
 
 Plans cover U.S. bachelor’s degrees. Missing costs may require estimates. If a letter lists only a total, the review uses it and the plan explains why GradBuddy estimates the individual costs. AidLens displays estimated monthly payments rounded up to a multiple of $10. Confirm the figures with the college before deciding.
 
-If extraction fails, sample letters have saved readings. If planning fails, AidLens can show a dated plan when the sample figures and campus match the saved example. Use Minnesota as the home state, Economics as the major and $0 as the annual family contribution. The extra renewal calculation requires a live response.
+If extraction fails, sample letters have saved readings. If GradBuddy fails, AidLens can show a dated plan when the sample figures and campus match the saved example. Use Minnesota as the home state, Economics as the major and $0 as the annual family contribution. Saved plans leave out the yearly amounts. Any other letter gets our own estimate, which needs housing and food costs or a printed total cost. Federal loan limits are the ones for dependent students, as most high school seniors are.
 
 ## Run locally
 
@@ -80,7 +80,7 @@ Open [localhost:8765](http://localhost:8765/). This serves the interface and sav
 
 ## Tests
 
-Run the 45 Rust tests and 15 Node tests from the repository root.
+Run the 54 Rust tests and 15 Node tests from the repository root.
 
 ```sh
 cargo test
