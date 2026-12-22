@@ -43,34 +43,76 @@
     <section class="start" aria-labelledby="step1">
       <div class="options">
         <div class="upload">
-          <h2 id="step1"><span class="sr-only">Step 1. </span>Upload your aid letter</h2>
-          <p id="formats">PDF, JPG, PNG or WebP, up to 3 pages</p>
-          <label class="primary" for="file">
-            <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
-            Choose files
-            <input id="file" type="file" aria-describedby="formats privacy" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
-          </label>
-          <button type="button" id="manual" class="link">
-            <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1 0-2l-3-3q-1-1-2 0ZM14 5l5 5"/></svg>
-            Enter manually
-          </button>
-          <p id="privacy"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg>Not stored. Pages go to xAI Grok with storage off, and you can cover your name first.</p>
+          <div class="ask">
+            <h2 id="step1"><span class="sr-only">Step 1. </span>Upload your aid letter</h2>
+            <p class="gets">AidLens finds the loans in it and shows what the year really costs.</p>
+            <div class="ways">
+              <label class="primary" for="file">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+                Choose files
+                <input id="file" type="file" aria-describedby="formats privacy" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+              </label>
+              <button type="button" id="manual">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1 0-2l-3-3q-1-1-2 0ZM14 5l5 5"/></svg>
+                Type the numbers
+              </button>
+            </div>
+            <p id="formats">PDF, photo or screenshot, up to 3 pages</p>
+            <p id="status" role="status" aria-live="polite"></p>
+            <p id="privacy"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v1"/></svg>Not stored. Pages go to xAI Grok with storage off, and you can cover your name first.</p>
+          </div>
+          <div class="reader">
+            <span class="lid" aria-hidden="true"></span>
+            <div class="feed">
+              <div class="sheet" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>
+                <b class="by-mouse">Drop your letter here</b><b class="by-touch">Your letter goes here</b>
+              </div>
+              <div id="preview"></div>
+            </div>
+            <span class="front" aria-hidden="true"><i class="eye"></i><i class="lamp"></i></span>
+            <div class="slip">
+              <p id="slip-from">Example</p>
+              <dl id="slip" aria-label="What the letter really costs">
+                <div><dt>Letter says</dt><dd>$9,900</dd></div>
+                <div><dt>Loans in it</dt><dd>+$11,500</dd></div>
+                <div><dt>Campus job</dt><dd>+$2,500</dd></div>
+                <div><dt>Real price</dt><dd>$23,900</dd></div>
+              </dl>
+            </div>
+          </div>
         </div>
         <div class="samples">
-          <h2>Try a sample letter</h2>
+          <h2>No letter yet? Try a sample</h2>
           <button type="button" data-sample="1">
-            <span>University of Minnesota<small>Loans listed as awards</small></span>
+            <span class="scrap" aria-hidden="true">
+              <span class="from">University of Minnesota-Twin Cities</span>
+              <span class="row"><span>Direct Subsidized Award</span><span>$3,500</span></span>
+              <span class="row"><span>Parent PLUS Award</span><span>$6,000</span></span>
+              <span class="row end"><span>Your remaining cost</span><span>$9,900</span></span>
+            </span>
+            <span class="name">University of Minnesota<small>Loans listed as awards</small></span>
           </button>
           <button type="button" data-sample="2">
-            <span>Boston University<small>Missing attendance costs</small></span>
+            <span class="scrap" aria-hidden="true">
+              <span class="from">Boston University</span>
+              <span class="row"><span>Presidential Scholarship</span><span>$10,000</span></span>
+              <span class="row"><span>Federal Work-Study</span><span>$3,000</span></span>
+              <span class="row end"><span>Your total award</span><span>$36,500</span></span>
+            </span>
+            <span class="name">Boston University<small>Missing attendance costs</small></span>
           </button>
           <button type="button" data-sample="3">
-            <span>Arizona State University<small>A refund funded by loans</small></span>
+            <span class="scrap" aria-hidden="true">
+              <span class="from">Arizona State University</span>
+              <span class="row"><span>University Merit Scholarship</span><span>$6,000</span></span>
+              <span class="row"><span>Federal Direct Unsubsidized Loan</span><span>$5,500</span></span>
+              <span class="row end"><span>Refund to you</span><span>$5,100</span></span>
+            </span>
+            <span class="name">Arizona State University<small>A refund funded by loans</small></span>
           </button>
         </div>
       </div>
-      <p id="status" role="status" aria-live="polite"></p>
-      <div id="preview"></div>
     </section>
 
     <section id="review" aria-labelledby="step2" hidden>
@@ -172,11 +214,9 @@
   </main>
   <footer class="foot">
     <div class="wrap">
-      <p>AidLens gives estimates, not financial advice.</p>
       <ul>
         <li>Plans by GradBuddy</li>
         <li>PDF reader by Mozilla</li>
-        <li>Built for Cosmo Hacks 2026</li>
         <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
       </ul>
     </div>

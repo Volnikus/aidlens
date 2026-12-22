@@ -1,4 +1,5 @@
 import { bottomLineGap, letterCost, letterFlags, money } from '/flags.js';
+import { rivals } from '/rivals.js';
 
 const COST_KINDS = {
   tuition_fees: 'Tuition & fees',
@@ -44,7 +45,7 @@ let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
 let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
 let offers = []; // letters added to the comparison; kept only while the page is open
-let fightPending = false; // the price bar plays its fight once per new letter
+let gapBar = null; // the price bar whose parts shove each other
 const MAX_OFFERS = 4;
 const amount = (v) => (typeof v === 'number' ? money(v) : '—');
 
@@ -136,6 +137,12 @@ function showPreview(pages) {
   );
 }
 
+// the reader takes the pages in while the AI reads them
+function reading(on) {
+  $('.upload').classList.toggle('reading', on);
+  if (on) $('.reader').scrollIntoView({ block: 'center' }); // the samples sit below it, and a phone shows only half of step 1
+}
+
 async function handleUpload(files) {
   const id = ++latest;
   showProgress('Preparing pages…');
@@ -144,6 +151,7 @@ async function handleUpload(files) {
     if (!pages.length) throw new Error('No pages found in that file.');
     if (id !== latest) return;
     showPreview(pages);
+    reading(true);
     showProgress('Reading your letter with AI. This takes about 10 seconds…');
     const data = await readWithAi(pages);
     if (id !== latest) return;
@@ -151,6 +159,8 @@ async function handleUpload(files) {
     setStatus(skipped ? `Done. Only the first ${MAX_PAGES} pages were read, so check that nothing is missing.` : 'Done. Check the numbers below.');
   } catch (err) {
     if (id === latest) setStatus(err.message, true);
+  } finally {
+    if (id === latest) reading(false);
   }
 }
 
@@ -158,6 +168,7 @@ async function handleSample(n) {
   const id = ++latest;
   const src = `/samples/letter-${n}.png`;
   showPreview([src]);
+  reading(true);
   showProgress('Reading the sample letter with AI…');
   let data;
   let note = 'Done. Check the numbers below.';
@@ -169,11 +180,14 @@ async function handleSample(n) {
       data = await (await fetch(`/samples/letter-${n}.json`)).json();
       note = 'AI is unavailable right now, so this is a saved reading of the sample.';
     } catch {
-      if (id === latest) setStatus("Couldn't load the sample. Check your connection and try again.", true);
+      if (id !== latest) return;
+      reading(false);
+      setStatus("Couldn't load the sample. Check your connection and try again.", true);
       return;
     }
   }
   if (id !== latest) return;
+  reading(false);
   load(data);
   sampleShown = n;
   setStatus(note);
@@ -201,7 +215,6 @@ function load(data) {
   $('#plan-result').hidden = true;
   $('#pick').hidden = true;
   setStatus('', false, '#plan-status');
-  fightPending = true;
   renderTables();
   // the catches land one by one, only for a new letter and not on every edit
   const catches = $('#flags');
@@ -587,9 +600,23 @@ function renderSummary() {
     metric('Grants and scholarships', money(free)),
     metric('Work-study', money(earn)),
   );
+  renderSlip(printed, loans, earn, cost ? cost - free : null, !itemized || hasLiving);
   renderGap();
   renderFlags();
   stalePlan();
+}
+
+// the receipt the reader prints: an example until a letter is in, then that letter's own numbers
+function renderSlip(printed, loans, earn, real, whole) {
+  const adds = bottomLineGap(letter)?.explained && printed >= 0 ? '+' : ''; // only then do the lines add up
+  const rows = [
+    [printed < 0 ? 'Letter refund' : 'Letter says', typeof printed === 'number' ? money(Math.abs(printed)) : 'No price'],
+    ['Loans in it', adds + money(loans)],
+    ['Campus job', adds + money(earn)],
+    [whole || real === null ? 'Real price' : 'Before housing', typeof real === 'number' ? money(real) : '?'],
+  ];
+  $('#slip-from').textContent = letter.college_name || 'Your letter';
+  $('#slip').replaceChildren(...rows.map(([label, value]) => metric(label, value)));
 }
 
 // the letter's price plus the loans and work-study it counted as aid adds up to the real price
@@ -609,13 +636,10 @@ function renderGap() {
     ...(g.work ? [' + ', key('work', `work-study ${money(g.work)}`)] : []),
     ` = real price ${money(g.real)} this year`,
   );
-  if (fightPending) {
-    fightPending = false;
-    whenSeen($('#gap'), fight);
-  }
+  const shares = [['letter', g.bottom], ['loans', g.loans], ['work', g.work]].map(([part, value]) => [part, value / g.real]);
+  if (gapBar) gapBar.set(shares);
+  else gapBar = rivals($('#gap .gap-bar'), shares);
 }
-
-const calm = () => !matchMedia('(prefers-reduced-motion: no-preference)').matches;
 
 function whenSeen(target, then) {
   const io = new IntersectionObserver((entries) => {
@@ -624,31 +648,6 @@ function whenSeen(target, then) {
     then();
   }, { threshold: 0.6 });
   io.observe(target);
-}
-
-// The three parts of a price bar shove each other back and forth, then settle on the real split.
-function shove(bar, parts, [first, second, third]) { // percents that add up to 100
-  if (calm() || parts[0].getAnimations().length) return;
-  const b1 = first, b2 = first + second;
-  const clamp = (v) => Math.min(97, Math.max(3, v));
-  const swings = [[50, 50], [-17, 13], [12, -10], [-8, 6], [5, -4], [-2, 1.5]];
-  const frames = swings.map(([d1, d2], i) => {
-    const a = i ? clamp(b1 + d1) : d1;
-    const c = !second ? a : third ? Math.max(a, clamp(i ? b2 + d2 : d2)) : 100;
-    return [a, c - a, 100 - c];
-  });
-  frames.push([first, second, third]); // ends exactly where the numbers say
-  parts.forEach((el, i) => el.animate(frames.map((f) => ({ flex: `0 0 ${f[i]}%` })), { duration: 1800, easing: 'cubic-bezier(.3, .9, .35, 1)' }));
-  bar.animate([
-    { transform: 'none' }, { transform: 'translateY(-5px) rotate(-.6deg)' }, { transform: 'translateY(3px) rotate(.5deg)' },
-    { transform: 'translateY(-2px) rotate(-.2deg)' }, { transform: 'none' },
-  ], { duration: 1000, delay: 120, easing: 'ease-out' });
-}
-
-function fight() {
-  const g = bottomLineGap(letter);
-  if (!g?.explained || g.bottom < 0) return;
-  shove($('#gap .gap-bar'), ['letter', 'loans', 'work'].map((part) => $(`#gap .gap-${part}`)), [g.bottom, g.loans, g.work].map((n) => (100 * n) / g.real));
 }
 
 function renderFlags() {
@@ -708,10 +707,18 @@ if ($('#file')) {
       else if (type === 'drop') setStatus('Drop a PDF, JPG, PNG or WebP file.', true);
     });
   }
+  $('.sheet').addEventListener('click', () => $('#file').click()); // a bigger target for the mouse; the button does the same for keys
+  card.addEventListener('pointermove', (e) => { // the sheet turns to the pointer a little
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = $('.reader').getBoundingClientRect(), at = (v, from, size) => Math.max(-1, Math.min(1, ((v - from) / size) * 2 - 1));
+    card.style.setProperty('--turn', `${at(e.clientX, r.left, r.width) * 9}deg`);
+    card.style.setProperty('--tip', `${at(e.clientY, r.top, r.height) * -6}deg`);
+  });
   if (location.hash === '#sample') handleSample('1'); // "Try a sample letter" on the front page
   document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
   $('#manual').addEventListener('click', () => {
     latest++; // drop any answer still on its way
+    reading(false);
     showPreview([]);
     setStatus('');
     load(emptyLetter());
@@ -737,8 +744,6 @@ if ($('#file')) {
     letter.costs.push({ label: '', amount: 0, kind: 'other' });
     renderTables();
   });
-  // hover or tap the bar to watch the parts fight again
-  for (const type of ['pointerenter', 'click']) $('#gap').addEventListener(type, fight);
   $('#add-aid').addEventListener('click', () => {
     letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
     renderTables();
@@ -762,10 +767,4 @@ for (const piece of document.querySelectorAll('.debts')) {
   whenSeen(piece, () => piece.classList.add('play'));
 }
 const bar = document.querySelector('.pricebar');
-if (bar) {
-  const parts = [...bar.children];
-  const play = () => shove(bar, parts, [41.42, 48.12, 10.46]); // $9,900 + $11,500 + $2,500 = $23,900
-  whenSeen(bar, play);
-  for (const type of ['pointerenter', 'click']) bar.addEventListener(type, play);
-  bar.closest('.say').addEventListener('beat', play); // in the film, its moment comes with the scroll
-}
+if (bar) rivals(bar, [['letter', 9900 / 23900], ['loans', 11500 / 23900], ['work', 2500 / 23900]]);
