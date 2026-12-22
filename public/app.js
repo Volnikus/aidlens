@@ -44,6 +44,7 @@ let collegeOverride = null; // IPEDS id picked from GradBuddy's suggestions
 let sampleShown = null; // which sample letter is loaded, so its saved plan can stand in for GradBuddy
 let shownPlan = null; // the plan on screen, so it can be added to the comparison
 let offers = []; // letters added to the comparison; kept only while the page is open
+let fightPending = false; // the price bar plays its fight once per new letter
 const MAX_OFFERS = 4;
 const amount = (v) => (typeof v === 'number' ? money(v) : '—');
 
@@ -200,8 +201,15 @@ function load(data) {
   $('#plan-result').hidden = true;
   $('#pick').hidden = true;
   setStatus('', false, '#plan-status');
+  fightPending = true;
   renderTables();
+  // the catches land one by one, only for a new letter and not on every edit
+  const catches = $('#flags');
+  [...catches.children].forEach((li, i) => li.style.setProperty('--i', i));
+  catches.classList.add('play');
+  setTimeout(() => catches.classList.remove('play'), 1800);
   $('#review').scrollIntoView();
+  $('#step2').focus({ preventScroll: true });
 }
 
 // ---------- 4-year plan from GradBuddy ----------
@@ -422,6 +430,7 @@ function saveOffer() {
   Object.assign($('#save-offer'), { disabled: true, textContent: 'Added to comparison ✓' });
   setStatus(`${college} is in your comparison (step 4).`, false, '#plan-status');
   renderCompare();
+  $('.see-offers').focus();
 }
 
 function renderCompare() {
@@ -452,7 +461,7 @@ function renderCompare() {
     ['Monthly payment after college', (o) => `${perMonth(o.monthly)}${o.feasible ? '' : ' (over budget)'}`],
     ['Total you would pay back', (o) => amount(o.repaid)],
     ['Red flags in the letter', (o) => String(o.redFlags)],
-    ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state} · ${o.inputs.major} · ${money(o.inputs.family_pays)} a year from family`],
+    ['Planned for', (o) => `${STATES[o.inputs.home_state] ?? o.inputs.home_state}, ${o.inputs.major}, ${money(o.inputs.family_pays)} a year from family`],
   ].map(([label, value]) => {
     const tr = document.createElement('tr');
     tr.append(header(label, 'row'), ...sorted.map((o) => el('td', value(o))));
@@ -547,6 +556,7 @@ function renderTables() {
 function metric(label, value, className = '', note = '') {
   const group = Object.assign(document.createElement('div'), { className });
   const figure = el('dd', value);
+  if (value === '—') figure.className = 'empty';
   if (note) figure.append(el('small', note));
   group.append(el('dt', label), figure);
   return group;
@@ -589,7 +599,7 @@ function renderGap() {
   $('#gap').hidden = !show;
   if (!show) return;
   for (const [part, value] of [['letter', g.bottom], ['loans', g.loans], ['work', g.work]]) {
-    $(`#gap .gap-${part}`).style.width = `${(100 * value) / g.real}%`;
+    $(`#gap .gap-${part}`).style.flex = `0 0 ${(100 * value) / g.real}%`;
   }
   const key = (part, text) => Object.assign(el('span', text), { className: `key ${part}` });
   $('#gap-text').replaceChildren(
@@ -599,10 +609,52 @@ function renderGap() {
     ...(g.work ? [' + ', key('work', `work-study ${money(g.work)}`)] : []),
     ` = real price ${money(g.real)} this year`,
   );
+  if (fightPending) {
+    fightPending = false;
+    whenSeen($('#gap'), fight);
+  }
+}
+
+const calm = () => !matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+function whenSeen(target, then) {
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    then();
+  }, { threshold: 0.6 });
+  io.observe(target);
+}
+
+// The three parts of a price bar shove each other back and forth, then settle on the real split.
+function shove(bar, parts, [first, second, third]) { // percents that add up to 100
+  if (calm() || parts[0].getAnimations().length) return;
+  const b1 = first, b2 = first + second;
+  const clamp = (v) => Math.min(97, Math.max(3, v));
+  const swings = [[50, 50], [-17, 13], [12, -10], [-8, 6], [5, -4], [-2, 1.5]];
+  const frames = swings.map(([d1, d2], i) => {
+    const a = i ? clamp(b1 + d1) : d1;
+    const c = !second ? a : third ? Math.max(a, clamp(i ? b2 + d2 : d2)) : 100;
+    return [a, c - a, 100 - c];
+  });
+  frames.push([first, second, third]); // ends exactly where the numbers say
+  parts.forEach((el, i) => el.animate(frames.map((f) => ({ flex: `0 0 ${f[i]}%` })), { duration: 1800, easing: 'cubic-bezier(.3, .9, .35, 1)' }));
+  bar.animate([
+    { transform: 'none' }, { transform: 'translateY(-5px) rotate(-.6deg)' }, { transform: 'translateY(3px) rotate(.5deg)' },
+    { transform: 'translateY(-2px) rotate(-.2deg)' }, { transform: 'none' },
+  ], { duration: 1000, delay: 120, easing: 'ease-out' });
+}
+
+function fight() {
+  const g = bottomLineGap(letter);
+  if (!g?.explained || g.bottom < 0) return;
+  shove($('#gap .gap-bar'), ['letter', 'loans', 'work'].map((part) => $(`#gap .gap-${part}`)), [g.bottom, g.loans, g.work].map((n) => (100 * n) / g.real));
 }
 
 function renderFlags() {
   const flags = letterFlags(letter);
+  const n = flags.length;
+  $('#flags-title').textContent = n ? `${n} ${n === 1 ? 'catch' : 'catches'} in this letter` : 'Catches in this letter';
   $('#flags').replaceChildren(
     ...flags.map((f) => {
       const item = Object.assign(document.createElement('li'), { className: `flag ${f.level}` });
@@ -617,7 +669,11 @@ function renderFlags() {
   );
   const blank = !letter.costs.some((c) => c.amount > 0) && !letter.aid.some((a) => a.amount > 0);
   $('#flags-none').hidden = flags.length > 0 || blank;
-  $('#questions').replaceChildren(...flags.map((f) => el('li', f.question)));
+  const asked = flags.map((f) => f.question).join('\n');
+  if ($('#questions').dataset.asked !== asked) {
+    $('#questions').replaceChildren(...flags.map((f) => el('li', f.question)));
+    $('#questions').dataset.asked = asked;
+  }
   $('#questions-box').hidden = !flags.length;
   $('#copy-status').textContent = '';
 }
@@ -642,6 +698,17 @@ if ($('#file')) {
     e.target.value = ''; // lets the same file be picked again
     if (files.length) handleUpload(files);
   });
+  const card = $('.upload');
+  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+    card.addEventListener(type, (e) => {
+      e.preventDefault();
+      card.classList.toggle('over', type === 'dragenter' || type === 'dragover');
+      const files = type === 'drop' ? [...e.dataTransfer.files].filter((f) => /^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) : [];
+      if (files.length) handleUpload(files);
+      else if (type === 'drop') setStatus('Drop a PDF, JPG, PNG or WebP file.', true);
+    });
+  }
+  if (location.hash === '#sample') handleSample('1'); // "Try a sample letter" on the front page
   document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
   $('#manual').addEventListener('click', () => {
     latest++; // drop any answer still on its way
@@ -670,145 +737,34 @@ if ($('#file')) {
     letter.costs.push({ label: '', amount: 0, kind: 'other' });
     renderTables();
   });
+  // hover or tap the bar to watch the parts fight again
+  for (const type of ['pointerenter', 'click']) $('#gap').addEventListener(type, fight);
   $('#add-aid').addEventListener('click', () => {
     letter.aid.push({ label: '', amount: 0, kind: 'grant', renewable: null });
     renderTables();
   });
 }
 
-// Headings scramble into place in pixel blocks every time they scroll in, and break back into blocks
-// as they scroll out. Screen readers get the real text.
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const GLYPHS = '█▓▒░▚▞▙▛▜▟';
-const originals = new WeakMap();
-const runs = new WeakMap();
-const scramble = (el, out = false) => {
-  if (calm.matches) return;
-  if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  const parts = [];
-  let at = 0;
-  while (walker.nextNode()) {
-    const n = walker.currentNode;
-    if (!originals.has(n)) originals.set(n, n.data);
-    const text = originals.get(n);
-    parts.push({ n, text, start: at });
-    at += text.trim() ? text.length : 0;
-  }
-  const run = (runs.get(el) || 0) + 1;
-  runs.set(el, run);
-  const total = at;
-  const t0 = performance.now();
-  const frame = (now) => {
-    if (runs.get(el) !== run) return;
-    const t = now - t0;
-    let done = true;
-    for (const { n, text, start } of parts) {
-      let line = '';
-      for (let k = 0; k < text.length; k++) {
-        const ch = text[k];
-        const real = out ? t < (total - start - k) * 10 : t >= 120 + (start + k) * 24;
-        if (/\s/.test(ch) || real) { line += ch; if (out && !/\s/.test(ch)) done = false; }
-        else { if (!out) done = false; line += GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; }
-      }
-      n.data = line;
-    }
-    if (!done) requestAnimationFrame(frame);
+// The step list says which step you are on, for screen readers too (the colour comes from CSS).
+const steps = document.querySelectorAll('.steps li');
+if (steps.length) {
+  const markStep = () => {
+    const at = !$('#compare').hidden ? 3 : !$('#plan-result').hidden ? 2 : !$('#review').hidden ? 1 : 0;
+    steps.forEach((li, i) => (i === at ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
   };
-  requestAnimationFrame(frame);
-};
-
-// The campus pie on the landing page: hover is CSS, clicking a slice opens its panel.
-const model = document.getElementById('model');
-if (model) {
-  const details = [...model.querySelectorAll('.model-detail')];
-  const slices = [...model.querySelectorAll('.slice')];
-  const closeBtn = model.querySelector('.model-close');
-
-  const openSlice = (key) => {
-    for (const s of slices) {
-      const on = s.dataset.slice === key;
-      s.classList.toggle('is-open', on);
-      s.setAttribute('aria-expanded', String(on));
-    }
-    for (const d of details) d.hidden = d.id !== `detail-${key}`;
-    model.classList.toggle('open', Boolean(key));
-    closeBtn.hidden = !key;
-  };
-
-  for (const s of slices) {
-    s.addEventListener('click', () => openSlice(s.classList.contains('is-open') ? null : s.dataset.slice));
-    s.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      e.preventDefault();
-      openSlice(s.classList.contains('is-open') ? null : s.dataset.slice);
-    });
-  }
-  closeBtn.addEventListener('click', () => {
-    openSlice(null);
-    model.querySelector('.slice').focus();
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && model.classList.contains('open')) openSlice(null); });
+  markStep();
+  new MutationObserver(markStep).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
-// FAQ answers open to their measured height, so the hover animation is even both ways.
-const answers = document.querySelectorAll('.faq-list p');
-if (answers.length) {
-  const size = () => { for (const p of answers) p.style.setProperty('--h', `${p.scrollHeight}px`); };
-  size();
-  addEventListener('resize', size);
+// Set pieces that play once, when they first come into view. Nothing waits hidden for them.
+for (const piece of document.querySelectorAll('.offer, .debts')) {
+  [...piece.querySelectorAll('li')].forEach((li, i) => li.style.setProperty('--i', i));
+  whenSeen(piece, () => piece.classList.add('play'));
 }
-
-const headings = document.querySelectorAll('h1, .faq h2, .cta-band h2, main section h2');
-if (headings.length) {
-  const seen = new WeakSet();
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) { seen.add(e.target); scramble(e.target); }
-      else if (seen.has(e.target)) scramble(e.target, true);
-    }
-  }, { rootMargin: '-4% 0px -10% 0px' });
-  for (const h of headings) io.observe(h);
-}
-
-// Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
-// Only JS-observed elements are ever hidden, so anything rendered later still shows without it.
-const SELECTOR = [
-  'section > h2', '.section-head', 'section > h2 + p', '.section-head + p',
-  '.upload', '.samples', '.samples button',
-  '.reveal-item', '.start-link',
-  '#privacy', '#summary > div', '.gap', '.flag', '#questions-box',
-  '.table-wrap', '#plan-numbers > div', '.fix', '.plan-form', '.plan-actions',
-].join(',');
-
-if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-  document.documentElement.classList.add('motion');
-
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add('in');
-      io.unobserve(e.target);
-    }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-
-  const watch = (root) => {
-    let group = null;
-    let i = 0;
-    for (const el of root.querySelectorAll(SELECTOR)) {
-      if (el.classList.contains('reveal')) continue;
-      // restart the stagger for each new set of siblings
-      i = el.parentElement === group ? i + 1 : 0;
-      group = el.parentElement;
-      el.style.setProperty('--delay', `${Math.min(i, 6) * 65}ms`);
-      el.classList.add('reveal');
-      io.observe(el);
-    }
-  };
-
-  watch(document);
-  // steps 2-4 start hidden: pick up their contents when they are shown
-  new MutationObserver((ms) => {
-    for (const m of ms) if (!m.target.hidden) watch(m.target);
-  }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+const bar = document.querySelector('.pricebar');
+if (bar) {
+  const parts = [...bar.children];
+  const play = () => shove(bar, parts, [41.42, 48.12, 10.46]); // $9,900 + $11,500 + $2,500 = $23,900
+  whenSeen(bar, play);
+  for (const type of ['pointerenter', 'click']) bar.addEventListener(type, play);
 }
