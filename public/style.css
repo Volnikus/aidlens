@@ -229,7 +229,7 @@ h1 .line { display: inline-block; white-space: nowrap; }
 .proof b { font-weight: 800; color: var(--text); }
 .gap b { display: block; margin-bottom: 8px; color: var(--loan); font-weight: 800; font-stretch: 125%; font-size: clamp(2.4rem, 5.4vw, 5.4rem); line-height: 1; letter-spacing: -.045em; }
 .fine { margin-top: 24px; max-width: 62ch; font-size: .98rem; }
-.fine a { color: var(--ice-2); white-space: nowrap; }
+.fine a { display: inline-block; padding-block: 14px; margin-block: -14px; color: var(--ice-2); white-space: nowrap; }
 .debts { display: grid; gap: 14px; margin-top: 30px; }
 .debts li { display: grid; grid-template-columns: 120px 1fr 104px; align-items: center; gap: 18px; }
 .debts i { height: 30px; border-radius: 6px; background: linear-gradient(90deg, #2f8fb0, var(--ice)); width: calc(var(--w) * 1%); transform-origin: left; }
@@ -372,7 +372,7 @@ h1 .line { display: inline-block; white-space: nowrap; }
 .foot { border-top: 1px solid var(--line); padding-block: 28px 36px; font-size: .92rem; }
 .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; }
 .foot ul { display: flex; flex-wrap: wrap; gap: 6px 28px; color: var(--soft); }
-.foot a { color: var(--text); }
+.foot a { display: inline-block; padding-block: 14px; margin-block: -14px; color: var(--text); }
 
 /* ================= the app ================= */
 .app { background: radial-gradient(70% 520px at 72% 0, rgba(28, 82, 114, .5), transparent 75%), var(--night); }
