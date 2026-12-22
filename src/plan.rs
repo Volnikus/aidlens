@@ -1,6 +1,6 @@
 //! Turning a checked award letter into a GradBuddy 4-year repayment plan.
 
-use crate::{AidKind, AwardLetter, CostKind};
+use crate::{AidKind, AwardLetter};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -12,6 +12,9 @@ pub const GRADBUDDY_URL: &str = "https://plan.gradbuddy.io/v1/plan";
 const PLACEHOLDER_FAMILY_INCOME: u32 = 150_000;
 /// no single line of a letter is this big; also keeps the u32 sums far from overflowing
 const MAX_AMOUNT: u32 = 1_000_000;
+const GRADBUDDY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(25);
+/// GradBuddy's names for the three kinds of cost, see `CostKind::plan_field`
+const COST_FIELDS: [&str; 3] = ["tuition", "room_and_board", "other_expenses"];
 
 #[derive(Debug, Deserialize)]
 pub struct PlanRequest {
@@ -62,12 +65,11 @@ impl PlanRequest {
 
 pub fn gradbuddy_request(req: &PlanRequest) -> Value {
     let letter = &req.letter;
-    let cost = |kinds: &[CostKind]| -> u32 { letter.costs.iter().filter(|c| kinds.contains(&c.kind)).map(|c| c.amount).sum() };
     let aid = |kind: AidKind| -> u32 { letter.aid.iter().filter(|a| a.kind == kind).map(|a| a.amount).sum() };
     let scholarships: Vec<Value> = letter
         .aid
         .iter()
-        .filter(|a| matches!(a.kind, AidKind::Grant | AidKind::Scholarship))
+        .filter(|a| a.kind.is_gift())
         // the page tells the student we assume aid repeats when the letter doesn't say
         .map(|a| json!({ "name": a.label, "amount": a.amount, "is_recurring": a.renewable.unwrap_or(true) }))
         .collect();
@@ -84,13 +86,8 @@ pub fn gradbuddy_request(req: &PlanRequest) -> Value {
         "scholarships": scholarships,
     });
     // send only the costs the letter lists; GradBuddy estimates the rest and says which
-    let costs = [
-        ("tuition", &[CostKind::TuitionFees][..]),
-        ("room_and_board", &[CostKind::HousingFood][..]),
-        ("other_expenses", &[CostKind::BooksSupplies, CostKind::Transportation, CostKind::Personal, CostKind::Other][..]),
-    ];
-    for (field, kinds) in costs {
-        let total = cost(kinds);
+    for field in COST_FIELDS {
+        let total: u32 = letter.costs.iter().filter(|c| c.kind.plan_field() == field).map(|c| c.amount).sum();
         if total > 0 {
             person[field] = json!(total);
         }
@@ -111,7 +108,7 @@ pub fn plan_view(gb: &Value) -> Value {
         (gb["outcome"]["borrowed_if_funded"]["borrowed"].clone(), cheapest["monthly_payment"].clone(), cheapest["result"]["total_cost"].clone())
     };
     let filled = gb["defaults"]["filled"].as_array();
-    let estimated: Vec<&str> = ["tuition", "room_and_board", "other_expenses"]
+    let estimated: Vec<&str> = COST_FIELDS
         .into_iter()
         .filter(|f| filled.is_some_and(|list| list.iter().any(|x| x == f)))
         .collect();
@@ -151,15 +148,17 @@ pub fn suggestions(gb: &Value) -> Option<Value> {
 }
 
 pub async fn fetch_plan(client: &reqwest::Client, req: &PlanRequest) -> Result<PlanOutcome, String> {
-    let res = client
-        .post(GRADBUDDY_URL)
-        .json(&gradbuddy_request(req))
-        .timeout(std::time::Duration::from_secs(25))
-        .send()
-        .await
-        .map_err(|e| format!("GradBuddy request failed: {e}"))?;
+    let request = gradbuddy_request(req);
+    let send = || client.post(GRADBUDDY_URL).json(&request).timeout(GRADBUDDY_TIMEOUT).send();
+    // a hiccup or a dropped connection gets one more try; a timeout doesn't, the student has waited long enough
+    let mut res = send().await;
+    if res.as_ref().map_or_else(|e| !e.is_timeout(), |r| r.status().is_server_error()) {
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        res = send().await;
+    }
+    let res = res.map_err(|e| format!("GradBuddy didn't answer: timeout {}, connect {}", e.is_timeout(), e.is_connect()))?;
     let status = res.status();
-    let body: Value = res.json().await.map_err(|e| format!("GradBuddy sent non-JSON ({status}): {e}"))?;
+    let body: Value = res.json().await.map_err(|_| format!("GradBuddy sent something that isn't JSON ({status})"))?;
     read_answer(status, &body)
 }
 
@@ -167,7 +166,9 @@ fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome,
     if status.is_success() {
         // an answer without an outcome isn't a plan, and showing it would look like one
         if body["outcome"]["kind"].as_str().is_none() {
-            return Err(format!("GradBuddy's answer has no plan: {}", body.to_string().chars().take(200).collect::<String>()));
+            // answers repeat the family's numbers, so the log only gets the names of the fields
+            let fields: Vec<&String> = body.as_object().into_iter().flat_map(|o| o.keys()).collect();
+            return Err(format!("GradBuddy's answer has no plan, only {fields:?}"));
         }
         return Ok(PlanOutcome::Plan(plan_view(body)));
     }
@@ -179,8 +180,7 @@ fn read_answer(status: reqwest::StatusCode, body: &Value) -> Result<PlanOutcome,
         let reason = body["error"].as_str().unwrap_or("GradBuddy couldn't use these numbers.");
         return Ok(PlanOutcome::Refused(reason.chars().take(300).collect()));
     }
-    let detail: String = body.to_string().chars().take(200).collect();
-    Err(format!("GradBuddy returned {status}: {detail}"))
+    Err(format!("GradBuddy returned {status}"))
 }
 
 #[cfg(test)]

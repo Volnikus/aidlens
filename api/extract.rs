@@ -1,4 +1,5 @@
-use aidlens::{check_pages, error_response as reply, extract, json_response};
+use aidlens::read::{ReadError, check_pages, extract};
+use aidlens::{error_response as reply, from_another_site, http, json_response};
 use http_body_util::{BodyExt, Limited};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -21,6 +22,9 @@ async fn handler(req: Request) -> Result<Response<Value>, Error> {
     if req.method() != "POST" {
         return reply(405, "use POST");
     }
+    if from_another_site(&req) {
+        return reply(403, "use AidLens from its own page");
+    }
     let Ok(body) = Limited::new(req.into_body(), MAX_BODY).collect().await else {
         return reply(413, "upload is too large");
     };
@@ -30,17 +34,16 @@ async fn handler(req: Request) -> Result<Response<Value>, Error> {
     if let Err(msg) = check_pages(&upload.pages) {
         return reply(400, &msg);
     }
-    let Some(key) = std::env::var("XAI_API_KEY").ok().filter(|k| !k.is_empty()) else {
-        return reply(503, "AI reading is not set up yet. Try a sample letter or enter yours by hand.");
+    let result = match std::env::var("XAI_API_KEY") {
+        Ok(key) if !key.trim().is_empty() => extract(http(), key.trim(), &upload.pages).await,
+        _ => Err(ReadError::Off),
     };
-    match extract(&reqwest::Client::new(), &key, &upload.pages).await {
-        Ok(letter) if letter.college_name.is_empty() && letter.aid.is_empty() => {
-            reply(422, "This doesn't look like a financial aid letter.")
-        }
+    match result {
         Ok(letter) => json_response(200, json!(letter)),
         Err(e) => {
-            eprintln!("extract failed: {e}");
-            reply(502, "Couldn't read the letter. Try a clearer photo or enter it by hand.")
+            eprintln!("extract failed: {e:?}");
+            let (status, message) = e.reply();
+            reply(status, message)
         }
     }
 }
