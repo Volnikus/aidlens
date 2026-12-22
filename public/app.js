@@ -203,6 +203,11 @@ function load(data) {
   setStatus('', false, '#plan-status');
   fightPending = true;
   renderTables();
+  // the catches land one by one, only for a new letter and not on every edit
+  const catches = $('#flags');
+  [...catches.children].forEach((li, i) => li.style.setProperty('--i', i));
+  catches.classList.add('play');
+  setTimeout(() => catches.classList.remove('play'), 1800);
   $('#review').scrollIntoView();
   $('#step2').focus({ preventScroll: true });
 }
@@ -594,7 +599,7 @@ function renderGap() {
   $('#gap').hidden = !show;
   if (!show) return;
   for (const [part, value] of [['letter', g.bottom], ['loans', g.loans], ['work', g.work]]) {
-    $(`#gap .gap-${part}`).style.width = `${(100 * value) / g.real}%`;
+    $(`#gap .gap-${part}`).style.flex = `0 0 ${(100 * value) / g.real}%`;
   }
   const key = (part, text) => Object.assign(el('span', text), { className: `key ${part}` });
   $('#gap-text').replaceChildren(
@@ -621,26 +626,29 @@ function whenSeen(target, then) {
   io.observe(target);
 }
 
-// The three parts of the bar shove each other back and forth, then settle on the real split.
-function fight() {
-  const g = bottomLineGap(letter);
-  const parts = ['letter', 'loans', 'work'].map((part) => $(`#gap .gap-${part}`));
-  if (calm() || !g?.explained || g.bottom < 0 || parts[0].getAnimations().length) return;
-  const b1 = (100 * g.bottom) / g.real;
-  const b2 = b1 + (100 * g.loans) / g.real;
+// The three parts of a price bar shove each other back and forth, then settle on the real split.
+function shove(bar, parts, [first, second, third]) { // percents that add up to 100
+  if (calm() || parts[0].getAnimations().length) return;
+  const b1 = first, b2 = first + second;
   const clamp = (v) => Math.min(97, Math.max(3, v));
   const swings = [[50, 50], [-17, 13], [12, -10], [-8, 6], [5, -4], [-2, 1.5]];
   const frames = swings.map(([d1, d2], i) => {
     const a = i ? clamp(b1 + d1) : d1;
-    const c = !g.loans ? a : g.work ? Math.max(a, clamp(i ? b2 + d2 : d2)) : 100;
+    const c = !second ? a : third ? Math.max(a, clamp(i ? b2 + d2 : d2)) : 100;
     return [a, c - a, 100 - c];
   });
-  frames.push([b1, b2 - b1, 100 - b2]); // ends exactly where the numbers say
-  parts.forEach((el, i) => el.animate(frames.map((f) => ({ width: `${f[i]}%` })), { duration: 1800, easing: 'cubic-bezier(.3, .9, .35, 1)' }));
-  $('#gap .gap-bar').animate([
-    { transform: 'none' }, { transform: 'translateY(-5px) rotate(-.7deg)' }, { transform: 'translateY(3px) rotate(.6deg)' },
-    { transform: 'translateY(-2px) rotate(-.3deg)' }, { transform: 'none' },
+  frames.push([first, second, third]); // ends exactly where the numbers say
+  parts.forEach((el, i) => el.animate(frames.map((f) => ({ flex: `0 0 ${f[i]}%` })), { duration: 1800, easing: 'cubic-bezier(.3, .9, .35, 1)' }));
+  bar.animate([
+    { transform: 'none' }, { transform: 'translateY(-5px) rotate(-.6deg)' }, { transform: 'translateY(3px) rotate(.5deg)' },
+    { transform: 'translateY(-2px) rotate(-.2deg)' }, { transform: 'none' },
   ], { duration: 1000, delay: 120, easing: 'ease-out' });
+}
+
+function fight() {
+  const g = bottomLineGap(letter);
+  if (!g?.explained || g.bottom < 0) return;
+  shove($('#gap .gap-bar'), ['letter', 'loans', 'work'].map((part) => $(`#gap .gap-${part}`)), [g.bottom, g.loans, g.work].map((n) => (100 * n) / g.real));
 }
 
 function renderFlags() {
@@ -690,6 +698,17 @@ if ($('#file')) {
     e.target.value = ''; // lets the same file be picked again
     if (files.length) handleUpload(files);
   });
+  const card = $('.upload');
+  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+    card.addEventListener(type, (e) => {
+      e.preventDefault();
+      card.classList.toggle('over', type === 'dragenter' || type === 'dragover');
+      const files = type === 'drop' ? [...e.dataTransfer.files].filter((f) => /^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) : [];
+      if (files.length) handleUpload(files);
+      else if (type === 'drop') setStatus('Drop a PDF, JPG, PNG or WebP file.', true);
+    });
+  }
+  if (location.hash === '#sample') handleSample('1'); // "Try a sample letter" on the front page
   document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => handleSample(b.dataset.sample)));
   $('#manual').addEventListener('click', () => {
     latest++; // drop any answer still on its way
@@ -726,41 +745,6 @@ if ($('#file')) {
   });
 }
 
-// Landing-page quiz: pick what each aid line is.
-const quiz = document.querySelector('.quiz-list');
-if (quiz) {
-  const items = [...quiz.querySelectorAll('.q')];
-  const score = document.querySelector('.quiz-score');
-  const bar = document.querySelector('.quiz-bar span');
-  let answered = 0;
-  let right = 0;
-  for (const q of items) {
-    q.querySelector('.q-picks').addEventListener('click', (e) => {
-      const pick = e.target.closest('button');
-      if (!pick || q.dataset.done) return;
-      q.dataset.done = '1';
-      const ok = pick.dataset.pick === q.dataset.answer;
-      answered++;
-      if (ok) right++;
-      for (const b of q.querySelectorAll('.q-picks button')) {
-        b.disabled = true;
-        if (b.dataset.pick === q.dataset.answer) b.classList.add('right');
-      }
-      if (!ok) pick.classList.add('wrong');
-      q.classList.add(ok ? 'is-right' : 'is-wrong');
-      const why = q.querySelector('.q-why');
-      why.textContent = (ok ? 'Right. ' : 'Not quite. ') + why.textContent;
-      why.hidden = false;
-      why.tabIndex = -1;
-      why.focus();
-      bar.style.setProperty('--pct', `${(answered / items.length) * 100}%`);
-      score.textContent = answered < items.length
-        ? `${answered} of ${items.length} answered, ${right} right`
-        : `${right} of ${items.length} right. ${right === items.length ? 'You can read any aid letter now.' : 'The section above explains the ones you missed.'}`;
-    });
-  }
-}
-
 // The step list says which step you are on, for screen readers too (the colour comes from CSS).
 const steps = document.querySelectorAll('.steps li');
 if (steps.length) {
@@ -772,81 +756,15 @@ if (steps.length) {
   new MutationObserver(markStep).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
 
-// The printer on the landing page turns a little toward the pointer, so the receipt reads as an object.
-const rig = document.querySelector('.rig');
-if (rig && matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) {
-  let frame = 0;
-  addEventListener('pointermove', (e) => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const x = e.clientX / innerWidth - 0.5;
-      const y = e.clientY / innerHeight - 0.5;
-      rig.style.setProperty('--ry', `${(-18 + x * 16).toFixed(2)}deg`);
-      rig.style.setProperty('--rx', `${(-12 - y * 10).toFixed(2)}deg`);
-    });
-  });
+// Set pieces that play once, when they first come into view. Nothing waits hidden for them.
+for (const piece of document.querySelectorAll('.offer, .debts')) {
+  [...piece.querySelectorAll('li')].forEach((li, i) => li.style.setProperty('--i', i));
+  whenSeen(piece, () => piece.classList.add('play'));
 }
-
-// Scroll-reveal: things rise into place as they come into view, and in a grid they follow each other.
-// Only JS-observed elements are ever hidden, so anything rendered later still shows without it.
-const SELECTOR = [
-  'section > h2', '.section-head', 'section > h2 + p', '.section-head + p',
-  '.upload', '.samples', '.samples button',
-  '.reveal-item', '.start-link',
-  '#privacy', '#summary > div', '.gap', '.flag', '#questions-box',
-  '.table-wrap', '#plan-numbers > div', '.fix', '.plan-form', '.plan-actions',
-].join(',');
-
-if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-  document.documentElement.classList.add('motion');
-
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add('in');
-      io.unobserve(e.target);
-      setTimeout(() => e.target.style.setProperty('--delay', '0ms'), 1400);
-    }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-
-  const watch = (root) => {
-    let group = null;
-    let i = 0;
-    for (const el of root.querySelectorAll(SELECTOR)) {
-      if (el.classList.contains('reveal')) continue;
-      // restart the stagger for each new set of siblings
-      i = el.parentElement === group ? i + 1 : 0;
-      group = el.parentElement;
-      el.style.setProperty('--delay', `${Math.min(i, 6) * 65}ms`);
-      el.classList.add('reveal');
-      io.observe(el);
-    }
-  };
-
-  watch(document);
-  // steps 2-4 start hidden: pick up their contents when they are shown
-  new MutationObserver((ms) => {
-    for (const m of ms) if (!m.target.hidden) watch(m.target);
-  }).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
-}
-
-// Cards lean toward the pointer a little, like objects on a counter.
-const TILT = '.what-grid li, .q, .flag, .fix, .hides li';
-if (matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) {
-  let tilted = null;
-  const settle = () => {
-    tilted?.classList.remove('tilting');
-    tilted = null;
-  };
-  document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest?.(TILT);
-    if (card !== tilted) settle();
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-    card.style.setProperty('--my', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-    card.classList.add('tilting');
-    tilted = card;
-  });
-  document.addEventListener('pointerleave', settle);
+const bar = document.querySelector('.pricebar');
+if (bar) {
+  const parts = [...bar.children];
+  const play = () => shove(bar, parts, [41.42, 48.12, 10.46]); // $9,900 + $11,500 + $2,500 = $23,900
+  whenSeen(bar, play);
+  for (const type of ['pointerenter', 'click']) bar.addEventListener(type, play);
 }

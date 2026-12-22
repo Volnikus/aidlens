@@ -5,20 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AidLens: check your letter</title>
   <meta name="description" content="Upload your college aid letter, or try a sample, and see the real first-year price, the misleading lines and four years of borrowing.">
+  <meta name="theme-color" content="#07101c">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <meta name="theme-color" content="#e4e1da">
-  <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231b1b1b'/><path d='M7 8v16M10 8v16M14 8v16M17 8v16M25 8v16' stroke='%23f6f4ee' stroke-width='2'/><path d='M21 8v16' stroke='%23d3242c' stroke-width='3'/></svg>">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
-<body>
-  <header class="masthead">
-    <div class="wrap">
-      <a class="brand" href="/"><span class="bc" aria-hidden="true"></span>AidLens<span class="star" aria-hidden="true">*</span></a>
-      <div class="nav">
-        <button type="button" class="help" popovertarget="guide">How it works</button>
-      </div>
-      <div id="guide" class="paper" popover>
+<body class="app">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="/" aria-label="AidLens home">
+        <svg class="mark" aria-hidden="true" viewBox="0 0 32 32"><path class="gust" d="M2 9h9M4 15h6M1 21h8"/><path class="slip" d="M14 5.5q7 2.5 15-1l-3 21.5-2.4-1.6-2.1 2.3-2.4-1.7-2.2 2.2-2.3-1.8-2.1 1.9q1-12-.5-22.8Z"/><path class="ink" d="M17.4 11.6q4 .8 7.4-.3M17.4 16q3.6.7 6.8-.3"/></svg>
+        <span>AidLens</span>
+      </a>
+      <button type="button" class="help" popovertarget="guide">How it works</button>
+    </div>
+    <div id="guide" popover>
         <button type="button" class="remove" popovertarget="guide" popovertargetaction="hide" aria-label="Close guide">✕</button>
         <h2>How AidLens works</h2>
         <p>About 9 in 10 colleges leave out or understate the net price in their aid letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>).</p>
@@ -29,9 +31,8 @@
           <li>Add up to four offers to compare them while this page is open.</li>
         </ol>
       </div>
-    </div>
   </header>
-  <main>
+  <main id="main">
     <h1 class="sr-only">Check your aid letter</h1>
     <ol class="steps wrap" aria-label="Steps to compare offers">
       <li><span>1</span>Your letter</li>
@@ -39,10 +40,9 @@
       <li><span>3</span>4-year plan</li>
       <li><span>4</span>Compare</li>
     </ol>
-    <section class="start wrap" aria-labelledby="step1">
+    <section class="start" aria-labelledby="step1">
       <div class="options">
         <div class="upload">
-          <div class="slot" aria-hidden="true"><span></span></div>
           <h2 id="step1"><span class="sr-only">Step 1. </span>Upload your aid letter</h2>
           <p id="formats">PDF, JPG, PNG or WebP, up to 3 pages</p>
           <label class="primary" for="file">
@@ -170,14 +170,16 @@
       <button type="button" id="add-letter">+ Check another letter</button>
     </section>
   </main>
-  <footer class="wrap">
-    <ul class="credits">
-      <li>Estimates, not financial advice</li>
-      <li>Plans by GradBuddy</li>
-      <li>PDF reader by Mozilla</li>
-      <li>Built for Cosmo Hacks 2026</li>
-      <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
-    </ul>
+  <footer class="foot">
+    <div class="wrap">
+      <p>AidLens gives estimates, not financial advice.</p>
+      <ul>
+        <li>Plans by GradBuddy</li>
+        <li>PDF reader by Mozilla</li>
+        <li>Built for Cosmo Hacks 2026</li>
+        <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
+      </ul>
+    </div>
   </footer>
   <script type="module" src="/app.js"></script>
 </body>
