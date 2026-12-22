@@ -168,7 +168,7 @@ const LP = Uint8Array.from(LINK, (l) => JAWS[l[0]] + 2 * JAWS[l[1]]); // which e
 class Sheet {
   constructor(face) {
     this.face = face; this.p = new Float32Array(NV * 3); this.q = new Float32Array(NV * 3); this.n = new Float32Array(NV * 3);
-    this.pin = null; this.fly = null; this.c = [0, 0, 0]; this.lean = 0; this.layer = 0; this.a0 = rnd(0, 6);
+    this.pin = null; this.fly = null; this.c = [0, 0, 0]; this.lo = [0, 0, 0]; this.hi = [0, 0, 0]; this.lean = 0; this.layer = 0; this.a0 = rnd(0, 6);
   }
   lay(m, curl = 0) { // put the flat sheet into the world with matrix m
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
@@ -187,6 +187,9 @@ class Sheet {
     }
     this.c[0] = cx / NV; this.c[1] = cy / NV; this.c[2] = cz / NV;
   }
+  bounds() {
+    const { p, lo, hi } = this; for (let a = 0; a < 3; a++) { let l = 1e9, h = -1e9; for (let i = a; i < NV * 3; i += 3) { const v = p[i]; if (v < l) l = v; if (v > h) h = v; } lo[a] = l; hi[a] = h; }
+  }
   solve() {
     const p = this.p, held = this.pin ? 1 : 0;
     for (let i = 0; i < LN; i++) {
@@ -196,6 +199,53 @@ class Sheet {
       if (h !== 1) { p[a] += dx * f; p[a + 1] += dy * f; p[a + 2] += dz * f; }
       if (h !== 2) { p[b] -= dx * f; p[b + 1] -= dy * f; p[b + 2] -= dz * f; }
     }
+  }
+}
+
+// ---------- contact: paper bends, slides and bounces off paper, but never goes through it ----------
+const NEAR = 0.105, someA = new Int16Array(NV), someB = new Int16Array(NV); // how close loose sheets may come: more than half a cell, so no point slips between the others
+const within = (s, o, r, list) => { // which points of s are inside the box round o
+  const { p } = s, { lo, hi } = o, x0 = lo[0] - r, y0 = lo[1] - r, z0 = lo[2] - r, x1 = hi[0] + r, y1 = hi[1] + r, z1 = hi[2] + r; let n = 0;
+  for (let i = 0; i < NV * 3; i += 3) if (p[i] > x0 && p[i] < x1 && p[i + 1] > y0 && p[i + 1] < y1 && p[i + 2] > z0 && p[i + 2] < z1) list[n++] = i;
+  return n;
+};
+const shove = [0, 0, 0]; // what the last touch did to its first sheet
+function touch(a, b, r) { // keep two sheets r apart; says how many points met
+  shove[0] = shove[1] = shove[2] = 0;
+  for (let k = 0; k < 3; k++) if (a.lo[k] > b.hi[k] + r || b.lo[k] > a.hi[k] + r) return 0;
+  const na = within(a, b, r, someA), nb = na && within(b, a, r, someB), p = a.p, q = b.p, m = b.n, r2 = r * r; let met = 0;
+  for (let u = 0; u < na; u++) {
+    const i = someA[u];
+    for (let v = 0; v < nb; v++) {
+      const j = someB[v], x = p[i] - q[j], y = p[i + 1] - q[j + 1], z = p[i + 2] - q[j + 2], d2 = x * x + y * y + z * z; if (d2 > r2) continue;
+      // mostly along the paper's own normal, so that sheets slide over each other instead of catching
+      const s = (x * m[j] + y * m[j + 1] + z * m[j + 2]) * 0.65, ex = x * 0.35 + m[j] * s, ey = y * 0.35 + m[j + 1] * s, ez = z * 0.35 + m[j + 2] * s;
+      const stuck = b.pin && JAWS[j / 3], f = ((r - Math.sqrt(d2)) * (stuck ? 0.8 : 0.4)) / (Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-6);
+      p[i] += ex * f; p[i + 1] += ey * f; p[i + 2] += ez * f; shove[0] += ex * f; shove[1] += ey * f; shove[2] += ez * f; met++;
+      if (!stuck) { q[j] -= ex * f; q[j + 1] -= ey * f; q[j + 2] -= ez * f; }
+    }
+  }
+  return met;
+}
+// two sheets in the clip: where every point of one lies on the other, so that they rest on each other like a real bundle
+const lies = new Map(), layOn = (f, b) => {
+  const key = f.layer * 16 + b.layer; let m = lies.get(key); if (m) return m;
+  const c = cos(f.lean - b.lean), d = sin(f.lean - b.lean); m = []; lies.set(key, m);
+  for (let k = 0; k < NV; k++) {
+    const x = ((k % NX) / (NX - 1) - 0.5) * PW, y = 0.09 - (((k / NX) | 0) / (NY - 1)) * PH, i = ((x * c - y * d) / PW + 0.5) * (NX - 1), j = ((0.09 - x * d - y * c) / PH) * (NY - 1);
+    if (JAWS[k] || i < -0.4 || j < -0.4 || i > NX - 0.6 || j > NY - 0.6) continue;
+    const i0 = clamp(Math.floor(i), 0, NX - 2), j0 = clamp(Math.floor(j), 0, NY - 2); m.push([k * 3, (j0 * NX + i0) * 3, i - i0, j - j0, 0.014 + 0.026 * (k / NV)]);
+  }
+  return m;
+};
+function rest(f, b, way, order, side) { // side 1: f lies in front of b, -1: behind it; order: how many sheets apart
+  const p = f.p, q = b.p, X = way[0] * side, Y = way[1] * side, Z = way[2] * side;
+  for (const [k, c, u, v, gap] of layOn(f, b)) {
+    const w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = (1 - u) * v, w3 = u * v, c1 = c + 3, c2 = c + NX * 3, c3 = c2 + 3;
+    const far = (p[k] - q[c] * w0 - q[c1] * w1 - q[c2] * w2 - q[c3] * w3) * X + (p[k + 1] - q[c + 1] * w0 - q[c1 + 1] * w1 - q[c2 + 1] * w2 - q[c3 + 1] * w3) * Y + (p[k + 2] - q[c + 2] * w0 - q[c1 + 2] * w1 - q[c2 + 2] * w2 - q[c3 + 2] * w3) * Z, g = (gap * order - far) * 0.5;
+    if (g <= 0) continue;
+    p[k] += X * g; p[k + 1] += Y * g; p[k + 2] += Z * g;
+    for (const [n, w] of [[c, w0], [c1, w1], [c2, w2], [c3, w3]]) if (!JAWS[n / 3]) { q[n] -= X * g * w; q[n + 1] -= Y * g * w; q[n + 2] -= Z * g * w; }
   }
 }
 
@@ -283,7 +333,7 @@ function start() {
       ? [[0.34, 0.8, 0.15], [0.24, 0.87, 0.5], [0.12, 0.9, 0.6], [0, 0.86, 0.4], [-0.16, 0.8, 0.1], [-0.4, 0.76, 0]]
       : [[clipX - 0.03, 0.6, 0.5], [clipX - 0.1, 0.665, 0.6], [0.37, 0.675, 0.6], [0.275, 0.645, 0.45], [0.18, 0.6, 0.3], [0.09, 0.565, 0.1], [-0.02, 0.54, 0], [-0.2, 0.52, 0]]; // between the headline and the words below it
     path = curve(P.map((p) => spot(...p)));
-    const Q = phone ? [[0.62, 0.36, -0.7], [0.58, 0.58, -0.75], [0.46, 0.76, -0.6], ...P.slice(1)] : [[clipX + 0.12, -0.2, -0.6], [clipX + 0.11, 0.2, -0.7], [clipX + 0.07, 0.5, -0.75], [clipX, 0.69, -0.45], ...P.slice(1)];
+    const Q = phone ? [[0.62, 0.36, -0.9], [0.55, 0.56, -1], [0.44, 0.72, -0.95], [0.28, 0.84, -0.7], [0.08, 0.88, -0.35], [-0.14, 0.84, 0], [-0.4, 0.76, 0]] : [[clipX + 0.075, -0.24, -1.05], [clipX + 0.065, 0.14, -1.05], [clipX + 0.02, 0.45, -0.9], [clipX - 0.1, 0.61, -0.65], [clipX - 0.24, 0.65, -0.25], [0.255, 0.635, 0.05], ...P.slice(4)]; // down behind the bundle, then out with the wind
     enter = curve(Q.map((p) => spot(...p)));
     const mid = [mix(pivot[0], at0[0], 0.55), floorY + view * tall * 0.36, 0], far = 9;
     lightVP = mul(ortho(phone ? 2.9 : 3.9, 3.1, 1, 18), look(mid.map((v, i) => v + KEY[i] * far), mid, [0, 1, 0]));
@@ -330,7 +380,7 @@ function start() {
 
   const release = (s, way, u, speedUp = 1) => {
     s.pin = null;
-    s.fly = { way, u, v: rnd(0.95, 1.2) * speedUp, a: rnd(0, 7), off: [0, rnd(-0.16, 0.16), rnd(-0.2, 0.25)], age: 0 };
+    s.fly = { way, u, v: rnd(0.95, 1.2) * speedUp, a: rnd(0, 7), off: [0, rnd(-0.16, 0.16), rnd(-0.2, 0.25)], age: 0, hit: 0, by: [0, 0, 0] };
     air.push(s);
   };
   const tear = () => { // the front sheet lets go
@@ -355,10 +405,12 @@ function start() {
   };
   // a sheet in the air: carried along the path, printed side to the viewer, bending as it goes
   const glide = (s, dt) => {
-    const { p, q, n, fly, c } = s; s.normals(); fly.age += dt;
-    const d = 0.012, a = fly.way(fly.u), b = fly.way(min(1, fly.u + d)), dir = sub(b, a), len = hypot(...dir) || 1e-3, v = 1.62 * fly.v * mix(0.45, 1, smooth(0, 0.8, fly.age));
-    fly.u += (v * dt * d) / len;
-    const w = [0, 1, 2].map((i) => (dir[i] / len) * v + (a[i] + fly.off[i] - c[i]) * 2.6);
+    const { p, q, n, fly, c } = s; fly.age += dt; fly.hit *= exp(-dt * 2.6);
+    const d = 0.012, a = fly.way(fly.u), b = fly.way(min(1, fly.u + d)), dir = sub(b, a), len = hypot(...dir) || 1e-3, v = 1.62 * fly.v * mix(0.45, 1, smooth(0, 0.8, fly.age)), lag = hypot(a[0] + fly.off[0] - c[0], a[1] + fly.off[1] - c[1], a[2] + fly.off[2] - c[2]);
+    fly.u += (v * dt * d * clamp(1.5 - lag * 0.7, 0.25, 1)) / len; // held up by something: the way waits
+    const w = [0, 1, 2].map((i) => (dir[i] / len) * v + (a[i] + fly.off[i] - c[i]) * 2.6), grip = 6 * (1 - 0.7 * min(1, fly.hit));
+    for (const o of air) if (o !== s) { const x = c[0] - o.c[0], y = c[1] - o.c[1], z = c[2] - o.c[2], r = hypot(x, y, z) + 1e-3, k = (1.3 * max(0, 1.35 - r)) / r; w[0] += x * k; w[1] += y * k; w[2] += z * k; } // the air between two sheets
+    if (fly.way === path) { const k = 1.6 * (1 - smooth(0.2, 0.9, fly.age)); for (let i = 0; i < 3; i++) w[i] += facing[i] * k; } // off the bundle first, then away
     const t = fly.age + fly.a, m = [0, 0, 0], top = NX >> 1, end = NV - 1 - (NX >> 1);
     for (let i = 0; i < NV; i++) for (let k = 0; k < 3; k++) m[k] += n[i * 3 + k];
     const up = norm([0, 1, 2].map((k) => p[top * 3 + k] - p[end * 3 + k]));
@@ -372,8 +424,39 @@ function start() {
       const ax = w[0] + spin[1] * rz - spin[2] * ry - (p[k] - q[k]) / dt, ay = w[1] + spin[2] * rx - spin[0] * rz - (p[k + 1] - q[k + 1]) / dt, az = w[2] + spin[0] * ry - spin[1] * rx - (p[k + 2] - q[k + 2]) / dt;
       const bend = (bow * (y0 * y0 * 4 - 0.35) + roll * (u + y0) * abs(u + y0) + 3.2 * sin(y0 * 7 - time * 6.5 + s.a0)) * min(1, fly.age * 1.4);
       const x = p[k], y = p[k + 1], z = p[k + 2];
-      p[k] += (x - q[k]) * 0.997 + (ax * 6 + n[k] * bend) * h; p[k + 1] += (y - q[k + 1]) * 0.997 + (ay * 6 + n[k + 1] * bend) * h; p[k + 2] += (z - q[k + 2]) * 0.997 + (az * 6 + n[k + 2] * bend) * h;
+      p[k] += (x - q[k]) * 0.997 + (ax * grip + n[k] * bend) * h; p[k + 1] += (y - q[k + 1]) * 0.997 + (ay * grip + n[k + 1] * bend) * h; p[k + 2] += (z - q[k + 2]) * 0.997 + (az * grip + n[k + 2] * bend) * h;
       q[k] = x; q[k + 1] = y; q[k + 2] = z;
+    }
+  };
+
+  // everything that can touch, does: sheets in the clip rest on each other, loose ones bounce off the bundle, the clip, the fan and one another
+  const meet = () => {
+    for (let a = 0; a < stack.length; a++) for (let b = a + 1; b < min(stack.length, a + 4); b++) { rest(stack[a], stack[b], facing, b - a, 1); rest(stack[b], stack[a], facing, b - a, -1); }
+    for (let i = 0; i < air.length; i++) {
+      const s = air[i], { fly, lo, hi } = s, fresh = fly.way === path ? smooth(0.05, 0.6, fly.age) : 1, near = mix(0.045, NEAR, fresh);
+      if (fresh < 1) for (let k = 0; k < min(2, stack.length); k++) { rest(s, stack[k], facing, k + 1, 1); rest(stack[k], s, facing, k + 1, -1); }
+      for (const o of stack) { const met = touch(s, o, near); if (met && fresh === 1) { bump(s, 0.012); swingV -= shove[0] * 0.05; swayV += shove[2] * 0.03; } }
+      for (let j = i + 1; j < air.length; j++) if (touch(s, air[j], NEAR)) { bump(s, 0.02); shove[0] *= -1; shove[1] *= -1; shove[2] *= -1; bump(air[j], 0.02); }
+      solids(s, lo, hi);
+    }
+  };
+  const bump = (s, k) => { // it stops steering for a moment and keeps some of the push
+    const { fly } = s; fly.hit = min(1.2, fly.hit + 0.12);
+    for (let a = 0; a < 3; a++) fly.off[a] = clamp(fly.off[a] + clamp(shove[a], -0.5, 0.5) * k, -0.45, 0.45);
+  };
+  const solids = (s, lo, hi) => { // the clip with its hook, the fan's cage and the floor
+    const { p } = s;
+    if (lo[1] < floorY + 0.05) for (let i = 1; i < NV * 3; i += 3) if (p[i] < floorY + 0.02) p[i] = floorY + 0.02;
+    const cx = clipM[12], cy = clipM[13], cz = clipM[14], up = [clipM[4], clipM[5], clipM[6]], top = 1.3;
+    if (lo[0] < cx + 0.6 && hi[0] > cx - 0.6 && hi[1] > cy - 0.5 && lo[1] < cy + top && lo[2] < cz + 0.5 && hi[2] > cz - 0.5) for (let i = 0; i < NV * 3; i += 3) {
+      const x = p[i] - cx, y = p[i + 1] - cy, z = p[i + 2] - cz, t = clamp(x * up[0] + y * up[1] + z * up[2], -0.3, top), R = t < 0.1 ? 0.3 : 0.2, a = x - up[0] * t, b = y - up[1] * t, c = z - up[2] * t, d = Math.sqrt(a * a + b * b + c * c);
+      if (d < R && d > 1e-5) { const f = R / d - 1; p[i] += a * f; p[i + 1] += b * f; p[i + 2] += c * f; }
+    }
+    const R = 1.1 * fanS, fx = fanM[12], fy = fanM[13], fz = fanM[14];
+    if (lo[0] < fx + R && hi[0] > fx - R && lo[1] < fy + R && hi[1] > fy - R && lo[2] < fz + R && hi[2] > fz - R) for (let i = 0; i < NV * 3; i += 3) {
+      const x = p[i] - fx, y = p[i + 1] - fy, z = p[i + 2] - fz, u = x * blow[0] + y * blow[1] + z * blow[2], a = x - blow[0] * u, b = y - blow[1] * u, c = z - blow[2] * u, r = Math.sqrt(a * a + b * b + c * c), out = R - r, front = 0.42 * fanS - u;
+      if (out <= 0 || front <= 0 || u < -0.6 * fanS) continue;
+      if (front < out) { p[i] += blow[0] * front; p[i + 1] += blow[1] * front; p[i + 2] += blow[2] * front; } else { const f = out / (r + 1e-6); p[i] += a * f; p[i + 1] += b * f; p[i + 2] += c * f; }
     }
   };
 
@@ -391,36 +474,39 @@ function start() {
       flutter(s, dt);
       for (let k = 0; k < NX * 2; k++) if (JAWS[k]) { const w = jaw(s, k % NX, (k / NX) | 0), o = k * 3; for (let a = 0; a < 3; a++) { s.q[o + a] = s.p[o + a]; s.p[o + a] = w[a]; } }
     }
+    for (const s of stack) s.normals(); for (const s of air) s.normals();
     for (const s of air) glide(s, dt);
+    for (const s of stack) s.bounds(); for (const s of air) s.bounds();
     for (let it = 0; it < 5; it++) {
       for (const s of stack) s.solve(); if (it < 4) for (const s of air) s.solve();
-      if (it & 1) for (let a = 0; a < stack.length - 1; a++) { // sheets in the clip rest on each other and never pass through
-        const f = stack[a].p, b = stack[a + 1].p;
-        for (let k = NX * 2; k < NV; k++) {
-          const o = k * 3, gap = 0.012 + 0.03 * (k / NV) - ((f[o] - b[o]) * facing[0] + (f[o + 1] - b[o + 1]) * facing[1] + (f[o + 2] - b[o + 2]) * facing[2]);
-          if (gap > 0) for (let i = 0; i < 3; i++) { f[o + i] += facing[i] * gap * 0.5; b[o + i] -= facing[i] * gap * 0.5; }
-        }
-      }
+      if (it) meet();
     }
     signs.step(dt, time, wind, gust);
     for (let i = air.length - 1; i >= 0; i--) if (air[i].fly.u >= 0.995) air.splice(i, 1);
 
     if (wind > 0.72 && told < TORN.length && time > next) { tear(); next = time + (told === 1 ? 1.25 : 1.05); if (told === TORN.length) spawnAt = time + 1.5; }
-    if (told >= TORN.length && wind > 0.6 && time > spawnAt && air.length < (phone ? 3 : 5)) {
+    if (told >= TORN.length && wind > 0.6 && time > spawnAt && air.length < (phone ? 3 : 5) && !air.some((s) => hypot(...sub(s.c, enter(0))) < 1.9)) {
       const s = new Sheet([5, 0, 6, 2, 7, 1, 5, 3][Math.floor(rnd(0, 8))]);
       s.lay(chain(T(...enter(0)), RZ(rnd(-0.8, 0.8)), RX(rnd(-0.6, 0.6)), T(0, PH / 2, 0)), rnd(-0.2, 0.2)); release(s, enter, 0, 1.12); spawnAt = time + rnd(1.1, 1.9);
     }
   };
 
   // paper scraps ride the same air
-  const bits = Array.from({ length: BITS }, () => ({ u: rnd(-0.1, 1), v: rnd(0.12, 0.26), o: [rnd(-0.4, 0.4), rnd(-0.7, 0.85), rnd(-0.9, 1)], s: rnd(0.022, 0.07), a: rnd(0, 7), r: rnd(2, 6), b: rnd(1.5, 5), src: [rnd(-0.6, 0.6), rnd(-0.6, 0.6)] }));
-  const moveBits = (dt) => {
-    let o = 0;
+  const bits = Array.from({ length: BITS }, () => ({ u: rnd(-0.1, 1), v: rnd(0.12, 0.26), o: [rnd(-0.4, 0.4), rnd(-0.7, 0.85), rnd(-0.9, 1)], s: rnd(0.022, 0.07), a: rnd(0, 7), r: rnd(2, 6), b: rnd(1.5, 5), src: [rnd(-0.6, 0.6), rnd(-0.6, 0.6)], p: [0, 0, 0], w: null, lag: 0 }));
+  const moveBits = (dt, sheets) => {
+    let o = 0; for (const s of sheets) s.bounds();
     for (const b of bits) {
-      b.u += b.v * dt * wind; if (b.u > 1) b.u = 0;
+      b.u += b.v * dt * wind * clamp(1.4 - b.lag, 0.15, 1); if (b.u > 1) { b.u = 0; b.w = null; }
       b.a += dt * wind;
       const live = smooth(0, 0.06, b.u) * smooth(0, 0.3, wind), t = b.u, g = at(fanM, [b.src[0], b.src[1], 0.5]), k = smooth(0, 0.28, t), e = path(max(0, (t - 0.2) / 0.8));
       const c = [0, 1, 2].map((i) => mix(g[i] + blow[i] * t * 1.5, e[i] + b.o[i] * (0.6 + t) + (i === 1 ? 0.1 * sin(b.a * 3) + 0.25 : 0), k));
+      if (!b.w || !dt) { b.w = [0, 0, 0]; b.p = c.slice(); } // a scrap is carried towards its place in the stream, and goes round any paper in the way
+      b.lag = hypot(...sub(c, b.p)); for (let i = 0; i < 3; i++) { b.w[i] = clamp(b.w[i] + ((c[i] - b.p[i]) * 90 - b.w[i] * 13) * dt, -4, 4); b.p[i] += b.w[i] * dt; }
+      for (const { p, lo, hi } of sheets) {
+        const q = b.p, R = 0.075 + b.s * 0.5; if (q[0] < lo[0] - R || q[0] > hi[0] + R || q[1] < lo[1] - R || q[1] > hi[1] + R || q[2] < lo[2] - R || q[2] > hi[2] + R) continue;
+        for (let i = 0; i < NV * 3; i += 3) { const x = q[0] - p[i], y = q[1] - p[i + 1], z = q[2] - p[i + 2], d = Math.sqrt(x * x + y * y + z * z); if (d < R && d > 1e-5) { const f = (R - d) / d; q[0] += x * f; q[1] += y * f; q[2] += z * f; b.w[0] += x * f * 6; b.w[1] += y * f * 6; b.w[2] += z * f * 6; } }
+      }
+      for (let i = 0; i < 3; i++) c[i] = b.p[i];
       const m = chain(T(...c), RZ(b.a * b.r * 0.4), RX(b.a * b.b), RY(b.a * 1.3)), s = b.s * live, bend = [[-1, 0.5], [0, 0], [1, 0.5]];
       for (let i = 0; i < 2; i++) for (const [a, h] of [[i, -1], [i + 1, -1], [i + 1, 1], [i, -1], [i + 1, 1], [i, 1]]) {
         const p = at(m, [bend[a][0] * s, h * s * 0.75, bend[a][1] * s]), n = turn(m, norm([-bend[a][0] * 0.5, 0, 1]));
@@ -444,9 +530,9 @@ function start() {
   let eye = [0, 0, 10];
   const fanShot = (dt) => { // the fan and everything it blows; only while the hero is in the window
     const all = [...stack, ...air].slice(0, MOST); let o = 0;
-    for (const s of all) { s.normals(); for (let k = 0; k < NV; k++) { const i = k * 3; ink[o++] = s.p[i]; ink[o++] = s.p[i + 1]; ink[o++] = s.p[i + 2]; ink[o++] = s.n[i]; ink[o++] = s.n[i + 1]; ink[o++] = s.n[i + 2]; ink[o++] = (k % NX) / (NX - 1); ink[o++] = ((k / NX) | 0) / (NY - 1); ink[o++] = s.face + (s.pin ? stack.indexOf(s) * 0.05 : 0); } }
+    for (const s of all) { s.normals(); for (let k = 0; k < NV; k++) { const i = k * 3; ink[o++] = s.p[i]; ink[o++] = s.p[i + 1]; ink[o++] = s.p[i + 2]; ink[o++] = s.n[i]; ink[o++] = s.n[i + 1]; ink[o++] = s.n[i + 2]; ink[o++] = (k % NX) / (NX - 1); ink[o++] = ((k / NX) | 0) / (NY - 1); ink[o++] = s.face + (s.pin ? stack.indexOf(s) * 0.016 : 0); } }
     gl.bindBuffer(gl.ARRAY_BUFFER, papers.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ink, 0, o);
-    moveBits(dt); gl.bindBuffer(gl.ARRAY_BUFFER, bitBuf.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bitData);
+    moveBits(dt, all); gl.bindBuffer(gl.ARRAY_BUFFER, bitBuf.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bitData);
     signs.pose();
     shadows(() => { const u = use(prog.depth, lightVP); signs.shadow(u, draw); draw(fan, u, fanM); draw(rotor, u, spin(angle)); draw(clip, u, clipM); gl.uniformMatrix4fv(u.uM, false, I()); drawPapers(all.length); });
 
@@ -465,6 +551,10 @@ function start() {
     for (let i = 0; i < copies; i++) draw(rotor, u, spin(angle - (arc * i) / copies));
     u = use(prog.wind, vp); gl.depthMask(false); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uWind, wind * light); draw(ribbons, u); gl.depthMask(true);
   };
+  const around = () => { // what the film's falling sheets can bump into while the hero is still in the window
+    const list = [...new Set([stack[0], stack[stack.length - 1], ...air])].filter(Boolean); for (const s of list) s.bounds();
+    return { sheets: list, solids: [{ m: chain(fanM, HEAD), e: [1.16 * fanS, 1.16 * fanS, 0.68 * fanS] }, { m: chain(fanM, T(0, FLOOR + 0.2, 0)), e: [1.4 * fanS, 0.42 * fanS, 0.95 * fanS] }, { m: clipM, e: [0.5, 1.3, 0.3] }, ...signs.plates()] };
+  };
   const shadows = (paint) => {
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, depthTarget); gl.viewport(0, 0, MAP, MAP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
     paint();
@@ -473,7 +563,7 @@ function start() {
   const render = (dt) => {
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!story || onFan()) fanShot(dt);
-    if (story?.active()) { story.prepare(); if (story.deskShown()) shadows(() => story.shadow(prog.depth)); else if (story.boardShown()) shadows(() => story.boardShadow(prog.depth)); story.draw(); }
+    if (story?.active()) { story.prepare(onFan() ? around() : undefined); if (story.deskShown()) shadows(() => story.shadow(prog.depth)); else if (story.boardShown()) shadows(() => story.boardShadow(prog.depth)); story.draw(); }
   };
 
   // ---------- the price beside the fan climbs as each sheet tears off ----------
@@ -537,7 +627,7 @@ function start() {
   const roll = () => { try { unroll(!calm.matches && !frozen && !low.matches); } catch (err) { console.warn('The film is off:', err.message); story = null; unroll(false); } };
 
   size(); printAll(); reset(); next = 2.3; roll();
-  const fonts = Promise.all(['800 60px "Archivo"', '700 28px "Space Mono"', '400 28px "Space Mono"'].map((f) => document.fonts.load(f))).then(printAll, () => {});
+  const fonts = Promise.all(['800 60px "Sora"', '700 28px "JetBrains Mono"', '400 28px "JetBrains Mono"'].map((f) => document.fonts.load(f))).then(printAll, () => {});
   if (calm.matches) fonts.then(still); else { if (price) price.textContent = usd(shown); run(); }
   hero.classList.add('live');
 

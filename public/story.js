@@ -329,20 +329,21 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
   const kickup = (z) => 9.6 + 4.9 * z;
   reseed(77);
   const toss = AWARDS.map(() => ({ v: [rnd(-5, 5), rnd(1.2, 4.5), rnd(0.5, 5.5)], a: norm([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]), w: rnd(4, 10) }));
-  const extras = Array.from({ length: 13 }, (_, i) => ({ x: rnd(-0.5, 0.5), y: rnd(), z: rnd(-3.4, 2.6), v: rnd(0.75, 1.3), a: rnd(0, 7), w: rnd(0.5, 1.2), face: [8, 9, 10, 11, 12, 13, 14, 5, 6, 7][i % 10], ax: norm([rnd(-1, 1), rnd(-1, 1), rnd(-0.6, 0.6)]) }));
+  const extras = Array.from({ length: 13 }, (_, i) => ({ x: ((i * 5) % 13) / 12 - 0.5, y: (i + rnd(-0.2, 0.2)) / 13, z: rnd(-3.2, 2.2), v: rnd(0.88, 1.14), a: rnd(0, 7), w: rnd(0.5, 1.2), face: [8, 9, 10, 11, 12, 13, 14, 5, 6, 7][i % 10], ax: norm([rnd(-1, 1), rnd(-1, 1), rnd(-0.6, 0.6)]) }));
   const confetti = Array.from({ length: 34 }, () => ({ p: [rnd(-3.6, 3.6), 0.1, rnd(-1.9, 1.9)], v: [rnd(-6, 6), rnd(6, 15), rnd(-1, 7)], a: norm([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]), w: rnd(6, 16), s: rnd(0.05, 0.15) }));
   const home = (i) => { const o = slots[i]; return { p: [o.x, DY + 0.02 + i * 0.002, o.z], q: qmul(qy(o.r), qx(-PI / 2)), s: o.s }; };
   const tumble = (o, t) => qmul(qaxis(o.ax || [0.7, 0.5, 0.2], sin(t * 0.9 + o.a) * 0.9), qmul(qy(sin(t * 1.3 + o.a) * 0.75), qz(sin(t * 0.8 + o.a * 2) * 0.6)));
 
+  const HIGH = [0.2, -0.13, 0.08, -0.2, -0.05, 0.26, -0.24]; // some fall ahead of the others
   // one award: falling, lying on the desk, held up to the camera, or thrown
   const award = (i) => {
     const o = slots[i], h = home(i);
     if (flip > 0) { const [a, b, c] = toss[i].v, f = thrown(h.p, h.q, [a, b + kickup(o.z), c], toss[i].a, toss[i].w, 0.15); return { ...f, s: h.s, bend: [0.05 + 0.25 * smooth(0.1, 0.6, flip), 0.05, 0.12 * smooth(0.1, 0.5, flip), 0], glow: 0.25 * smooth(0.1, 0.5, flip), lift: 0 }; }
     const from = H * (0.12 + 0.075 * i), to = beats.look.top - H * (0.42 - 0.06 * i), k = clamp((s - from) / (to - from));
     if (k < 1) {
-      const e = k * k * (3 - 2 * k), t = time * 0.9 + k * 7, side = (i % 2 ? 1 : -1) * (0.16 + 0.09 * (i % 3)), reach = view * aspect, near = smooth(0.62, 1, k);
-      const rel = [reach * side * sin(PI * (0.15 + 0.85 * k)) + 0.25 * sin(t + o.a), view * (0.92 - 1.02 * e) + 0.12 * sin(t * 1.7 + o.a), 1.6 * sin(PI * k) * (i % 3 === 0 ? 1.5 : 0.4)];
-      const p = [cam.t[0] + rel[0], cam.t[1] + rel[1], rel[2]].map((v, a) => mix(v, h.p[a] + (a === 1 ? 0.9 * (1 - near) : 0), near)), land = smooth(0.74, 1, k);
+      const e = k * k * (3 - 2 * k), t = time * 0.9 + k * 7, near = smooth(0.62, 1, k), over = smooth(0.42, 0.84, k), free = 1 - over; // each has a lane that ends over its own place
+      const x = h.p[0] + free * ((phone ? 0 : 0.95) + (phone ? 0.28 : 0.55) * sin(t * 0.8 + o.a)), z = h.p[2] + free * 0.5 * cos(t * 0.6 + o.a * 2), y = view * (0.92 - 1.02 * e + HIGH[i] * sin(PI * k)) + 0.12 * sin(t * 1.7 + o.a);
+      const p = [mix(cam.t[0], 0, over) + x, mix(cam.t[1] + y, h.p[1] + 0.9 * (1 - near), near), z], land = smooth(0.74, 1, k);
       return { p, q: slerp(tumble(o, t), h.q, land), s: h.s, bend: [mix(0.34 * sin(t * 1.1 + o.a), 0.05, land), mix(0.12, 0.04, land), 0.09 * (1 - land), 0.1 * (1 - land) * sin(t)], glow: 0.5 * (1 - land), lift: 0, k };
     }
     const r = part(tour[i], s), up = smooth(-0.3, 0.1, r) * (1 - smooth(0.76, 1.14, r));
@@ -351,6 +352,75 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     const local = [X, Y + 0.02 * sway, -d - 0.35 * kick[i]], p = eye.map((v, a) => v + qturn(qcam, local)[a]), q = qmul(qcam, qmul(qy(-dir * (phone ? 0.05 : 0.24) + 0.04 * sway + (pointer ? pointer[0] * 0.12 : 0)), qmul(qx(0.05 + 0.02 * sin(time * 1.1 + i) - (pointer ? pointer[1] * 0.1 : 0)), qz(-dir * 0.035 + 0.05 * kick[i]))));
     const hop = 0.5 * sin(PI * up);
     return { p: h.p.map((v, a) => mix(v, p[a], up) + (a === 1 ? hop : 0)), q: slerp(h.q, q, up), s: h.s, bend: [mix(0.05, 0.03 + 0.02 * sway, up), mix(0.05, 0.09, up), 0.012 * up, 0.02], glow: 1.02 * up, lift: up, k: 1 };
+  };
+
+  const drift = (o) => { // they float; before the desk comes up they stay behind, over the picture
+    const fall = clamp((s - H) / (beats.look.top - H)), left = smooth(0.12, 0.46, fall), k = 1 - o.z / eyeZ, reach = view * aspect;
+    const c = (o.y + (time * 0.085 + (s / H) * 0.42) * o.v) % 1, t = time * o.w + (s / H) * 3, start = smooth(0.2, 0.75, s / H);
+    return { p: [cam.t[0] + o.x * reach * k * 1.05 + 0.3 * sin(t + o.a), max(DY + 1.6, cam.t[1] + view * (0.95 - 1.9 * c + 1.75 * left) * k + (1 - start) * view), o.z], q: tumble(o, t * 1.1), s: 1, face: o.face, bend: [0.32 * sin(t * 1.2 + o.a), 0.12, 0.08, 0.1 * sin(t)], phase: t * 2, glow: 0.34 * smooth(-4, 2, o.z) };
+  };
+
+  // ---------- contact: falling sheets bump into each other and into what hangs in the hero, and land on the desk, not in it ----------
+  const GX = 7, GY = 12, GN = GX * GY, GAP = 0.135, SPIN = 5, someA = new Int16Array(GN), someB = new Int16Array(512); // every sheet is a net of points, a gap wider than half its mesh
+  const rest = (b) => { b.off = [0, 0, 0]; b.vel = [0, 0, 0]; b.rot = [0, 0, 0]; b.spin = [0, 0, 0]; b.was = null; return b; };
+  const bodies = Array.from({ length: AWARDS.length + extras.length }, () => rest({ p: new Float32Array(GN * 3), lo: [0, 0, 0], hi: [0, 0, 0], c: [0, 0, 0], q: [0, 0, 0, 1], w: 1, hold: 0, t: null }));
+  const spread = (b, o, c, q) => { // where the sheet's points are, bent just as the shader bends it
+    const { p, lo, hi } = b, S = o.s, [X, Y, Z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => qturn(q, v)), [b0, b1, b2, b3] = o.bend; b.c = c; b.q = q;
+    for (let a = 0; a < 3; a++) { lo[a] = 1e9; hi[a] = -1e9; }
+    for (let j = 0, n = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+      const x = i / (GX - 1), y = j / (GY - 1), h = (b0 * y * y + b1 * (x - 0.5) * (x - 0.5) * 4 + b2 * sin(y * 5.5 - o.phase + x * 1.6) * (0.35 + y) + b3 * (x - 0.5 + y) * (x + y - 0.5)) * S, u = (x - 0.5) * PW * S, v = (0.5 - y) * PH * S;
+      for (let a = 0; a < 3; a++, n++) { const w = c[a] + X[a] * u + Y[a] * v + Z[a] * h; p[n] = w; if (w < lo[a]) lo[a] = w; if (w > hi[a]) hi[a] = w; }
+    }
+  };
+  const move = (b, base, q) => { const r = hypot(...b.rot); spread(b, b.t, base.map((v, a) => v + b.off[a]), r > 1e-4 ? qmul(qaxis(b.rot.map((v) => v / r), min(r, 1.3)), q) : q); };
+  const within = (s, o, list) => { const { p } = s, { lo, hi } = o; let n = 0; for (let i = 0; i < p.length; i += 3) if (p[i] > lo[0] - GAP && p[i] < hi[0] + GAP && p[i + 1] > lo[1] - GAP && p[i + 1] < hi[1] + GAP && p[i + 2] > lo[2] - GAP && p[i + 2] < hi[2] + GAP) list[n++] = i; return n; };
+  const push = (a, b, n, at, deep) => { // both give way, and turn if they were hit off the middle; b may be something that does not move
+    const ca = cross(sub(at, a.c), n), cb = b && cross(sub(at, b.c), n), wb = b ? b.w : 0, k = a.w * (1 + SPIN * (ca[0] ** 2 + ca[1] ** 2 + ca[2] ** 2)) + (wb ? wb * (1 + SPIN * (cb[0] ** 2 + cb[1] ** 2 + cb[2] ** 2)) : 0); if (!k) return;
+    for (const [o, c, l] of [[a, ca, (deep / k) * a.w], [b, cb, (-deep / k) * wb]]) if (l) for (let i = 0; i < 3; i++) { o.off[i] += n[i] * l; o.rot[i] += c[i] * SPIN * l; o.vel[i] = clamp(o.vel[i] + n[i] * l * 16, -2.4, 2.4); o.spin[i] = clamp(o.spin[i] + c[i] * SPIN * l * 12, -3, 3); }
+  };
+  const meet = (a, b) => {
+    for (let k = 0; k < 3; k++) if (a.lo[k] > b.hi[k] + GAP || b.lo[k] > a.hi[k] + GAP) return false;
+    const na = within(a, b, someA), nb = na && within(b, a, someB), p = a.p, q = b.p; let X = 0, Y = 0, Z = 0, sum = 0, deep = 0; const at = [0, 0, 0];
+    for (let u = 0; u < na; u++) for (let v = 0; v < nb; v++) {
+      const i = someA[u], j = someB[v], x = p[i] - q[j], y = p[i + 1] - q[j + 1], z = p[i + 2] - q[j + 2], d2 = x * x + y * y + z * z; if (d2 >= GAP * GAP) continue;
+      const d = Math.sqrt(d2) + 1e-6, g = GAP - d; X += (x / d) * g; Y += (y / d) * g; Z += (z / d) * g; sum += g; if (g > deep) deep = g; at[0] += q[j] * g; at[1] += q[j + 1] * g; at[2] += q[j + 2] * g;
+    }
+    if (!sum) return false; const clear = hypot(X, Y, Z) / sum > 0.5; // points on both sides: they were thrown into each other, part them the short way
+    push(a, b, norm(clear ? [X, Y, Z] : sub(a.c, b.c)), at.map((v) => v / sum), clear ? deep : GAP); return true;
+  };
+  const avoid = (a, { m, e }) => { // something solid, as an ellipsoid with half axes e
+    const r = max(...e) + GAP; for (let k = 0; k < 3; k++) if (a.lo[k] > m[12 + k] + r || a.hi[k] < m[12 + k] - r) return false;
+    const ax = [0, 4, 8].map((c) => norm([m[c], m[c + 1], m[c + 2]])); let best = 1, n = null, at = null;
+    for (let i = 0; i < GN * 3; i += 3) { const d = [a.p[i] - m[12], a.p[i + 1] - m[13], a.p[i + 2] - m[14]], l = ax.map((x, k) => (x[0] * d[0] + x[1] * d[1] + x[2] * d[2]) / e[k]), f = hypot(...l); if (f < best) { best = f; at = [a.p[i], a.p[i + 1], a.p[i + 2]]; n = norm([0, 1, 2].map((k) => ax[0][k] * l[0] / e[0] + ax[1][k] * l[1] / e[1] + ax[2][k] * l[2] / e[2])); } }
+    if (!n) return false; push(a, null, n, at, (1 - best) * min(...e) * 0.6); return true;
+  };
+  const onDesk = () => { const l = lensPose(), m = props()[0][1]; return [{ m: pose(l.p, l.q), e: [0.86, 0.86, 0.14] }, { m: chain(T(0, 0.5, 0), m), e: [0.62, 0.62, 0.62] }]; };
+  let settled = 0, drifters = [];
+  const settle = (dt, hung) => {
+    const live = [], near = { sheets: hung?.sheets ?? [], solids: [...(hung?.solids ?? []), ...(s > H && flip === 0 ? onDesk() : [])] }; let far = 0;
+    bodies.forEach((b, i) => {
+      const o = b.t = i < list.length ? list[i] : drifters[i - list.length]; if (!o || (i < list.length && (flip > 0 ? flip < 0.2 || flip > 1.7 : o.lift || !o.k))) { if (b.was) rest(b); return; }
+      b.w = o.k === 1 ? 0 : 1; b.hold = o.k ? smooth(0.7, 0.97, o.k) : 0; b.to = sub(o.p, cam.t); const d = b.was ? hypot(...sub(b.to, b.was)) : 0;
+      if (!b.was || d > 1.6) { rest(b); b.was = b.to; b.from = o.p; b.turn = o.q; } else far = max(far, d, hung ? hypot(...sub(o.p, b.from)) : 0);
+      live.push(b);
+    });
+    if (live.some((b) => b.w || hypot(...b.off) + hypot(...b.rot) > 1e-3)) {
+      const N = clamp(Math.ceil(max(dt * 70, far / 0.11)), 1, 7), h = dt / N; // fast scrolling is played in small steps, so nobody jumps over anybody
+      for (let n = 1; n <= N; n++) {
+        for (const b of live) {
+          for (let a = 0; a < 3; a++) { b.vel[a] += (-b.off[a] * 5 - b.vel[a] * 2.4) * h; b.off[a] = (b.off[a] + b.vel[a] * h) * (1 - 0.22 * b.hold); b.spin[a] += (-b.rot[a] * 6 - b.spin[a] * 2.6) * h; b.rot[a] = (b.rot[a] + b.spin[a] * h) * (1 - 0.22 * b.hold); }
+          b.base = b.from.map((v, a) => mix(v, b.t.p[a], n / N)); b.way = slerp(b.turn, b.t.q, n / N); move(b, b.base, b.way);
+        }
+        for (let it = 0; it < 3; it++) for (let i = 0; i < live.length; i++) {
+          const a = live[i]; if (a.w) { for (const o of near.sheets) if (meet(a, { p: o.p, lo: o.lo, hi: o.hi, c: o.c, w: 0 })) move(a, a.base, a.way); for (const o of near.solids) if (avoid(a, o)) move(a, a.base, a.way); }
+          for (let j = i + 1; j < live.length; j++) { const b = live[j]; if ((a.w || b.w) && meet(a, b)) { move(a, a.base, a.way); move(b, b.base, b.way); } }
+        }
+      }
+    }
+    for (const b of live) { b.was = b.to; b.from = b.t.p; b.turn = b.t.q; b.t.p = b.c.slice(); b.t.q = b.q; }
+    if (flip === 0) list.forEach((o, i) => { // the desk is solid: a corner that touches first carries the sheet until it lies flat
+      if (!o.k || o.p[1] > DY + 1.4) return; const b = bodies[i]; spread(b, o, o.p, o.q); const low = DY + 0.012 + i * 0.002 - b.lo[1]; if (low > 0) o.p = [o.p[0], o.p[1] + low, o.p[2]];
+    });
   };
 
   // ---------- every frame: where are we, and what should the page say ----------
@@ -449,7 +519,7 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
   const props = () => { const [w, d] = L.desk, m = [w / 2 - (phone ? 0.62 : 0.85), DY, phone ? d / 2 - 0.75 : 1.25], p = [phone ? -w / 2 + 0.6 : -w / 2 + 0.75, DY, phone ? d / 2 - 1.1 : 1.1]; const a = thrown(m, qy(-0.7), [3.4, 2 + kickup(m[2]), 4.5], norm([0.4, 0.2, 1]), 8), b = thrown(p, qy(1.15), [-4.5, 2.5 + kickup(p[2]), 5], norm([0.2, 1, 0.4]), 12); return [[mug, pose(a.p, a.q, phone ? 0.95 : 1.15)], [pencil, pose(b.p, b.q, phone ? 0.9 : 1.15)]]; };
   let list = [];
   const lensPose = () => {
-    const R = phone ? 1.02 : 0.92, rest = { p: [L.desk[0] / 2 - (phone ? 0.95 : 1.05), DY + 0.09, phone ? 1.0 : -0.62], q: qmul(qy(0.5), qx(-PI / 2)) };
+    const R = phone ? 1.02 : 0.92, rest = { p: phone ? [L.desk[0] / 2 + 2.4, DY + 0.8, 0.6] : [L.desk[0] / 2 - 0.88, DY + 0.09, -0.62], q: qmul(qy(0.5), qx(-PI / 2)) }; // a narrow desk has no room for it: there it is brought in by hand
     const held = { p: [lensAt[0], DY + 0.62, lensAt[1]], q: qmul(qcam, qmul(qx(-0.16 + clamp(lensV[1] * 0.02, -0.25, 0.25)), qy(clamp(lensV[0] * 0.025, -0.3, 0.3)))) };
     if (flip > 0) { const f = thrown(rest.p, rest.q, [2.2, 3 + kickup(rest.p[2]), 6.5], norm([1, 0.5, 0.2]), 7); return { ...f, R: R * 0.8 }; }
     const e = lensOn * lensOn * (3 - 2 * lensOn); return { p: rest.p.map((v, i) => mix(v, held.p[i], e) + (i === 1 ? 0.5 * sin(PI * e) : 0)), q: slerp(rest.q, held.q, e), R: mix(R * 0.8, R, e) };
@@ -510,12 +580,8 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
   };
 
   const falling = () => { // other receipts drifting past the camera on the way down
-    const show = s > 0.2 * H && s < beats.look.top - 0.12 * H; if (!show) return;
-    const F = KEYL.fall, u = use(prog.leaf, F, [cam.t[0], cam.t[1], 0], 9), gone = max(0, s / H - (beats.look.top / H - 0.95)), reach = view * aspect; gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    for (const o of extras) {
-      const c = (o.y + (time * 0.085 + (s / H) * 0.42) * o.v) % 1, y = view * (0.95 - 1.9 * c) * (1 - o.z / eyeZ) - gone * gone * view * 5, t = time * o.w + (s / H) * 3, start = smooth(0.2, 0.75, s / H);
-      const x = o.x * reach * (1 - o.z / eyeZ) * 1.05 + 0.3 * sin(t + o.a); leaf(u, pose([cam.t[0] + x, cam.t[1] + y + (1 - start) * view, o.z], tumble(o, t * 1.1)), PW, PH, o.face, { bend: [0.32 * sin(t * 1.2 + o.a), 0.12, 0.08, 0.1 * sin(t)], phase: t * 2, glow: 0.34 * smooth(-4, 2, o.z) });
-    }
+    if (!drifters.length) return; const u = use(prog.leaf, KEYL.fall, [cam.t[0], cam.t[1], 0], 9); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    for (const o of drifters) leaf(u, o.m, PW, PH, o.face, o);
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   };
 
@@ -523,7 +589,11 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
 
   const active = () => s > 0.1 * H;
   const deskShown = () => s > H * 1.05 && flip < 2.2;
-  const prepare = () => { list = AWARDS.map((_, i) => { const a = award(i); a.m = pose(a.p, a.q, a.s); return a; }); };
+  const prepare = (near) => {
+    const dt = clamp(time - settled, 0, 0.05); settled = time;
+    list = AWARDS.map((_, i) => { const a = award(i); a.phase = time * 2.2 + i; return a; }); drifters = s > 0.2 * H && s < H + 0.47 * (beats.look.top - H) ? extras.map(drift) : [];
+    settle(dt, near); for (const o of list) o.m = pose(o.p, o.q, o.s); for (const o of drifters) o.m = pose(o.p, o.q, o.s);
+  };
   const shadow = (depth) => { // into the shared shadow map
     gl.useProgram(depth.p); gl.uniformMatrix4fv(depth.u.uVP, false, deskLight); put(desk, depth.u, deskPose()); for (const [b, m] of props()) put(b, depth.u, m);
     const l = lensPose(); put(lens, depth.u, pose(l.p, l.q, l.R));

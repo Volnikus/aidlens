@@ -97,8 +97,11 @@ export function createSigns({ gl, compile, buffer, faces, meshProg }) {
         s.bv += (-(s.b - 0.042 * w * sin(time * 1.9 + p)) * 24 - s.bv * 1.5) * dt; s.b += s.bv * dt; // the plate rocks on its ring
         s.cv += (-(s.c - 0.16 * w * sin(time * 0.8 + p * 1.7)) * 5 - s.cv * 0.8) * dt; s.c += s.cv * dt; // and turns
       }
+      const [l, r] = signs; if (!l.at || !r.at || abs(l.d - r.d) > 0.5) return; // they hang side by side: swung together, they clank and bounce off
+      const near = (W * 0.5 + 0.03) * (l.k + r.k) - (r.at[0] + 4.2 * sin(r.a) - l.at[0] - 4.2 * sin(l.a)); if (near <= 0) return;
+      l.a -= near / 8.4; r.a += near / 8.4; const hit = l.av - r.av; if (hit > 0) { l.av -= hit * 0.8; r.av += hit * 0.8; l.bv -= hit * 3; r.bv += hit * 3; l.cv += hit * 5; r.cv -= hit * 5; }
     },
-    price(i, value) { show(signs[i], value); },
+    price(i, value) { show(signs[i], value); }, plates: () => signs.filter((s) => s.m).map((s) => ({ m: s.m, e: [0.85 * s.k, 0.5 * s.k, 0.16] })),
     pose() { for (const s of signs) if (s.at) { const L = 4.2, k = s.k; s.m = chain(T(s.at[0], s.at[1] + HANG * k + L + s.d, s.at[2]), RZ(s.a), T(0, -L, 0), RY(s.i ? -0.2 + s.c : 0.16 + s.c), RZ(s.b), RX(0.03 - s.b * 0.35), S(k), T(0, -HANG, 0)); } },
     shadow(u, draw) { if (hang) for (const s of signs) if (s.at) { draw(s.metal, u, s.m); draw(s.face, u, s.m); } },
     draw(use, draw, vp) {
