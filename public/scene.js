@@ -484,7 +484,7 @@ function start() {
 
   // ---------- run ----------
   const onFan = () => story.s < H * (tall + 0.12);
-  let raf = 0, last = 0, seen = true, slow = 0, frames = 0, carry = 0, stuck = 0, frozen = false;
+  let raf = 0, last = 0, seen = true, carry = 0, frozen = false;
   const STEP = 1 / 90;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
@@ -493,12 +493,16 @@ function start() {
     if (story) { story.track(-film.getBoundingClientRect().top, dt, mx, my); veil(); }
     if (!story || onFan()) { carry = min(carry + dt, STEP * 5); while (carry >= STEP) { step(STEP); carry -= STEP; } }
     render(dt);
-    // a slow device gets fewer pixels before it gets fewer frames
-    frames++; slow += real > 24 ? 1 : 0;
-    if (frames === 50) {
-      const lag = slow > 28; frames = slow = 0;
-      if (lag && scale > 0.76) { scale = max(0.75, scale * 0.78); size(); } else if (lag && ++stuck > 2) freeze(); else if (!lag) stuck = 0;
-    }
+    pace(real);
+  };
+  // a slow device gets fewer pixels, and only then no motion; a screen that simply runs at 30 frames keeps its pixels
+  const FULL = scale; let frames = 0, spent = 0, before = 0, capped = false, stuck = 0;
+  const pace = (real) => {
+    frames++; spent += min(real, 1200); if (frames < 50 && spent < 2500) return;
+    const each = spent / frames; frames = spent = 0;
+    if (each < 24) { stuck = before = 0; return; }
+    if (each < 37 && (capped || (before && abs(each - before) < 2))) { if (!capped) { capped = true; scale = FULL; size(); } return; }
+    if (scale > 0.76) { before = each; scale = each > 90 ? 0.75 : max(0.75, scale * 0.78); size(); } else if (each > 45 && ++stuck > 2) freeze();
   };
   const run = () => { const on = seen && !document.hidden && !calm.matches && !frozen; if (on && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
 
