@@ -3,208 +3,167 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AidLens: get the real receipt for college</title>
-  <meta name="description" content="Upload a college financial aid letter. AidLens separates free money from loans and shows what one year really costs.">
-  <meta name="theme-color" content="#e4e1da">
-  <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
+  <title>AidLens: what your college aid letter really costs</title>
+  <meta name="description" content="AidLens reads a college financial aid letter, separates free money from loans and work, and shows what one year really costs.">
+  <meta name="theme-color" content="#07101c">
+  <meta property="og:title" content="AidLens: what your college aid letter really costs">
+  <meta property="og:description" content="The sample letter says $9,900. The year costs $23,900. See what yours leaves out.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://aidlens-three.vercel.app/share.jpg">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231b1b1b'/><path d='M7 8v16M10 8v16M14 8v16M17 8v16M25 8v16' stroke='%23f6f4ee' stroke-width='2'/><path d='M21 8v16' stroke='%23d3242c' stroke-width='3'/></svg>">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
-<body>
-  <header class="masthead">
-    <div class="wrap">
-      <a class="brand" href="/"><span class="bc" aria-hidden="true"></span>AidLens<span class="star" aria-hidden="true">*</span></a>
-      <div class="nav">
-        <button type="button" class="help" popovertarget="guide">How it works</button>
-        <a class="btn" href="/app.html">Check my letter</a>
-      </div>
-      <div id="guide" class="paper" popover>
-        <button type="button" class="remove" popovertarget="guide" popovertargetaction="hide" aria-label="Close guide">✕</button>
-        <h2>How AidLens works</h2>
-        <p>About 9 in 10 colleges leave out or understate the net price in their aid letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>).</p>
-        <ol>
-          <li>Upload your letter, try a sample or enter the numbers yourself.</li>
-          <li>Check the costs and aid. Only grants and scholarships reduce your net price.</li>
-          <li>Enter your state, major and family contribution to estimate four years of borrowing and monthly payments.</li>
-          <li>Add up to four offers to compare them while this page is open.</li>
-        </ol>
-      </div>
-    </div>
+<body class="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <nav class="bar" aria-label="Main">
+      <a class="brand" href="/" aria-label="AidLens home">
+        <svg class="mark" aria-hidden="true" viewBox="0 0 32 32"><path class="gust" d="M2 9h9M4 15h6M1 21h8"/><path class="slip" d="M14 5.5q7 2.5 15-1l-3 21.5-2.4-1.6-2.1 2.3-2.4-1.7-2.2 2.2-2.3-1.8-2.1 1.9q1-12-.5-22.8Z"/><path class="ink" d="M17.4 11.6q4 .8 7.4-.3M17.4 16q3.6.7 6.8-.3"/></svg>
+        <span>AidLens</span>
+      </a>
+      <ul class="links">
+        <li><a href="#awards">The awards</a></li>
+        <li><a href="#results">What you get</a></li>
+        <li><a href="#accuracy">Accuracy</a></li>
+        <li><a href="#questions">Questions</a></li>
+      </ul>
+      <a class="btn small" href="/app.html">Check my letter</a>
+    </nav>
   </header>
-  <main>
+
+  <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">Get the <span class="red">real</span> receipt for college</h1>
-        <p class="hero-lede">Some &ldquo;awards&rdquo; are loans. AidLens reads your aid letter and shows what one year really costs.</p>
-        <a class="btn btn-lg" href="/app.html">Check my letter →</a>
-      </div>
-      <figure class="scene" aria-labelledby="scene-label">
-        <div class="rig">
-          <div class="printer" aria-hidden="true">
-            <i class="face top"></i>
-            <i class="face side"></i>
-            <i class="face front"><span class="p-name">AidLens*</span><span class="p-led"></span><span class="p-slot"></span></i>
+      <canvas class="scene" role="img" aria-label="A fan blows receipts off a sample aid letter. The sheets that fly away are three loans and a campus job. The one that stays says the real price is $23,900."></canvas>
+      <div class="wrap hero-in">
+        <div class="hero-copy">
+          <h1 id="hero-title"><span class="line">Blown away</span> <span class="line">by college</span> <span class="line">costs?</span></h1>
+          <p class="lede">AidLens reads your financial aid letter and shows what one year really costs. Some of those &ldquo;awards&rdquo; are loans.</p>
+          <div class="actions">
+            <a class="btn" href="/app.html">Check my letter</a>
+            <a class="btn ghost" href="/app.html#sample">Try a sample letter</a>
           </div>
-          <div class="feed">
-            <div class="receipt">
-              <p class="c">Univ of Minnesota-Twin Cities</p>
-              <p class="c">2027-2028 sample letter</p>
-              <hr class="dash">
-              <p class="row"><span>Tuition &amp; fees</span><span>17,850.00</span></p>
-              <p class="row"><span>Housing &amp; food</span><span>12,400.00</span></p>
-              <p class="row"><span>Books, travel, personal</span><span>3,700.00</span></p>
-              <p class="row"><span>Grants + scholarships</span><span>-10,050.00</span></p>
-              <div class="double"></div>
-              <p class="row total"><span>Real price</span><span>23,900.00</span></p>
-              <hr class="dash">
-              <p class="row loan"><span>*Loans (you repay)</span><span>11,500.00</span></p>
-              <p class="row"><span>*Work-study (a job)</span><span>2,500.00</span></p>
-              <p class="row"><span>Left on the letter</span><span>9,900.00</span></p>
-              <div class="barcode" aria-hidden="true"></div>
-            </div>
-          </div>
-          <p class="stamp" aria-hidden="true">Letter says<b>$9,900</b></p>
         </div>
-        <figcaption id="scene-label" class="sr-only">A fictional sample letter from the University of Minnesota-Twin Cities. It says $9,900 is left to pay. After grants and scholarships, the year costs $23,900; $11,500 of the "aid" is loans and $2,500 is work-study.</figcaption>
-      </figure>
+        <dl class="chips">
+          <div class="chip chip-letter">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg>
+            <div><dt>The letter says</dt><dd>$9,900</dd></div>
+          </div>
+          <div class="chip chip-real" data-price-tag>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17 10 11l4 4 6-7M15 8h5v5"/></svg>
+            <div><dt>The year costs</dt><dd><span class="sr-only">$23,900</span><span data-price aria-hidden="true">$23,900</span></dd></div>
+          </div>
+        </dl>
+        <button type="button" class="fan-switch" data-fan aria-pressed="true"><i aria-hidden="true"></i><span data-fan-label>Fan on</span></button>
+      </div>
     </section>
 
-    <section class="stats" aria-label="Key numbers">
-      <dl class="stats-grid">
-        <div class="reveal-item"><dt>9 in 10</dt><dd>colleges leave out or understate the real price in their letters (<a href="https://www.gao.gov/products/gao-23-104708" target="_blank" rel="noopener">GAO, 2022</a>)</dd></div>
-        <div class="reveal-item"><dt>$11,500</dt><dd>in loans listed as aid on our sample letter, more than its grants</dd></div>
-        <div class="reveal-item"><dt>24/24</dt><dd>fictional test letters read without a mistake in our latest run; earlier runs got 21 and 23 (<a href="https://github.com/Volnikus/aidlens/blob/main/eval/RESULTS.md" target="_blank" rel="noopener">results</a>)</dd></div>
-      </dl>
-    </section>
-
-    <section class="about" id="learn" aria-labelledby="about-title">
-      <h2 id="about-title">An &ldquo;award&rdquo; is not always <em>free money</em></h2>
-      <div class="about-grid">
-        <div class="about-text">
-          <p class="reveal-item">Letters put <button type="button" class="term" popovertarget="term-grant">grants</button>, scholarships, <button type="button" class="term" popovertarget="term-loan">loans</button> and <button type="button" class="term" popovertarget="term-ws">work-study</button> in one list and call it all aid. Only grants and scholarships are free.</p>
-          <ul class="hides">
-            <li class="reveal-item"><span class="hide-label">Loans listed as awards</span><span class="hide-note">You pay them back, with interest.</span></li>
-            <li class="reveal-item"><span class="hide-label">Costs left off the list</span><span class="hide-note">Housing, books and travel are often missing.</span></li>
-            <li class="reveal-item"><span class="hide-label">A bottom line that subtracts loans</span><span class="hide-note">So the price looks smaller than it is.</span></li>
+    <section class="awards" id="awards" aria-labelledby="awards-title">
+      <div class="wrap split">
+        <div class="say">
+          <h2 id="awards-title">Seven awards, and four of them aren&rsquo;t free</h2>
+          <p>This sample letter takes loans and a campus job off the price as if they were gifts. AidLens takes off only the free money.</p>
+          <dl class="sum">
+            <div><dt>Cost of one year</dt><dd>$33,950</dd></div>
+            <div><dt>Free money</dt><dd>&minus;$10,050</dd></div>
+            <div class="sum-total"><dt>Real price</dt><dd>$23,900</dd></div>
+          </dl>
+          <div class="pricebar" aria-hidden="true"><span class="pb-letter"></span><span class="pb-loans"></span><span class="pb-work"></span></div>
+          <ul class="legend" aria-label="What makes up the real price">
+            <li class="on-letter"><b>$9,900</b> on the letter</li>
+            <li class="on-loans"><b>$11,500</b> in loans</li>
+            <li class="on-work"><b>$2,500</b> from a job</li>
           </ul>
         </div>
-        <div class="tilt shadow reveal-item">
-          <aside class="takeaway paper" aria-label="The formula">
-            <p class="takeaway-label">The formula</p>
-            <p class="takeaway-text">Real price = cost <span class="nw">&minus; grants</span> <span class="nw">&minus; scholarships</span></p>
-            <p>Loans and work-study help you pay it. They don&rsquo;t lower it.</p>
-          </aside>
+        <div class="offer sheet" role="group" aria-label="Awards on the sample letter">
+          <p class="offer-head"><b>Your Financial Aid Awards</b><span>University of Minnesota-Twin Cities</span></p>
+          <ul class="lines">
+            <li><span>Federal Pell Grant</span><span class="stamp free">Free money</span><b>$5,200</b></li>
+            <li><span>Minnesota State Grant</span><span class="stamp free">Free money</span><b>$3,100</b></li>
+            <li><span>U Promise Scholarship</span><span class="stamp free">Free money</span><b>$1,750</b></li>
+            <li><span>Federal Work-Study</span><span class="stamp work">A job</span><b>$2,500</b></li>
+            <li><span>Direct Subsidized Award</span><span class="stamp loan">Loan</span><b>$3,500</b></li>
+            <li><span>Direct Unsubsidized Award</span><span class="stamp loan">Loan</span><b>$2,000</b></li>
+            <li><span>Parent PLUS Award</span><span class="stamp loan">Loan</span><b>$6,000</b></li>
+          </ul>
+          <p class="offer-foot"><span>Your remaining cost</span><b class="wrong">$9,900</b></p>
         </div>
       </div>
     </section>
 
-    <div id="term-grant" class="term-pop" popover>
-      <p class="term-word">Grant</p>
-      <p>Money for college that you do not pay back. It comes from the government, your state or the college, usually based on need.</p>
-    </div>
-    <div id="term-loan" class="term-pop" popover>
-      <p class="term-word">Loan</p>
-      <p>Borrowed money you pay back with interest, usually monthly after you leave school. A <strong>subsidized</strong> loan does not grow while you are enrolled; an <strong>unsubsidized</strong> one does.</p>
-    </div>
-    <div id="term-ws" class="term-pop" popover>
-      <p class="term-word">Work-study</p>
-      <p>A part-time job, often on campus. You are paid as you work the hours, so it does not cover the bill at the start of the term.</p>
-    </div>
-
-    <section class="what" aria-labelledby="what-title">
-      <h2 id="what-title">What AidLens does</h2>
-      <ul class="what-grid">
-        <li class="reveal-item feature">
-          <h3>Reads the letter</h3>
-          <p>Photo, PDF or typed in. AI pulls out every cost and aid line, and you check each one.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Finds the catch</h3>
-          <p>The real price, red flags, and a question for the aid office for each flag.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Plans four years</h3>
-          <p>Total borrowed, the monthly payment after college, and up to four offers side by side.</p>
-        </li>
-      </ul>
-      <p class="caveat reveal-item">Estimates, not financial advice. The reader can make mistakes, so check every number against your letter.</p>
-    </section>
-
-    <section class="quiz" aria-labelledby="quiz-title">
-      <h2 id="quiz-title">Free money, or <em>not?</em></h2>
-      <ol class="quiz-list">
-        <li class="q reveal-item" data-answer="free">
-          <p class="q-line">Federal Pell Grant <b>$4,200</b></p>
-          <div class="q-picks" role="group" aria-label="Federal Pell Grant is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A grant. You never repay it.</p>
-        </li>
-        <li class="q reveal-item" data-answer="back">
-          <p class="q-line">Direct Unsubsidized Loan <b>$2,000</b></p>
-          <div class="q-picks" role="group" aria-label="Direct Unsubsidized Loan is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A loan. Interest adds up even while you are in school.</p>
-        </li>
-        <li class="q reveal-item" data-answer="earn">
-          <p class="q-line">Federal Work-Study <b>$2,500</b></p>
-          <div class="q-picks" role="group" aria-label="Federal Work-Study is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A job. You earn it one paycheck at a time.</p>
-        </li>
-        <li class="q reveal-item" data-answer="back">
-          <p class="q-line">Parent PLUS Loan <b>$8,000</b></p>
-          <div class="q-picks" role="group" aria-label="Parent PLUS Loan is">
-            <button type="button" data-pick="free">Free money</button><button type="button" data-pick="back">Pay it back</button><button type="button" data-pick="earn">Work for it</button>
-          </div>
-          <p class="q-why" hidden>A loan in your parent&rsquo;s name, often at a higher rate.</p>
-        </li>
-      </ol>
-      <div class="quiz-result" aria-live="polite">
-        <p class="quiz-score">0 of 4 answered</p>
-        <div class="quiz-bar" aria-hidden="true"><span></span></div>
+    <section class="results" id="results" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title">What you get for one letter</h2>
+        <div class="gets">
+          <article class="get get-catch">
+            <h3>Every catch, in plain words</h3>
+            <div class="ticket">
+              <span class="stub" aria-hidden="true">01</span>
+              <div><span class="stamp loan">Red flag</span><strong>Your parents&rsquo; loan is listed as aid</strong><p>The letter counts a $6,000 Parent PLUS loan as aid. Your parents would borrow it in their own name and must repay it.</p></div>
+            </div>
+          </article>
+          <article class="get get-ask">
+            <h3>Questions for the aid office</h3>
+            <blockquote>Is the $6,000 Parent PLUS loan optional? What does my offer look like without it?</blockquote>
+            <p>One for each catch, ready to paste into an email.</p>
+          </article>
+          <article class="get get-plan">
+            <h3>Four years of debt, offer by offer</h3>
+            <ul class="debts" aria-label="Estimated four-year borrowing for the three sample letters">
+              <li class="d1"><span>Minnesota</span><i aria-hidden="true"></i><b>$92,471</b></li>
+              <li class="d2"><span>Arizona State</span><i aria-hidden="true"></i><b>$105,961</b></li>
+              <li class="d3"><span>Boston</span><i aria-hidden="true"></i><b>$331,268</b></li>
+            </ul>
+            <p>Estimates by GradBuddy for an Economics major from Minnesota whose family pays $0 a year.</p>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section class="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Questions</h2>
-      <ul class="faq-list">
-        <li class="reveal-item">
-          <h3>Is my letter stored?</h3>
-          <p>No. Pages go to the AI reader with storage off, and the result stays in your browser. You can cover your name and student ID first.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Why is the real price higher than my letter?</h3>
-          <p>Most letters subtract loans and work-study from the cost. AidLens subtracts only grants and scholarships, because the rest is money you pay back or have to earn.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Can it get things wrong?</h3>
-          <p>Yes. It can misread a figure or miss a line. Check every number against your letter, and ask the financial aid office about anything that does not match.</p>
-        </li>
-        <li class="reveal-item">
-          <h3>Is this financial advice?</h3>
-          <p>No. It is an estimate to help you compare offers and ask better questions.</p>
-        </li>
-      </ul>
+    <section class="accuracy" id="accuracy" aria-labelledby="accuracy-title">
+      <div class="wrap">
+        <h2 id="accuracy-title">How well it reads a letter</h2>
+        <dl class="proof">
+          <div><dt>Amounts read right</dt><dd>169<span>/169</span></dd></div>
+          <div><dt>Letters with every line right</dt><dd>24<span>/24</span></dd></div>
+          <div><dt>Lines it made up</dt><dd>0</dd></div>
+        </dl>
+        <p class="fine">Latest run, December 20, 2026, on 24 fictional letters: tables, plain text, two-page letters and phone photos. Earlier runs got 21 and 23 letters fully right, so check every number against yours. <a href="https://github.com/Volnikus/aidlens/blob/main/eval/RESULTS.md" target="_blank" rel="noopener">See every result</a></p>
+      </div>
     </section>
 
-    <section class="cta-band paper" aria-labelledby="cta-title">
-      <h2 id="cta-title">Get your own <em>receipt</em></h2>
-      <a class="btn btn-lg" href="/app.html">Check my letter →</a>
+    <section class="questions" id="questions" aria-labelledby="questions-title">
+      <div class="wrap split">
+        <h2 id="questions-title">Questions before you upload</h2>
+        <div class="asks">
+          <details name="ask" open><summary>Do you keep my letter?</summary><p>No. The pages go to xAI Grok with storage off, and the result stays in your browser until you close the page. You can cover your name and student ID first.</p></details>
+          <details name="ask"><summary>Why is the real price higher than the one on my letter?</summary><p>Many letters subtract loans and work-study from the cost. AidLens subtracts only grants and scholarships, because the rest is money you pay back or have to earn.</p></details>
+          <details name="ask"><summary>Can it get things wrong?</summary><p>Yes. It can misread a figure or miss a line. You see every number and can edit it before anything is calculated.</p></details>
+          <details name="ask"><summary>Is this financial advice?</summary><p>No. It gives estimates that help you compare offers and ask better questions. Confirm the final numbers with the college.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="close" aria-labelledby="close-title">
+      <div class="wrap">
+        <h2 id="close-title">Read your letter before you sign it</h2>
+        <div class="actions"><a class="btn" href="/app.html">Check my letter</a></div>
+      </div>
     </section>
   </main>
-  <footer class="wrap">
-    <ul class="credits">
-      <li>Estimates, not financial advice</li>
-      <li>Plans by GradBuddy</li>
-      <li>PDF reader by Mozilla</li>
-      <li>Built for Cosmo Hacks 2026</li>
-      <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
-    </ul>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>AidLens gives estimates, not financial advice.</p>
+      <ul>
+        <li>Plans by GradBuddy</li>
+        <li>PDF reader by Mozilla</li>
+        <li>Built for Cosmo Hacks 2026</li>
+        <li><a href="https://github.com/Volnikus/aidlens" target="_blank" rel="noopener">Source on GitHub</a></li>
+      </ul>
+    </div>
   </footer>
+  <script type="module" src="/scene.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
