@@ -27,7 +27,7 @@ AidLens is for high school seniors comparing offers, especially students who are
 
 ## What it does
 
-- **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
+- **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. The AI reads every letter twice. Where the two readings differ, the page asks the student which one is right, and it can show the line it read each amount from. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
 - **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals.
 - **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. When renewal terms are unclear, AidLens requests a second plan with that aid ending after the first year.
 - **Compare up to four offers.** Plans within budget appear first, then lower debt. Different states, majors or family contributions trigger a warning and suppress the lowest-debt label. The list lasts only while the page stays open.
@@ -47,6 +47,8 @@ On December 20, 2026, **all 24 fictional letters** passed every scored check thr
 
 Earlier runs missed semester sums by $40 to $160, so the reader now copies each term's amount and Rust adds them. Results still vary between runs: one run read a work-study line from a photo as a scholarship, and another misread a printed total. Check the figures against the original before relying on a plan.
 
+These scores come from a single reading. AidLens now adds a second one and compares the two. The first still sends the request that was scored, but the pair has not been scored on the live endpoint yet.
+
 The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 
 ### Checking the loan math
@@ -56,7 +58,7 @@ We independently recomputed the three saved sample plans with standard loan form
 ## How it works
 
 1. **Browser.** Plain HTML, CSS and JavaScript run without a build step. [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) renders PDFs locally. The browser resizes the pages before sending them.
-2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. [Rust checks](src/lib.rs) handle federal program names, refund signs and totals mistaken for balances. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
+2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs and totals mistaken for balances. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
 3. **Review.** [JavaScript rules](public/flags.js) calculate the price, identify issues and generate questions in the browser. Editing an amount does not send the letter back to Grok.
 4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income.
 
@@ -78,7 +80,7 @@ Open [localhost:8765](http://localhost:8765/). This serves the interface and sav
 
 ## Tests
 
-Run the 19 Rust tests and 15 Node tests from the repository root.
+Run the 45 Rust tests and 15 Node tests from the repository root.
 
 ```sh
 cargo test
