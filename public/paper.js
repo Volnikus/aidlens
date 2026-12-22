@@ -34,7 +34,7 @@ export const FACES = 21;
 export const STAMP_ROW = 182 / TH, STAMP_AT = 692 / TH; // a stamp's height on its sheet, and where it lands on a receipt
 
 const INK = '#1d2126', RED = '#c9261f', M = 40;
-const mono = (w, s) => `${w} ${s}px "Space Mono", monospace`, big = (s) => `800 ${s}px "Archivo", Arial, sans-serif`;
+const mono = (w, s) => `${w} ${s}px "JetBrains Mono", monospace`, big = (s) => `800 ${s}px "Sora", Arial, sans-serif`;
 
 export function print(c, k) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, TW, TH); c.textBaseline = 'alphabetic';

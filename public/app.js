@@ -545,8 +545,8 @@ function row(cells) {
 // ---------- the second reading ----------
 
 function question(text, answers) {
-  const box = Object.assign(document.createElement('div'), { className: 'look' });
-  const buttons = Object.assign(document.createElement('div'), { className: 'look-answers' });
+  const box = Object.assign(document.createElement('div'), { className: 'doubt' });
+  const buttons = Object.assign(document.createElement('div'), { className: 'doubt-answers' });
   buttons.append(...answers.map(([label, act]) => {
     const button = Object.assign(el('button', label), { type: 'button' });
     button.addEventListener('click', () => {
@@ -643,10 +643,10 @@ function renderLook() {
 }
 
 function nextLook() {
-  const next = $('.look button');
+  const next = $('.doubt button');
   if (!next) return $('#step2').focus({ preventScroll: true });
   next.focus({ preventScroll: true });
-  next.closest('.look').scrollIntoView({ block: 'center' });
+  next.closest('.doubt').scrollIntoView({ block: 'center' });
 }
 
 // typing the right value into the table answers the question too

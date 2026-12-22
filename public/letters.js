@@ -33,7 +33,7 @@ export const TESTS = [
 
 const INK = '#23272c', PALE = '#6d757c', PEN = '#d0231c';
 const COATS = ['#7d1d2b', '#1f3f73', '#1e5a45', '#5a3b7a', '#a24a16', '#25506b', '#6b1f3d', '#2f4a1f']; // letterhead colours
-const serif = (s, w = 400) => `${w} ${s}px Georgia, "Times New Roman", serif`, wide = (s) => `800 ${s}px "Archivo", Arial, sans-serif`;
+const serif = (s, w = 400) => `${w} ${s}px Georgia, "Times New Roman", serif`, wide = (s) => `800 ${s}px "Sora", Arial, sans-serif`;
 const usd = (n) => `$${Math.abs(n).toLocaleString('en-US')}`;
 
 export function letter(c, i, k = 1) {
