@@ -461,7 +461,7 @@ export function createStory({ gl, compile, buffer, faces, film, meshProg }) {
     AWARDS.forEach((_, i) => { const r = part(tour[i], s), on = r > 0.12, was = stamps[i]; stamps[i] = clamp(was + (on ? dt / 0.24 : -dt / 0.2)); if (was < 1 && stamps[i] === 1) kick[i] = 1; kick[i] *= exp(-dt * 9); if (stamps[i] >= 0.9) done = i + 1; });
     if (done !== tally) { tally = done; film.dispatchEvent(new CustomEvent('tally', { detail: done })); }
     // ticks on the test letters
-    const P = part(beats.proof, s), n = flip > 1 ? clamp((P - 0.3) / 0.42) * 24 : 0; checks.forEach((v, i) => { checks[i] = clamp(v + (i < n ? dt / 0.22 : -dt / 0.2)); });
+    const P = part(beats.proof, s), n = flip > 1 ? clamp((P - 0.3) / (phone ? 0.18 : 0.42)) * 24 : 0; checks.forEach((v, i) => { checks[i] = clamp(v + (i < n ? dt / 0.22 : -dt / 0.2)); });
     const ok = Math.floor(n); if (ok !== track.ok) { track.ok = ok; film.dispatchEvent(new CustomEvent('checked', { detail: ok })); }
     lifts.forEach((v, i) => { lifts[i] += ((i === openCard && part(beats.asks, s) > 0 && part(beats.asks, s) < 1 ? 1 : 0) - v) * min(1, dt * 7); });
 

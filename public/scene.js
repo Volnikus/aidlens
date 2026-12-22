@@ -310,7 +310,7 @@ function start() {
 
   // ---------- layout: positions are fractions of the hero, so the scene follows the page ----------
   const FOV = 0.44, KEY = norm([-0.42, 0.72, 0.55]);
-  let W = 1, H = 1, view = 5, phone = false, scale = min(devicePixelRatio || 1, 2), fanM = I(), fanS = 1, floorY = 0, blow = [-1, 0, 0], pivot = [0, 0, 0], drop = 3.4, path = null, enter = null, eyeZ = 10, lightVP = I(), tall = 1, story = null;
+  let W = 1, H = 1, view = 5, phone = false, scale = min(devicePixelRatio || 1, min(innerWidth, innerHeight) < 600 ? 1.75 : 2), fanM = I(), fanS = 1, floorY = 0, blow = [-1, 0, 0], pivot = [0, 0, 0], drop = 3.4, path = null, enter = null, eyeZ = 10, lightVP = I(), tall = 1, story = null;
   const CLIPLEN = 4.2; // from the pivot, above the page, down to the clip
   const spot = (x, y, z = 0) => { const k = (eyeZ - z) / eyeZ; return [(x - 0.5) * view * (W / H) * k, (0.5 - y * tall) * view * k, z]; }; // y counts from the top of the hero
   const size = () => {

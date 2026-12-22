@@ -22,6 +22,7 @@ const AID_KINDS = {
   other: 'Other',
 };
 const RENEWS = { true: 'Yes', false: 'No', null: 'Not stated' };
+const REPEATS = { true: 'every year', false: 'first year only', null: 'not clear if it repeats' };
 const STATES = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
   DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
@@ -50,6 +51,10 @@ let openAtFirst = 0; // places where the two readings of this letter differed
 let showLines = false; // the letter's own words under each line
 let offers = []; // letters added to the comparison; kept only while the page is open
 let gapBar = null; // the price bar whose parts shove each other
+let briefs = []; // on a phone every line of the letter is one row of text until it is tapped
+const editing = new WeakSet(); // the lines that are open for editing there
+const unfolded = new Map(); // cards the student opened or closed on a phone, by title
+const phone = matchMedia('(max-width: 640px)');
 const MAX_OFFERS = 4;
 const amount = (v) => (typeof v === 'number' ? money(v) : '—');
 
@@ -220,6 +225,7 @@ function emptyLetter() {
 
 function load(data) {
   letter = data;
+  unfolded.clear();
   openAtFirst = openCount(letter);
   collegeOverride = null;
   sampleShown = null;
@@ -398,8 +404,9 @@ function showPlan(view) {
   $('#plan-fixes').replaceChildren(
     ...fixes.map((f) => {
       const card = Object.assign(document.createElement('div'), { className: 'fix' });
-      card.append(el('strong', f.title ?? ''), el('p', [f.body, f.amount].filter(Boolean).join(' ')));
-      return card;
+      const title = el('strong', f.title ?? '');
+      card.append(title, el('p', [f.body, f.amount].filter(Boolean).join(' ')));
+      return fold(card, title);
     }),
   );
   $('#plan-fixes-box').hidden = !fixes.length;
@@ -605,6 +612,36 @@ function row(cells) {
   return tr;
 }
 
+// The fields of one line need three rows on a phone, so there the line is plain text and opens when it is tapped.
+function editable(cells, item, kinds) {
+  const fields = Object.assign(row(cells), { className: 'fields' });
+  const brief = Object.assign(document.createElement('tr'), { className: 'brief' });
+  const button = Object.assign(document.createElement('button'), { type: 'button' });
+  const what = document.createElement('span');
+  const sum = document.createElement('b');
+  const show = (on) => {
+    (on ? editing.add(item) : editing.delete(item));
+    fields.classList.toggle('editing', on);
+    button.setAttribute('aria-expanded', String(on));
+  };
+  button.append(what, sum);
+  button.addEventListener('click', () => show(!editing.has(item)));
+  const td = brief.insertCell();
+  td.colSpan = cells.length;
+  td.append(button);
+  briefs.push(() => {
+    const free = item.kind === 'grant' || item.kind === 'scholarship';
+    what.replaceChildren(item.label || 'New line');
+    if (kinds === AID_KINDS) {
+      button.className = free ? 'free' : item.kind === 'work_study' ? 'work' : item.kind === 'other' ? '' : 'loan';
+      what.append(el('small', free ? `${kinds[item.kind]}, ${REPEATS[item.renewable]}` : kinds[item.kind]));
+    }
+    sum.textContent = money(item.amount);
+  });
+  show(editing.has(item) || !item.label || !item.amount);
+  return [brief, fields];
+}
+
 // ---------- the second reading ----------
 
 function question(text, answers) {
@@ -717,7 +754,7 @@ function typed(table, item, part) {
   if (!item.other || !(part in item.other)) return;
   settle(item, part);
   const [list, kinds] = table === 'costs' ? [letter.costs, COST_KINDS] : [letter.aid, AID_KINDS];
-  const line = $(`#${table} tbody`).querySelectorAll('tr:not(.open, .printed)')[list.indexOf(item)];
+  const line = $(`#${table} tbody`).querySelectorAll('.fields')[list.indexOf(item)];
   let row = line.nextElementSibling;
   if (row?.matches('.printed')) row = row.nextElementSibling;
   if (item.other) row.replaceWith(under(table, lineQuestion(item, list, kinds), 'open'));
@@ -727,27 +764,28 @@ function typed(table, item, part) {
 
 function renderTables() {
   $('#college').value = letter.college_name;
+  briefs = [];
   $('#costs tbody').replaceChildren(
     ...letter.costs.flatMap((c, i) => [
-      row([
+      ...editable([
         field('text', c.label, `Cost ${i + 1} name`, (v) => { c.label = v; renderSummary(); }),
         field('number', c.amount, `Cost ${i + 1} amount`, (v) => { c.amount = v; typed('costs', c, 'amount'); renderSummary(); }),
         choice(COST_KINDS, c.kind, `Cost ${i + 1} type`, (v) => { c.kind = v; typed('costs', c, 'kind'); renderSummary(); }),
         removeButton(`Remove cost ${i + 1}`, () => { letter.costs.splice(i, 1); renderTables(); $('#add-cost').focus(); }),
-      ]),
+      ], c, COST_KINDS),
       ...notesUnder('costs', c, letter.costs, COST_KINDS),
     ]),
     ...extraRows('costs', letter.check?.extra_costs, letter.costs),
   );
   $('#aid tbody').replaceChildren(
     ...letter.aid.flatMap((a, i) => [
-      row([
+      ...editable([
         field('text', a.label, `Aid ${i + 1} name`, (v) => { a.label = v; renderSummary(); }),
         field('number', a.amount, `Aid ${i + 1} amount`, (v) => { a.amount = v; typed('aid', a, 'amount'); renderSummary(); }),
         choice(AID_KINDS, a.kind, `Aid ${i + 1} type`, (v) => { a.kind = v; typed('aid', a, 'kind'); renderSummary(); }),
         choice(RENEWS, a.renewable, `Aid ${i + 1} renews every year`, (v) => { a.renewable = JSON.parse(v); typed('aid', a, 'renewable'); renderSummary(); }),
         removeButton(`Remove aid ${i + 1}`, () => { letter.aid.splice(i, 1); renderTables(); $('#add-aid').focus(); }),
-      ]),
+      ], a, AID_KINDS),
       ...notesUnder('aid', a, letter.aid, AID_KINDS),
     ]),
     ...extraRows('aid', letter.check?.extra_aid, letter.aid),
@@ -765,7 +803,26 @@ function metric(label, value, className = '', note = '') {
   return group;
 }
 
+// On a phone a long card shows its title and opens when it is tapped.
+function fold(card, title, open = false) {
+  if (!phone.matches) return card;
+  const button = Object.assign(el('button', title.textContent), { type: 'button' });
+  const show = (on) => {
+    card.classList.toggle('folded', !on);
+    button.setAttribute('aria-expanded', String(on));
+  };
+  button.addEventListener('click', () => {
+    const on = card.classList.contains('folded');
+    unfolded.set(button.textContent, on);
+    show(on);
+  });
+  title.replaceChildren(button);
+  show(unfolded.get(button.textContent) ?? open);
+  return card;
+}
+
 function renderSummary() {
+  briefs.forEach((write) => write());
   const sum = (items, keep) => items.filter(keep).reduce((total, x) => total + x.amount, 0);
   const free = sum(letter.aid, (a) => a.kind === 'grant' || a.kind === 'scholarship');
   const earn = sum(letter.aid, (a) => a.kind === 'work_study');
@@ -845,15 +902,16 @@ function renderFlags() {
   const n = flags.length;
   $('#flags-title').textContent = n ? `${n} ${n === 1 ? 'catch' : 'catches'} in this letter` : 'Catches in this letter';
   $('#flags').replaceChildren(
-    ...flags.map((f) => {
+    ...flags.map((f, i) => {
       const item = Object.assign(document.createElement('li'), { className: `flag ${f.level}` });
+      const title = el('strong', f.title);
       // the level is in the words too, not only in the color
       item.append(
         el('span', f.level === 'danger' ? 'Red flag' : 'Watch out'),
-        el('strong', f.title),
+        title,
         el('p', f.detail),
       );
-      return item;
+      return fold(item, title, i === 0);
     }),
   );
   const blank = !letter.costs.some((c) => c.amount > 0) && !letter.aid.some((a) => a.amount > 0);
@@ -947,21 +1005,25 @@ if ($('#file')) {
   });
 }
 
-// The step list says which step you are on, for screen readers too (the colour comes from CSS).
-const steps = document.querySelectorAll('.steps li');
+// The step list links to the steps that are ready and says which one is on screen (the colours come from CSS).
+const steps = [...document.querySelectorAll('.steps a')];
 if (steps.length) {
-  const markStep = () => {
-    const at = !$('#compare').hidden ? 3 : !$('#plan-result').hidden ? 2 : !$('#review').hidden ? 1 : 0;
-    steps.forEach((li, i) => (i === at ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')));
+  const parts = [$('.start'), $('#review'), $('#plan'), $('#compare')];
+  const seen = new Set();
+  const mark = () => {
+    const at = parts.findLastIndex((part) => seen.has(part) && !part.hidden);
+    steps.forEach((a, i) => {
+      if (parts[i].hidden) a.removeAttribute('href');
+      else a.href = `#${parts[i].id}`;
+      if (i === Math.max(0, at)) a.setAttribute('aria-current', 'step');
+      else a.removeAttribute('aria-current');
+    });
   };
-  markStep();
-  new MutationObserver(markStep).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
+  const eye = new IntersectionObserver((list) => {
+    for (const e of list) seen[e.isIntersecting ? 'add' : 'delete'](e.target);
+    if (seen.size) mark();
+  }, { rootMargin: '-50% 0px -49% 0px' });
+  parts.forEach((part) => eye.observe(part));
+  mark();
+  new MutationObserver(mark).observe(document.querySelector('main'), { attributes: true, attributeFilter: ['hidden'], subtree: true });
 }
-
-// Set pieces that play once, when they first come into view. Nothing waits hidden for them.
-for (const piece of document.querySelectorAll('.debts')) {
-  [...piece.querySelectorAll('li')].forEach((li, i) => li.style.setProperty('--i', i));
-  whenSeen(piece, () => piece.classList.add('play'));
-}
-const bar = document.querySelector('.pricebar');
-if (bar) rivals(bar, [['letter', 9900 / 23900], ['loans', 11500 / 23900], ['work', 2500 / 23900]]);
