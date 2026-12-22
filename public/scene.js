@@ -2,144 +2,16 @@
 // campus job) and the price climbs from the letter's $9,900 to the real $23,900, printed on the sheet left behind.
 // Plain WebGL2 with a small cloth simulation: no libraries, nothing downloaded besides this file.
 
+import { sin, cos, sqrt, abs, min, max, PI, hypot, exp, clamp, mix, smooth, rnd, reseed, cross, norm, sub, I, mul, T, S, RX, RY, RZ, chain, at, turn, persp, ortho, look, curve, bends, STEEL, SATIN, WIRE, DARK, MOTOR, RUBBER, CABLE, SCRAP, Mesh, COMMON } from '/gl.js';
+import { AWARDS, LETTER_PRICE, TORN, TW, TH, FACES, print, usd } from '/paper.js';
+import { createStory } from '/story.js';
+import { wire } from '/film.js';
+
+const film = document.querySelector('.film');
 const hero = document.querySelector('.hero');
 const canvas = hero?.querySelector('.scene');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-
-// ---------- the letter's figures (public/samples/letter-1.json and plan-1.json) ----------
-const LETTER_PRICE = 9900;
-const TORN = [
-  { name: ['Direct', 'Subsidized', 'Award'], amount: 3500, stamp: 'Loan', note: 'You pay it back' },
-  { name: ['Direct', 'Unsubsidized', 'Award'], amount: 2000, stamp: 'Loan', note: 'You pay it back' },
-  { name: ['Parent', 'PLUS', 'Award'], amount: 6000, stamp: 'Loan', note: 'Your parents pay it back' },
-  { name: ['Federal', 'Work-Study'], amount: 2500, stamp: 'A job', note: 'You earn it on campus' },
-];
-const LISTS = [
-  { title: 'Real price', rows: [['Total cost', '33,950'], ['Grants', '-8,300'], ['Scholarship', '-1,750']], total: '$23,900', foot: 'One year' },
-  { title: 'Total cost', rows: [['Tuition, fees', '17,850'], ['Housing, food', '12,400'], ['Books, travel', '1,900'], ['Personal', '1,800']], total: '$33,950', foot: 'One year' },
-  { title: 'Free money', rows: [['Pell Grant', '5,200'], ['State Grant', '3,100'], ['U Promise', '1,750']], total: '$10,050', foot: 'Never paid back' },
-  { title: 'Four years', rows: [['Borrowed', '92,471'], ['Per month', '~1,360']], total: '$175,373', foot: 'Repaid in total, estimate' },
-];
-const usd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
-
-// ---------- small maths ----------
-const { sin, cos, sqrt, abs, min, max, PI, hypot, exp } = Math;
-const clamp = (x, a = 0, b = 1) => min(max(x, a), b);
-const mix = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-let seed = 7; // seeded, so every visit gets the same well-behaved flight
-const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + ((seed - 1) / 2147483646) * (b - a); };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-
-const I = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const mul = (a, b) => {
-  const o = new Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  return o;
-};
-const T = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
-const S = (s) => [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
-const RX = (a) => [1, 0, 0, 0, 0, cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1];
-const RY = (a) => [cos(a), 0, -sin(a), 0, 0, 1, 0, 0, sin(a), 0, cos(a), 0, 0, 0, 0, 1];
-const RZ = (a) => [cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const chain = (...m) => m.reduce(mul);
-const at = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
-const turn = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0] + m[5] * p[1] + m[9] * p[2], m[2] * p[0] + m[6] * p[1] + m[10] * p[2]];
-const persp = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
-const ortho = (w, h, n, f) => [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, 2 / (n - f), 0, 0, 0, (f + n) / (n - f), 1];
-const look = (e, c, u) => {
-  const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
-  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
-};
-// Catmull-Rom through points; u in 0..1
-const curve = (pts) => (u) => {
-  const n = pts.length - 1, f = clamp(u) * n, i = min(n - 1, Math.floor(f)), t = f - i;
-  const a = pts[max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[min(n, i + 2)];
-  return b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
-};
-// straight tubes joined by bends of radius r, the way a pipe is bent
-const bends = (pts, r, n = 9) => {
-  const out = [pts[0]];
-  for (let i = 1; i < pts.length - 1; i++) {
-    const p = pts[i], a = norm(sub(pts[i - 1], p)), b = norm(sub(pts[i + 1], p));
-    for (let k = 0; k <= n; k++) {
-      const t = k / n, q = (1 - t) ** 2, w = 2 * t * (1 - t), e = t * t;
-      out.push(p.map((_, j) => q * (p[j] + a[j] * r) + w * p[j] + e * (p[j] + b[j] * r)));
-    }
-  }
-  out.push(pts[pts.length - 1]);
-  return out;
-};
-
-// ---------- geometry ----------
-// material: r g b metal rough
-const STEEL = [0.78, 0.82, 0.86, 1, 0.16];
-const SATIN = [0.7, 0.74, 0.79, 1, 0.36];
-const WIRE = [0.72, 0.77, 0.82, 1, 0.24];
-const DARK = [0.022, 0.027, 0.034, 0, 0.24];
-const MOTOR = [0.05, 0.058, 0.07, 0, 0.42];
-const RUBBER = [0.02, 0.021, 0.024, 0, 0.75];
-const CABLE = [0.36, 0.39, 0.43, 1, 0.42];
-const SCRAP = [0.8, 0.82, 0.84, 0, 0.9];
-
-class Mesh {
-  constructor() { this.v = []; this.m = I(); }
-  put(p, n, c) { const a = at(this.m, p), b = norm(turn(this.m, n)); this.v.push(a[0], a[1], a[2], b[0], b[1], b[2], ...c); }
-  grid(nu, nv, fn, c) { // fn(i, j) -> [position, normal]
-    const g = [];
-    for (let i = 0; i <= nu; i++) { g.push([]); for (let j = 0; j <= nv; j++) g[i].push(fn(i, j)); }
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-      for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) this.put(g[a][b][0], g[a][b][1], c);
-    }
-  }
-  ring(R, z, r, c, seg = 88, side = 6) {
-    this.grid(seg, side, (i, j) => {
-      const a = (i / seg) * 2 * PI, b = (j / side) * 2 * PI, k = R + r * cos(b);
-      return [[k * cos(a), k * sin(a), z + r * sin(b)], [cos(a) * cos(b), sin(a) * cos(b), sin(b)]];
-    }, c);
-  }
-  tube(pts, r, c, side = 8) {
-    const n = pts.length - 1, frames = [];
-    let u = null;
-    for (let i = 0; i <= n; i++) {
-      const t = norm(sub(pts[min(n, i + 1)], pts[max(0, i - 1)]));
-      if (!u) u = norm(cross(t, abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
-      const d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2];
-      u = norm([u[0] - d * t[0], u[1] - d * t[1], u[2] - d * t[2]]);
-      frames.push([u, cross(t, u)]);
-    }
-    this.grid(n, side, (i, j) => {
-      const b = (j / side) * 2 * PI, [x, y] = frames[i], q = x.map((v, k) => v * cos(b) + y[k] * sin(b));
-      return [pts[i].map((v, k) => v + q[k] * r), q];
-    }, c);
-  }
-  lathe(prof, c, seg = 48) { // [radius, z] pairs turned round z
-    for (let i = 0; i < prof.length - 1; i++) {
-      const [r0, z0] = prof[i], [r1, z1] = prof[i + 1], n = norm([z0 - z1, r1 - r0, 0]);
-      this.grid(1, seg, (k, j) => {
-        const a = (j / seg) * 2 * PI, r = k ? r1 : r0, z = k ? z1 : z0;
-        return [[r * cos(a), r * sin(a), z], [-n[0] * cos(a), -n[0] * sin(a), n[1]]];
-      }, c);
-    }
-  }
-  sheet(nu, nv, fn, c) { // a bent surface; normals come from its neighbours
-    const e = 1e-3;
-    this.grid(nu, nv, (i, j) => {
-      const u = i / nu, v = j / nv;
-      return [fn(u, v), norm(cross(sub(fn(u + e, v), fn(u - e, v)), sub(fn(u, v + e), fn(u, v - e))))];
-    }, c);
-  }
-  prism(prof, x0, x1, c) { // a closed [z, y] outline pushed along x
-    const n = prof.length;
-    for (let i = 0; i < n; i++) {
-      const a = prof[i], b = prof[(i + 1) % n], q = norm([0, b[0] - a[0], -(b[1] - a[1])]).map((v) => -v);
-      this.grid(1, 1, (k, j) => { const p = j ? b : a; return [[k ? x1 : x0, p[1], p[0]], q]; }, c);
-      for (const [x, s] of [[x0, -1], [x1, 1]]) for (const p of [prof[0], a, b]) this.put([x, p[1], p[0]], [s, 0, 0], c);
-    }
-  }
-}
+const low = matchMedia('(max-height: 520px)'); // a phone on its side, or a page zoomed far in: no room for the film
 
 const HEAD = RX(-0.1); // the fan looks up a touch
 const FLOOR = -1.5; // where its feet stand, in fan units
@@ -225,31 +97,6 @@ function buildClip() {
 }
 
 // ---------- shaders ----------
-const COMMON = `#version 300 es
-precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-uniform vec3 uEye, uKeyDir; uniform float uLight; uniform sampler2DShadow uShadow;
-float panel(vec3 d, vec3 c, vec3 u, vec2 s, float r) { // a softbox seen in a reflection
-  float k = dot(d, c); if (k <= 0.02) return 0.;
-  vec3 p = d / k; vec2 q = vec2(dot(p, cross(u, c)), dot(p, u)); float e = mix(.05, 1.1, r);
-  vec2 a = smoothstep(s + e, s - e * .7, abs(q)); return a.x * a.y / (1. + .7 * r);
-}
-vec3 room(vec3 d, float r) { // a dark navy studio: big light above left, cold strips either side
-  vec3 c = mix(vec3(.014, .026, .042), vec3(.075, .125, .18), smoothstep(-.7, 1., d.y));
-  c += vec3(.03, .1, .15) * exp(-pow((d.y + .08) * mix(5., 1.6, r), 2.));
-  c += vec3(3.3, 3.6, 3.9) * panel(d, normalize(vec3(-.42, .72, .55)), vec3(0., .607, -.794), vec2(.55, .4), r);
-  c += vec3(.9, 1.7, 2.1) * panel(d, normalize(vec3(-.95, .05, .1)), vec3(0., 1., 0.), vec2(.18, 1.3), r);
-  c += vec3(.8, 1.35, 1.9) * panel(d, normalize(vec3(.86, .16, -.42)), vec3(0., 1., 0.), vec2(.3, 1.2), r);
-  c += vec3(1.05, 1.12, 1.18) * panel(d, normalize(vec3(-.2, .16, .96)), vec3(0., 1., 0.), vec2(.95, .3), r);
-  return c;
-}
-float lit(vec4 s) {
-  vec3 p = s.xyz / s.w * .5 + .5; if (any(lessThan(p, vec3(0.))) || any(greaterThan(p, vec3(1.)))) return 1.;
-  float t = 1. / 1536., a = 0.; p.z -= .0016;
-  a += texture(uShadow, p); a += texture(uShadow, p + vec3(t, t * .4, 0.) * 1.6); a += texture(uShadow, p + vec3(-t * .4, t, 0.) * 1.6);
-  a += texture(uShadow, p + vec3(-t, -t * .4, 0.) * 1.6); a += texture(uShadow, p + vec3(t * .4, -t, 0.) * 1.6); return a * .2;
-}
-vec3 film(vec3 x) { x *= uLight; x = x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14); return pow(clamp(x, 0., 1.), vec3(1. / 2.2)); }
-`;
 const SH = {
   mesh: [`#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in float aR;
@@ -288,11 +135,11 @@ layout(location=0) in vec3 aP; uniform mat4 uVP, uM; void main() { gl_Position =
 precision mediump float; void main() {}`],
   floor: [`#version 300 es
 layout(location=0) in vec3 aP; uniform mat4 uVP, uL; out vec3 vP; out vec4 vS; void main() { vP = aP; vS = uL * vec4(aP, 1.); gl_Position = uVP * vec4(aP, 1.); }`, `${COMMON}
-in vec3 vP; in vec4 vS; uniform vec4 uFan; out vec4 o;
+in vec3 vP; in vec4 vS; uniform vec4 uFan; uniform float uAlpha; out vec4 o;
 void main() { vec2 q = (vP.xz - uFan.xy) / uFan.z; float r = length(q * vec2(.8, 1.));
   float shade = (1. - lit(vS)) * .5 * smoothstep(3.4, .8, r) + .5 * exp(-r * r * 1.1);
   vec3 pool = vec3(.02, .075, .105) * exp(-r * r * .35) * uLight; shade = clamp(shade, 0., .8);
-  o = vec4(pool * (1. - shade), shade); }`],
+  o = vec4(pool * (1. - shade), shade) * uAlpha; }`],
   wind: [`#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aD; layout(location=2) in vec4 aU; // along, side, seed, width
 uniform mat4 uVP; uniform vec3 uEye; out vec4 vU; void main() { vec3 s = normalize(cross(aD, uEye - aP)); vU = aU; gl_Position = uVP * vec4(aP + s * aU.y * aU.w, 1.); }`, `#version 300 es
@@ -301,47 +148,6 @@ void main() { float e = 1. - abs(vU.y); float w = fract(vU.x * 1.15 - uTime * (.
   float a = e * e * smoothstep(0., .5, w) * smoothstep(1., .72, w) * smoothstep(0., .07, vU.x) * smoothstep(1., .5, vU.x) * uWind;
   a *= .16 + .16 * fract(vU.z * 13.); o = vec4(vec3(.55, .84, .95) * a, 0.); }`],
 };
-
-// ---------- receipts, printed on a 2D canvas ----------
-const TW = 512, TH = 912;
-function print(ctx, k) {
-  const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, TW, TH);
-  const tear = (y, d) => { for (let i = 0; i <= 32; i++) c.lineTo(d > 0 ? (i / 32) * TW : TW - (i / 32) * TW, y + (i % 2 ? 0 : 13) * (d > 0 ? 1 : -1)); };
-  c.beginPath(); c.moveTo(0, 13); tear(2, 1); c.lineTo(TW, TH - 13); tear(TH - 2, -1); c.closePath(); c.clip();
-  const g = c.createLinearGradient(0, 0, TW, TH); g.addColorStop(0, '#fbfaf7'); g.addColorStop(1, '#eeeeec'); c.fillStyle = g; c.fillRect(0, 0, TW, TH);
-  const INK = '#1d2126', RED = '#c9261f', M = 40, mono = (w, s) => `${w} ${s}px "Space Mono", monospace`, big = (s) => `800 ${s}px "Archivo", Arial, sans-serif`;
-  const text = (s, x, y, font, color = INK, al = 'left') => { c.font = font; c.fillStyle = color; c.textAlign = al; c.fillText(s, x, y); };
-  const fit = (s, x, y, size, w, color, al) => { let z = size; do { c.font = big(z); z -= 3; } while (c.measureText(s).width > w && z > 20); text(s, x, y, big(z + 3), color, al); };
-  const rule = (y, dash) => { c.strokeStyle = INK; c.lineWidth = 3; c.setLineDash(dash ? [11, 9] : []); c.beginPath(); c.moveTo(M, y); c.lineTo(TW - M, y); c.stroke(); c.setLineDash([]); };
-  const bars = (y, h, s) => { let x = M; seed = s; c.fillStyle = INK; while (x < TW - M - 8) { const w = 2 + Math.floor(rnd(0, 4)) * 2; c.fillRect(x, y, w, h); x += w + 3 + Math.floor(rnd(0, 3)) * 2; } };
-  c.textBaseline = 'alphabetic';
-  text('AID OFFER 2027-2028', TW / 2, 176, mono(700, 27), INK, 'center');
-  text('SAMPLE LETTER', TW / 2, 212, mono(400, 24), INK, 'center');
-  rule(240, true);
-  if (k < TORN.length) {
-    const r = TORN[k];
-    r.name.forEach((w, i) => fit(w, M, 312 + i * 62, 60, TW - 2 * M));
-    const y = 312 + r.name.length * 62;
-    rule(y - 14, true);
-    fit(usd(r.amount), M, y + 98, 112, TW - 2 * M);
-    c.save(); c.translate(TW / 2, y + 198); c.rotate(-0.09); c.globalAlpha = 0.92; c.strokeStyle = RED; c.lineWidth = 7;
-    c.strokeRect(-190, -54, 380, 108); fit(r.stamp.toUpperCase(), 0, 28, 80, 330, RED, 'center'); c.restore();
-    text(r.note.toUpperCase(), TW / 2, y + 308, mono(700, 25), INK, 'center');
-  } else {
-    const r = LISTS[k - TORN.length];
-    fit(r.title, M, 316, 70, TW - 2 * M);
-    r.rows.forEach(([a, b], i) => { const y = 376 + i * 46; text(a.toUpperCase(), M, y, mono(400, 28)); text(b, TW - M, y, mono(700, 28), INK, 'right'); });
-    const y = 376 + r.rows.length * 46;
-    rule(y - 12); rule(y - 3);
-    fit(r.total, M, y + 108, 116, TW - 2 * M, k === TORN.length ? RED : INK);
-    text(r.foot.toUpperCase(), M, y + 158, mono(700, 25));
-  }
-  bars(TH - 132, 78, 31 + k * 97);
-  // thermal print is never perfect: a few pale feed lines
-  seed = 5 + k * 13; c.globalAlpha = 0.05; c.fillStyle = '#fff';
-  for (let i = 0; i < 26; i++) c.fillRect(0, rnd(0, TH), TW, rnd(1, 5));
-  c.globalAlpha = 1;
-}
 
 // ---------- cloth: every receipt is a sheet of points held together by paper-stiff links ----------
 const NX = 9, NY = 17, NV = NX * NY, PW = 0.84, PH = (PW * TH) / TW;
@@ -394,7 +200,7 @@ class Sheet {
 
 // ---------- the scene ----------
 function start() {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, stencil: true, powerPreference: 'high-performance' });
   if (!gl) return false;
 
   const compile = ([vs, fs]) => {
@@ -426,19 +232,19 @@ function start() {
   let ground = null, ribbons = null;
 
   // printed faces
-  const FACES = TORN.length + LISTS.length, faces = gl.createTexture();
+  const faces = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces);
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, TW, TH, FACES);
   const pad = Object.assign(document.createElement('canvas'), { width: TW, height: TH }), pen = pad.getContext('2d', { willReadFrequently: true });
-  const printAll = () => {
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    for (let k = 0; k < FACES; k++) { pen.save(); print(pen, k); pen.restore(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, TW, TH, 1, gl.RGBA, gl.UNSIGNED_BYTE, pad); }
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    const ext = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (ext) gl.texParameteri(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, w, gl.CLAMP_TO_EDGE);
-  };
+  const stick = (k) => { gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); pen.save(); print(pen, k); pen.restore(); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, TW, TH, 1, gl.RGBA, gl.UNSIGNED_BYTE, pad); };
+  const finish = () => { gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); };
+  const printAll = () => { for (let k = 0; k < FACES; k++) stick(k); finish(); };
+  {
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic'), kind = gl.TEXTURE_2D_ARRAY;
+    if (ext) gl.texParameteri(kind, ext.TEXTURE_MAX_ANISOTROPY_EXT, min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(kind, w, gl.CLAMP_TO_EDGE);
+  }
 
   // shadow map
   const MAP = 1536, map = gl.createTexture(), depthTarget = gl.createFramebuffer();
@@ -451,14 +257,15 @@ function start() {
 
   // ---------- layout: positions are fractions of the hero, so the scene follows the page ----------
   const FOV = 0.44, KEY = norm([-0.42, 0.72, 0.55]);
-  let W = 1, H = 1, view = 5, phone = false, scale = min(devicePixelRatio || 1, 2), fanM = I(), fanS = 1, floorY = 0, blow = [-1, 0, 0], pivot = [0, 0, 0], drop = 3.4, path = null, enter = null, eyeZ = 10, lightVP = I();
+  let W = 1, H = 1, view = 5, phone = false, scale = min(devicePixelRatio || 1, 2), fanM = I(), fanS = 1, floorY = 0, blow = [-1, 0, 0], pivot = [0, 0, 0], drop = 3.4, path = null, enter = null, eyeZ = 10, lightVP = I(), tall = 1, story = null;
   const CLIPLEN = 4.2; // from the pivot, above the page, down to the clip
-  const spot = (x, y, z = 0) => { const k = (eyeZ - z) / eyeZ; return [(x - 0.5) * view * (W / H) * k, (0.5 - y) * view * k, z]; };
+  const spot = (x, y, z = 0) => { const k = (eyeZ - z) / eyeZ; return [(x - 0.5) * view * (W / H) * k, (0.5 - y * tall) * view * k, z]; }; // y counts from the top of the hero
   const size = () => {
     const r = canvas.getBoundingClientRect(); W = max(1, r.width); H = max(1, r.height);
     canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
     phone = W / H < 0.95;
-    view = phone ? max(6.6, 3.55 / (W / H)) : max(5, 7.6 / (W / H)); // world height of the picture
+    const hh = max(H, hero.offsetHeight); tall = hh / H;
+    view = (phone ? max(6.6, 3.55 / (W / hh)) : max(5, 7.6 / (W / hh))) / tall; // world height of the picture
     eyeZ = view / 2 / Math.tan(FOV / 2);
     // on narrower desktops the clip steps right, out of the way of the words
     const room = hero.querySelector('.lede')?.getBoundingClientRect(), clipX = clamp(((room ? room.right - r.left : 0) + 56 + (0.95 * H) / view) / W, 0.553, 0.645);
@@ -473,13 +280,13 @@ function start() {
     path = curve(P.map((p) => spot(...p)));
     const Q = phone ? [[0.62, 0.36, -0.7], [0.58, 0.58, -0.75], [0.46, 0.76, -0.6], ...P.slice(1)] : [[clipX + 0.12, -0.2, -0.6], [clipX + 0.11, 0.2, -0.7], [clipX + 0.07, 0.5, -0.75], [clipX, 0.69, -0.45], ...P.slice(1)];
     enter = curve(Q.map((p) => spot(...p)));
-    const mid = [mix(pivot[0], at0[0], 0.55), floorY + view * 0.36, 0], far = 9;
+    const mid = [mix(pivot[0], at0[0], 0.55), floorY + view * tall * 0.36, 0], far = 9;
     lightVP = mul(ortho(phone ? 2.9 : 3.9, 3.1, 1, 18), look(mid.map((v, i) => v + KEY[i] * far), mid, [0, 1, 0]));
 
     const g = [], y = floorY, a = 9; for (const [x, z] of [[-a, -4], [a, -4], [a, 3.4], [-a, -4], [a, 3.4], [-a, 3.4]]) g.push(x, y, z);
     if (ground) gl.deleteVertexArray(ground.vao); ground = buffer(new Float32Array(g), [3]);
     // wisps of air: from the grille, round the clip, along the receipts' way out
-    const w = []; seed = 41;
+    const w = []; reseed(41);
     for (let i = 0; i < (phone ? 12 : 22); i++) {
       const a0 = rnd(0, 2 * PI), r0 = sqrt(rnd(0.05, 0.8)), s = rnd(), from = at(fanM, [r0 * cos(a0), r0 * sin(a0), 0.42]), o = [rnd(-0.3, 0.3), rnd(-0.55, 0.6), rnd(-0.6, 0.3)];
       const pts = [from, from.map((v, k) => v + blow[k] * 0.55 + (k ? 0 : -0.25)), ...[0.02, 0.2, 0.38, 0.56, 0.75].map((u) => path(u).map((v, k) => v + o[k] * (1.25 - u * 0.5) + (k === 1 ? 0.55 * (1 - u) : 0)))];
@@ -490,6 +297,7 @@ function start() {
       }
     }
     if (ribbons) gl.deleteVertexArray(ribbons.vao); ribbons = buffer(new Float32Array(w), [3, 3, 4]);
+    story?.size({ W, H, view, eyeZ, phone });
   };
 
   // ---------- state ----------
@@ -507,7 +315,7 @@ function start() {
     return at(clipM, [x * c - y * d, -0.27 + x * d + y * c, (3 - s.layer) * 0.011]);
   };
   const reset = () => {
-    seed = 7; stack = []; air = []; holdClip();
+    reseed(7); stack = []; air = []; holdClip();
     const leans = [-0.06, 0.09, -0.12, 0.05, -0.02, 0.13, -0.15];
     [0, 1, 2, 3, 4, 5, 6].forEach((face, k) => {
       const s = new Sheet(face); s.layer = k; s.lean = leans[k]; s.pin = JAWS;
@@ -523,7 +331,7 @@ function start() {
   const tear = () => { // the front sheet lets go
     const s = stack.shift(); if (!s) return;
     release(s, path, 0); swingV += 0.35;
-    const t = TORN[told]; told++; if (t) climb(t.amount);
+    const t = AWARDS[TORN[told]]; told++; if (t) climb(t.amount);
   };
 
 
@@ -619,7 +427,7 @@ function start() {
   const use = (p, vp) => {
     gl.useProgram(p.p); const { u } = p;
     if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, vp); if (u.uL) gl.uniformMatrix4fv(u.uL, false, lightVP);
-    if (u.uEye) gl.uniform3f(u.uEye, ex, ey, eyeZ); if (u.uKeyDir) gl.uniform3fv(u.uKeyDir, KEY); if (u.uLight) gl.uniform1f(u.uLight, light);
+    if (u.uEye) gl.uniform3fv(u.uEye, eye); if (u.uKeyDir) gl.uniform3fv(u.uKeyDir, KEY); if (u.uLight) gl.uniform1f(u.uLight, light);
     if (u.uShadow) gl.uniform1i(u.uShadow, 1); if (u.uInk) gl.uniform1i(u.uInk, 0); if (u.uFloor) gl.uniform1f(u.uFloor, floorY); if (u.uMirror) gl.uniform1f(u.uMirror, 0); if (u.uAlpha) gl.uniform1f(u.uAlpha, 1);
     return u;
   };
@@ -627,32 +435,38 @@ function start() {
   const spin = (a) => chain(fanM, HEAD, RZ(a));
   const drawPapers = (n) => { gl.bindVertexArray(papers.vao); gl.drawElements(gl.TRIANGLES, n * (NX - 1) * (NY - 1) * 6, gl.UNSIGNED_SHORT, 0); };
 
-  const render = (dt) => {
+  let eye = [0, 0, 10];
+  const fanShot = (dt) => { // the fan and everything it blows; only while the hero is in the window
     const all = [...stack, ...air].slice(0, MOST); let o = 0;
     for (const s of all) { s.normals(); for (let k = 0; k < NV; k++) { const i = k * 3; ink[o++] = s.p[i]; ink[o++] = s.p[i + 1]; ink[o++] = s.p[i + 2]; ink[o++] = s.n[i]; ink[o++] = s.n[i + 1]; ink[o++] = s.n[i + 2]; ink[o++] = (k % NX) / (NX - 1); ink[o++] = ((k / NX) | 0) / (NY - 1); ink[o++] = s.face + (s.pin ? stack.indexOf(s) * 0.05 : 0); } }
     gl.bindBuffer(gl.ARRAY_BUFFER, papers.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, ink, 0, o);
     moveBits(dt); gl.bindBuffer(gl.ARRAY_BUFFER, bitBuf.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bitData);
+    shadows(() => { const u = use(prog.depth, lightVP); draw(fan, u, fanM); draw(rotor, u, spin(angle)); draw(clip, u, clipM); gl.uniformMatrix4fv(u.uM, false, I()); drawPapers(all.length); });
 
-    // shadows
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, depthTarget); gl.viewport(0, 0, MAP, MAP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
-    let u = use(prog.depth, lightVP); draw(fan, u, fanM); draw(rotor, u, spin(angle)); draw(clip, u, clipM); gl.uniformMatrix4fv(u.uM, false, I()); drawPapers(all.length);
-    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-    // picture
     ex += (mx * 0.42 - ex) * min(1, dt * 3.5); ey += (-my * 0.22 - ey) * min(1, dt * 3.5);
-    const vp = mul(persp(FOV, W / H, 1, 60), look([ex, ey, eyeZ], [0, 0, 0], [0, 1, 0]));
-    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    u = use(prog.floor, vp); gl.uniform4f(u.uFan, fanM[12], fanM[14], fanS, 0); gl.depthMask(false); draw(ground, u); gl.depthMask(true);
-    u = use(prog.mesh, vp); gl.uniform1f(u.uMirror, 1); draw(fan, u, fanM); gl.uniform1f(u.uMirror, 0); // reflection in the polished floor
-    draw(fan, u, fanM); draw(clip, u, clipM); draw(bitBuf, u, I());
+    const vp = story ? story.vp : mul(persp(FOV, W / H, 1, 60), look([ex, ey, eyeZ], [0, 0, 0], [0, 1, 0])); eye = story ? story.eye : [ex, ey, eyeZ];
+    const above = smooth(0.15, 1.1, eye[1] - floorY); let u; // the camera sinks past the floor: its shine goes first
+    if (above > 0) {
+      gl.depthMask(false); u = use(prog.floor, vp); gl.uniform4f(u.uFan, fanM[12], fanM[14], fanS, 0); gl.uniform1f(u.uAlpha, above); draw(ground, u); gl.depthMask(true);
+      u = use(prog.mesh, vp); gl.uniform1f(u.uMirror, 1); gl.uniform1f(u.uAlpha, above); draw(fan, u, fanM); // reflection in the polished floor
+    }
+    u = use(prog.mesh, vp); draw(fan, u, fanM); draw(clip, u, clipM); draw(bitBuf, u, I());
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindTexture(gl.TEXTURE_2D_ARRAY, faces); use(prog.paper, vp); drawPapers(all.length); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     // blades: a slow fan is drawn once, a fast one is drawn along the arc it sweeps, like a camera would see it
     u = use(prog.mesh, vp); const arc = speed * FAN * 0.021, copies = arc < 0.02 ? 1 : 12;
     if (copies > 1) { gl.depthMask(false); gl.uniform1f(u.uAlpha, 1.7 / copies); }
     for (let i = 0; i < copies; i++) draw(rotor, u, spin(angle - (arc * i) / copies));
     u = use(prog.wind, vp); gl.depthMask(false); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uWind, wind * light); draw(ribbons, u); gl.depthMask(true);
+  };
+  const shadows = (paint) => {
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, depthTarget); gl.viewport(0, 0, MAP, MAP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
+    paint();
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  };
+  const render = (dt) => {
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!story || onFan()) fanShot(dt);
+    if (story?.active()) { story.prepare(); if (story.deskShown()) shadows(() => story.shadow(prog.depth)); story.draw(); }
   };
 
   // ---------- the price beside the fan climbs as each sheet tears off ----------
@@ -669,13 +483,15 @@ function start() {
   };
 
   // ---------- run ----------
+  const onFan = () => story.s < H * (tall + 0.12);
   let raf = 0, last = 0, seen = true, slow = 0, frames = 0, carry = 0, stuck = 0, frozen = false;
   const STEP = 1 / 90;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     const dt = min(0.05, last ? (now - last) / 1000 : 0.016), real = last ? now - last : 16; last = now;
-    light += (1 - light) * min(1, dt * 2.2); carry = min(carry + dt, STEP * 5);
-    while (carry >= STEP) { step(STEP); carry -= STEP; }
+    light += (1 - light) * min(1, dt * 2.2);
+    if (story) { story.track(-film.getBoundingClientRect().top, dt, mx, my); veil(); }
+    if (!story || onFan()) { carry = min(carry + dt, STEP * 5); while (carry >= STEP) { step(STEP); carry -= STEP; } }
     render(dt);
     // a slow device gets fewer pixels before it gets fewer frames
     frames++; slow += real > 24 ? 1 : 0;
@@ -686,16 +502,29 @@ function start() {
   };
   const run = () => { const on = seen && !document.hidden && !calm.matches && !frozen; if (on && !raf) { last = 0; raf = requestAnimationFrame(loop); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
 
-  const freeze = () => { frozen = true; run(); still(); hero.classList.add('frozen'); }; // no graphics card to speak of: keep the picture, drop the motion
+  const freeze = () => { frozen = true; run(); unroll(false); still(); hero.classList.add('frozen'); }; // no graphics card to speak of: keep the picture and the words, drop the motion
   const still = () => { // reduced motion: the end of the story as one quiet picture
-    seed = 7; drop = dropV = swing = swingV = sway = swayV = time = angle = told = next = spawnAt = 0; power = speed = wind = light = 1; reset(); quiet = true;
+    reseed(7); drop = dropV = swing = swingV = sway = swayV = time = angle = told = next = spawnAt = 0; power = speed = wind = light = 1; reset(); quiet = true;
     for (let i = 0; i < 960; i++) step(STEP);
     quiet = false;
-    goal = shown = LETTER_PRICE + TORN.reduce((a, t) => a + t.amount, 0); if (price) price.textContent = usd(shown); tag?.classList.add('done');
+    goal = shown = LETTER_PRICE + TORN.reduce((a, t) => a + AWARDS[t].amount, 0); if (price) price.textContent = usd(shown); tag?.classList.add('done');
     speed = 0; render(0.016);
   };
 
-  size(); printAll(); reset(); next = 2.3;
+  // The film: one canvas stays in the window while the page scrolls the camera through it. Without WebGL, with
+  // reduced motion or on a very slow device the canvas goes back into the hero and every beat is an ordinary section.
+  let wired = null;
+  const unroll = (on) => {
+    if (on === film.classList.contains('live')) return;
+    const keep = on ? null : wired?.here(); film.classList.toggle('live', on);
+    if (on) film.querySelector('.stage').append(canvas); else { hero.prepend(canvas); story?.silence(); story = null; canvas.style.removeProperty('--veil'); canvas.classList.remove('clear'); keep?.scrollIntoView({ behavior: 'instant' }); }
+    size();
+    if (on) { story = createStory({ gl, compile, buffer, faces, film, meshProg: prog.mesh }); story.size({ W, H, view, eyeZ, phone }); story.jump(-film.getBoundingClientRect().top); if (!wired) wired = wire(film, () => story); wired.arrive(); }
+  };
+  const veil = () => { const m = phone ? max(0, scrollY / H) : 1; canvas.classList.toggle('clear', m > 0.56); if (m <= 0.56) canvas.style.setProperty('--veil', `${m * 100}%`); }; // on phones the words stand above the machine
+  const roll = () => { try { unroll(!calm.matches && !frozen && !low.matches); } catch (err) { console.warn('The film is off:', err.message); story = null; unroll(false); } };
+
+  size(); printAll(); reset(); next = 2.3; roll();
   const fonts = Promise.all(['800 60px "Archivo"', '700 28px "Space Mono"', '400 28px "Space Mono"'].map((f) => document.fonts.load(f))).then(printAll, () => {});
   if (calm.matches) fonts.then(still); else { if (price) price.textContent = usd(shown); run(); }
   hero.classList.add('live');
@@ -704,10 +533,11 @@ function start() {
   new ResizeObserver(() => { const now = `${canvas.clientWidth} ${canvas.clientHeight}`; if (now === was) return; was = now; size(); if (calm.matches || frozen) still(); }).observe(canvas);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }).observe(canvas);
   document.addEventListener('visibilitychange', run);
-  calm.addEventListener('change', () => { run(); if (calm.matches) still(); });
-  if (matchMedia('(hover: hover)').matches) hero.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+  calm.addEventListener('change', () => { roll(); run(); if (calm.matches) still(); });
+  low.addEventListener('change', () => { roll(); if (calm.matches || frozen) still(); });
+  if (matchMedia('(hover: hover)').matches) film.addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
   let lastY = scrollY; addEventListener('scroll', () => { gust = min(1.6, gust + abs(scrollY - lastY) / 420); lastY = scrollY; }, { passive: true });
-  canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); hero.classList.remove('live'); });
+  canvas.addEventListener('webglcontextlost', () => { frozen = true; run(); unroll(false); hero.classList.remove('live'); hero.classList.add('flat'); });
 
   // the switch is a real pause: with the fan off, the paper settles and nothing new flies
   const toggle = hero.querySelector('[data-fan]');

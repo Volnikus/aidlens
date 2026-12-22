@@ -757,7 +757,7 @@ if (steps.length) {
 }
 
 // Set pieces that play once, when they first come into view. Nothing waits hidden for them.
-for (const piece of document.querySelectorAll('.offer, .debts')) {
+for (const piece of document.querySelectorAll('.debts')) {
   [...piece.querySelectorAll('li')].forEach((li, i) => li.style.setProperty('--i', i));
   whenSeen(piece, () => piece.classList.add('play'));
 }
@@ -767,4 +767,5 @@ if (bar) {
   const play = () => shove(bar, parts, [41.42, 48.12, 10.46]); // $9,900 + $11,500 + $2,500 = $23,900
   whenSeen(bar, play);
   for (const type of ['pointerenter', 'click']) bar.addEventListener(type, play);
+  bar.closest('.say').addEventListener('beat', play); // in the film, its moment comes with the scroll
 }
