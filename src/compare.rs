@@ -77,6 +77,8 @@ impl Line for AidItem {
         &mut self.quote
     }
     fn mark(&mut self, second: Option<&Self>, amount_settled: bool) {
+        // only the reading that quotes the letter knows the condition, and it holds whatever the amount
+        self.condition = self.condition.take().or_else(|| second.and_then(|s| s.condition.clone())).filter(|_| self.kind.is_gift());
         let same_type = |a: AidKind, b: AidKind| a == b || (a.is_gift() && b.is_gift());
         self.other = open(Other {
             amount: second.map(|s| s.amount).filter(|a| !amount_settled && *a != self.amount),
@@ -207,7 +209,7 @@ mod tests {
 
     fn aid(label: &str, amount: u32, kind: AidKind) -> AidItem {
         let quote = Some(format!("{label} ${amount}"));
-        AidItem { label: label.into(), amount, term_amounts: vec![], kind, renewable: Some(true), quote, other: None }
+        AidItem { label: label.into(), amount, term_amounts: vec![], kind, renewable: Some(true), condition: None, quote, other: None }
     }
 
     fn cost(label: &str, amount: u32) -> CostItem {

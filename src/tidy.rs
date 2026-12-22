@@ -5,6 +5,23 @@ use crate::{AidKind, AwardLetter, StatedLine};
 /// longest name or quote worth keeping from one line of a letter
 const MAX_TEXT: usize = 200;
 
+/// A line made only of these words and "total" is a sum, never a cost or an award of its own.
+const SUM_WORDS: [&str; 27] = [
+    "total", "totals", "subtotal", "subtotals", "sub", "grand", "direct", "indirect", "billed", "billable", "non", "estimated", "annual",
+    "cost", "costs", "of", "attendance", "coa", "charges", "expenses", "aid", "financial", "awards", "assistance", "your", "and", "the",
+];
+/// With these the line sums up one group, like "Total Grants & Scholarships" or "Total Housing & Food".
+const GROUP_WORDS: [&str; 17] = [
+    "tuition", "fees", "housing", "room", "board", "food", "living", "educational", "college", "university", "grants", "scholarships", "gift",
+    "loans", "loan", "offered", "award",
+];
+
+/// Words that turn "renews" into "renews if".
+const CONDITION_WORDS: [&str; 25] = [
+    "gpa", "grade", "grades", "satisfactory", "eligibility", "eligible", "credits", "units", "maintain", "maintained", "maintaining", "minimum",
+    "fulltime", "enrollment", "reapply", "fafsa", "standing", "contingent", "conditional", "provided", "subject", "must", "require", "requires", "required",
+];
+
 pub fn tidy(letter: &mut AwardLetter) {
     for text in letter.costs.iter_mut().map(|c| &mut c.label).chain(letter.aid.iter_mut().map(|a| &mut a.label)) {
         *text = one_line(text);
@@ -19,6 +36,7 @@ pub fn tidy(letter: &mut AwardLetter) {
     }
     for a in &mut letter.aid {
         a.quote = a.quote.take().and_then(|q| checked_quote(&q, a.amount, &a.term_amounts));
+        a.condition = a.quote.as_deref().filter(|_| a.kind.is_gift()).and_then(|q| condition(q, &a.label, a.amount, &a.term_amounts));
         a.amount = year_amount(a.amount, &a.term_amounts);
         a.term_amounts.clear();
         // federal program names are unambiguous, so code decides their type, not the model
@@ -29,13 +47,16 @@ pub fn tidy(letter: &mut AwardLetter) {
     }
 
     // the model is told to leave totals out of the lists; one that slips in would be counted twice
-    let amounts: Vec<(String, u32)> = letter.costs.iter().map(|c| (c.label.clone(), c.amount)).collect();
-    if let Some(i) = total_among(&amounts, letter.cost_total_stated) {
-        letter.costs.remove(i);
-    }
-    let amounts: Vec<(String, u32)> = letter.aid.iter().map(|a| (a.label.clone(), a.amount)).collect();
-    if let Some(i) = total_among(&amounts, letter.aid_total_stated) {
-        letter.aid.remove(i);
+    drop_totals(&mut letter.costs, letter.cost_total_stated, |c| (&c.label, c.amount));
+    drop_totals(&mut letter.aid, letter.aid_total_stated, |a| (&a.label, a.amount));
+    // "Cost of attendance" as the only line is the total of a letter that lists nothing else
+    if let [only] = letter.costs.as_slice()
+        && letter.cost_total_stated.is_none_or(|total| total == only.amount)
+        && words(&only.label).iter().any(|w| w == "attendance" || w == "coa")
+        && only.amount > 0
+    {
+        letter.cost_total_stated = Some(only.amount);
+        letter.costs.clear();
     }
 
     let books = Books::of(letter);
@@ -143,17 +164,63 @@ fn known_kind(label: &str, read: AidKind) -> Option<AidKind> {
     }
 }
 
-/// Finds a "Total ..." line inside a list: named like one, and equal to the printed total or to the rest added up.
-fn total_among(lines: &[(String, u32)], stated: Option<u32>) -> Option<usize> {
-    if lines.len() < 3 {
-        return None; // one line plus its own total looks the same as two equal lines
+fn drop_totals<L>(list: &mut Vec<L>, stated: Option<u32>, read: impl Fn(&L) -> (&str, u32)) {
+    // one at a time: a grand total only fits once the subtotals above it are gone
+    loop {
+        let lines: Vec<(&str, u32)> = list.iter().map(&read).collect();
+        let Some(i) = total_among(&lines, stated) else { return };
+        list.remove(i);
     }
+}
+
+/// Finds a line that repeats others: named like a sum, and equal to one. Letters print a grand total,
+/// and often one more for each group: "Total direct costs", "Total grants".
+fn total_among(lines: &[(&str, u32)], stated: Option<u32>) -> Option<usize> {
     let sum: u64 = lines.iter().map(|(_, a)| u64::from(*a)).sum();
-    lines.iter().position(|(label, amount)| {
-        let named = words(label).iter().any(|w| w == "total" || w == "totals");
-        let rest = sum - u64::from(*amount);
-        named && *amount > 0 && (rest == u64::from(*amount) || (stated == Some(*amount) && rest > 0))
+    (0..lines.len()).find(|&i| {
+        let (amount, words) = (u64::from(lines[i].1), words(lines[i].0));
+        let has = |list: &[&str]| words.iter().any(|w| list.contains(&w.as_str()));
+        let only = |a: &[&str], b: &[&str]| words.iter().all(|w| a.contains(&w.as_str()) || b.contains(&w.as_str()));
+        let named = has(&["total", "totals", "subtotal", "subtotals"]);
+        let group_header = has(&["direct", "indirect", "billed", "billable"]) && has(&["costs", "charges", "expenses"]);
+        // how many lines it must add up: "Total housing" next to an equal "Tuition" is a cost of its own
+        let least = match () {
+            _ if named && only(&SUM_WORDS, &[]) => 1,
+            _ if (named || group_header) && only(&SUM_WORDS, &GROUP_WORDS) => 2,
+            _ => usize::MAX,
+        };
+        let adds_up = |group: &mut dyn Iterator<Item = &(&str, u32)>| {
+            let mut so_far = 0;
+            group.enumerate().any(|(n, (_, a))| {
+                so_far += u64::from(*a);
+                so_far == amount && n + 1 >= least
+            })
+        };
+        let rest = sum - amount;
+        let whole = named && lines.len() > 2 && (rest == amount || (stated.map(u64::from) == Some(amount) && rest > 0));
+        amount > 0 && (whole || adds_up(&mut lines[..i].iter().rev()) || adds_up(&mut lines[i + 1..].iter()))
     })
+}
+
+/// What a grant's line says about keeping it: "BU Grant Renewable with a 3.0 GPA $18,000" is "Renewable with a 3.0 GPA".
+fn condition(quote: &str, label: &str, amount: u32, terms: &[u32]) -> Option<String> {
+    let own = |word: &str| numbers(word).iter().all(|n| *n == u64::from(amount) || terms.iter().any(|t| *n == u64::from(*t)));
+    // a sentence about several awards can't say which one the condition is for
+    if quote.split(' ').any(|w| w.contains('$') && !own(w)) {
+        return None;
+    }
+    // the award's own name goes first: "Minimum Need Grant" isn't a condition
+    let at = quote.to_ascii_lowercase().find(&label.to_ascii_lowercase())?;
+    let rest: Vec<&str> = quote[at + label.len()..]
+        .split(' ')
+        .filter(|w| !w.is_empty() && !(numbers(w).iter().any(|n| *n >= 100) && own(w)))
+        .collect();
+    let filler = |w: &&str| words(w).iter().all(|w| matches!(w.as_str(), "of" | "which" | "that" | "is" | "and" | "yes"));
+    let text = rest.into_iter().skip_while(filler).collect::<Vec<_>>().join(" ");
+    let text = text.trim_matches(|c: char| !c.is_alphanumeric());
+    let words = words(text);
+    let full_time = words.windows(2).any(|w| w[0] == "full" && w[1] == "time");
+    (words.len() > 1 && (full_time || words.iter().any(|w| CONDITION_WORDS.contains(&w.as_str())))).then(|| text.to_string())
 }
 
 /// Keeps a quote only if every number behind the amount is printed in it.
@@ -210,7 +277,7 @@ mod tests {
     }
 
     fn aid(label: &str, amount: u32, kind: AidKind) -> AidItem {
-        AidItem { label: label.into(), amount, term_amounts: vec![], kind, renewable: None, quote: None, other: None }
+        AidItem { label: label.into(), amount, term_amounts: vec![], kind, renewable: None, condition: None, quote: None, other: None }
     }
 
     fn letter(costs: &[u32], gifts: &[u32], bottom: (&str, i64)) -> AwardLetter {
@@ -310,6 +377,63 @@ mod tests {
         tidy(&mut l);
         assert_eq!(l.costs.iter().map(|c| c.amount).collect::<Vec<_>>(), [20000, 10000]);
         assert_eq!(l.aid.len(), 3); // only its name has "total" in it
+    }
+
+    /// labels of the lines left after the totals are gone
+    fn kept(lines: &[(&str, u32)], stated: Option<u32>) -> Vec<String> {
+        let mut l = letter(&[], &[], ("Amount due", 1));
+        l.costs = lines.iter().map(|(label, amount)| cost(label, *amount)).collect();
+        l.cost_total_stated = stated;
+        tidy(&mut l);
+        l.costs.into_iter().map(|c| c.label).collect()
+    }
+
+    #[test]
+    fn a_total_under_each_group_is_dropped() {
+        let direct = [("Tuition", 20000), ("Fees", 1000), ("Total Direct Costs", 21000)];
+        let indirect = [("Housing", 12000), ("Books", 1000), ("Total Indirect Costs", 13000), ("Estimated Cost of Attendance Total", 34000)];
+        let all: Vec<_> = direct.into_iter().chain(indirect).collect();
+        assert_eq!(kept(&all, Some(34000)), ["Tuition", "Fees", "Housing", "Books"]);
+        assert_eq!(kept(&all, None), ["Tuition", "Fees", "Housing", "Books"]);
+        // printed above its group, without the word "total"
+        assert_eq!(kept(&[("Direct Costs", 21000), ("Tuition", 20000), ("Fees", 1000), ("Housing", 12000)], None), ["Tuition", "Fees", "Housing"]);
+        assert_eq!(kept(&[("Tuition & Fees", 13200), ("Total Direct Costs", 13200)], None), ["Tuition & Fees"]);
+    }
+
+    #[test]
+    fn a_cost_that_only_sounds_like_a_total_stays() {
+        assert_eq!(kept(&[("Direct Costs", 10000), ("Indirect Costs", 10000)], None).len(), 2);
+        assert_eq!(kept(&[("Tuition", 12000), ("Total Housing & Food", 12000)], None).len(), 2);
+        assert_eq!(kept(&[("Tuition", 20000), ("Fees", 1000), ("Direct Loan Fees", 21000)], None).len(), 3);
+        assert_eq!(kept(&[("Tuition", 20000), ("Housing", 12000), ("Total Direct Costs", 25000)], None).len(), 3); // adds up to nothing
+        assert_eq!(kept(&[("Total Fees", 0), ("Tuition", 5000)], None).len(), 2);
+    }
+
+    #[test]
+    fn a_lone_cost_of_attendance_is_the_total() {
+        let mut l = letter(&[], &[5000], ("Amount due", 28950));
+        l.costs = vec![cost("Estimated Cost of Attendance", 33950)];
+        tidy(&mut l);
+        assert_eq!((l.costs.len(), l.cost_total_stated), (0, Some(33950)));
+        assert_eq!(kept(&[("Tuition", 33950)], None), ["Tuition"]);
+    }
+
+    #[test]
+    fn a_grants_condition_comes_from_its_line() {
+        let says = |quote: &str, label: &str, amount: u32, terms: &[u32]| condition(quote, label, amount, terms);
+        assert_eq!(says("BU Grant Renewable with continued eligibility $18,000", "BU Grant", 18000, &[]).as_deref(), Some("Renewable with continued eligibility"));
+        assert_eq!(
+            says("Merit Award (renewable for up to 4 years with a 3.0 GPA) $2,500 $2,500", "Merit Award", 5000, &[2500, 2500]).as_deref(),
+            Some("renewable for up to 4 years with a 3.0 GPA")
+        );
+        assert_eq!(says("a State Grant of $4,000, which is renewable if you maintain a 2.5 GPA.", "State Grant", 4000, &[]).as_deref(), Some("renewable if you maintain a 2.5 GPA"));
+        assert_eq!(says("State Grant ..... Yes | Minimum GPA: 2.5 | $4,000", "State Grant", 4000, &[]).as_deref(), Some("Minimum GPA: 2.5"));
+        assert_eq!(says("State Grant 4,000 Full-time students only", "State Grant", 4000, &[]).as_deref(), Some("Full-time students only"));
+        // nothing to keep in mind, or nothing we can pin on this award
+        assert_eq!(says("U Promise Scholarship Yes $1,750", "U Promise Scholarship", 1750, &[]), None);
+        assert_eq!(says("Minimum Need Grant $1,750", "Minimum Need Grant", 1750, &[]), None);
+        assert_eq!(says("State Grant of $4,000 and Merit Award of $5,000 (3.0 GPA)", "State Grant", 4000, &[]), None);
+        assert_eq!(says("4,000 with a 3.0 GPA", "State Grant", 4000, &[]), None);
     }
 
     #[test]

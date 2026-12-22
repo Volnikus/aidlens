@@ -114,6 +114,9 @@ pub struct AidItem {
     pub term_amounts: Vec<u32>,
     pub kind: AidKind,
     pub renewable: Option<bool>,
+    /// what the letter wants for it to come back each year, in its own words: "Renewable with a 3.0 GPA"
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
     /// the line as printed on the letter, kept only when the amount really is in it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,

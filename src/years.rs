@@ -4,15 +4,19 @@
 //! one-time aid only in the year it is paid, and stand in for the plan when GradBuddy doesn't answer.
 
 use crate::plan::{COST_FIELDS, MAX_AMOUNT, PlanRequest};
-use crate::{AidKind, AwardLetter, CostKind};
+use crate::{AidItem, AidKind, AwardLetter, CostKind};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 pub const YEARS: usize = 4;
 /// how much prices rise each year when nobody says: between GradBuddy's 3.3% for public colleges and 3.7% for private
 const PRICE_GROWTH: f64 = 0.035;
-/// the most a dependent student may take in federal loans each year; a parent or private loan covers the rest
+/// the most a dependent student may take in federal loans each year
 const FEDERAL_LIMIT: [u32; YEARS] = [5_500, 6_500, 7_500, 7_500];
+/// the most all parents together may borrow for one student in Parent PLUS loans, in a year and in total.
+/// New in July 2026; before that parents could borrow up to the full cost.
+const PARENT_LIMIT: u32 = 20_000;
+const PARENT_LIMIT_TOTAL: u32 = 65_000;
 /// how much of that can be subsidized, so no interest grows during college
 const SUBSIDIZED_LIMIT: [u32; YEARS] = [3_500, 4_500, 5_500, 5_500];
 /// undergraduate loans from July 2026 to June 2027
@@ -33,24 +37,35 @@ pub struct Year {
     pub borrow: u32,
     /// the part of `borrow` federal loans in the student's own name can cover
     pub federal: u32,
+    /// the part of the rest Parent PLUS loans can cover; only private loans are left after that
+    pub parent: u32,
 }
 
-/// Aid whose renewal the letter doesn't state counts every year, or only in the first when `unclear_stops`.
-fn four_years(req: &PlanRequest, first_year: f64, growth: f64, unclear_stops: bool) -> [Year; YEARS] {
+/// Free money the student can't count on after the first year: the letter doesn't say it renews, or says "only if".
+fn may_stop(aid: &AidItem) -> bool {
+    aid.kind.is_gift() && aid.amount > 0 && (aid.renewable.is_none() || (aid.renewable == Some(true) && aid.condition.is_some()))
+}
+
+/// Aid that may stop counts every year, or only in the first when `it_stops`.
+fn four_years(req: &PlanRequest, first_year: f64, growth: f64, it_stops: bool) -> [Year; YEARS] {
     let gifts = |year: usize| -> u32 {
-        let paid = |renewable: Option<bool>| year == 0 || renewable.unwrap_or(!unclear_stops);
-        req.letter.aid.iter().filter(|a| a.kind.is_gift() && paid(a.renewable)).map(|a| a.amount).sum()
+        let paid = |a: &AidItem| year == 0 || (a.renewable != Some(false) && !(it_stops && may_stop(a)));
+        req.letter.aid.iter().filter(|a| a.kind.is_gift() && paid(a)).map(|a| a.amount).sum()
     };
     let work = req.letter.aid.iter().filter(|a| a.kind == AidKind::WorkStudy).map(|a| a.amount).sum();
     // rounding the running total keeps the four years adding up to the rounded sum
     let (mut exact, mut shown) = (0.0, 0);
+    let mut parent_left = PARENT_LIMIT_TOTAL;
     std::array::from_fn(|i| {
         exact += first_year * (1.0 + growth).powi(i as i32);
         let cost = exact.round() as u32 - shown;
         shown += cost;
         let free = gifts(i);
         let borrow = cost.saturating_sub(free + work + req.family_pays);
-        Year { cost, free, work, family: req.family_pays, borrow, federal: borrow.min(FEDERAL_LIMIT[i]) }
+        let federal = borrow.min(FEDERAL_LIMIT[i]);
+        let parent = (borrow - federal).min(PARENT_LIMIT).min(parent_left);
+        parent_left -= parent;
+        Year { cost, free, work, family: req.family_pays, borrow, federal, parent }
     })
 }
 
@@ -61,8 +76,7 @@ fn borrowed(years: &[Year]) -> u32 {
 /// What the page shows about the years, for a known first-year cost.
 fn view(req: &PlanRequest, first_year: f64, growth: f64) -> (Value, [Year; YEARS]) {
     let years = four_years(req, first_year, growth, false);
-    let unclear = req.letter.aid.iter().any(|a| a.kind.is_gift() && a.renewable.is_none() && a.amount > 0);
-    let if_aid_stops = unclear.then(|| borrowed(&four_years(req, first_year, growth, true)));
+    let if_aid_stops = req.letter.aid.iter().any(may_stop).then(|| borrowed(&four_years(req, first_year, growth, true)));
     (json!({ "years": years, "if_aid_stops": if_aid_stops }), years)
 }
 
@@ -183,9 +197,22 @@ mod tests {
     #[test]
     fn first_year_is_the_real_price_minus_the_job() {
         let view = behind_plan(&request(MINNESOTA), &person(17850, 12400, 3700, 0.033), 92471.0).unwrap();
-        assert_eq!(view["years"][0], json!({ "cost": 33950, "free": 10050, "work": 2500, "family": 0, "borrow": 21400, "federal": 5500 }));
+        assert_eq!(view["years"][0], json!({ "cost": 33950, "free": 10050, "work": 2500, "family": 0, "borrow": 21400, "federal": 5500, "parent": 15900 }));
         assert_eq!(column(&view, "federal"), [5500, 6500, 7500, 7500]);
         assert_eq!(view["if_aid_stops"], Value::Null); // this letter says every grant renews
+    }
+
+    #[test]
+    fn parents_can_only_borrow_so_much() {
+        // Minnesota stays under $20,000 a year and still runs into the $65,000 total in year 4
+        let view = behind_plan(&request(MINNESOTA), &person(17850, 12400, 3700, 0.033), 92471.0).unwrap();
+        assert_eq!(column(&view, "parent"), [15900, 16020, 16178, 65000 - 15900 - 16020 - 16178]);
+        let view = behind_plan(&request(BOSTON), &person(75944, 21211, 3440, 0.037), 331268.0).unwrap();
+        assert_eq!(column(&view, "parent"), [20000, 20000, 20000, 5000]);
+        // nothing to borrow, nothing to split
+        let mut req = request(MINNESOTA);
+        req.family_pays = 60_000;
+        assert_eq!(column(&estimate(&req).unwrap(), "parent"), [0, 0, 0, 0]);
     }
 
     #[test]
@@ -199,6 +226,18 @@ mod tests {
         // $12,800 a year that may stop after the first: three more years to borrow it
         let view = behind_plan(&request(ARIZONA), &person(13200, 18422, 5776, 0.033), 105961.07).unwrap();
         assert_eq!(view["if_aid_stops"], 105961 + 3 * 12800);
+    }
+
+    #[test]
+    fn aid_with_a_condition_may_stop_too() {
+        let mut req = request(MINNESOTA);
+        req.letter.aid[2].condition = Some("renewable with a 3.0 GPA".into()); // $1,750 a year
+        let view = behind_plan(&req, &person(17850, 12400, 3700, 0.033), 92471.0).unwrap();
+        assert_eq!(view["if_aid_stops"], 92471 + 3 * 1750);
+        // one-time aid stops anyway, and the plan already counts on that
+        let mut req = request(BOSTON);
+        req.letter.aid[0].condition = Some("first year only, 3.0 GPA required".into());
+        assert_eq!(behind_plan(&req, &person(75944, 21211, 3440, 0.037), 331268.0).unwrap()["if_aid_stops"], Value::Null);
     }
 
     #[test]
