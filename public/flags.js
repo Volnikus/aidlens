@@ -133,3 +133,19 @@ export function letterFlags(letter) {
   // red flags first, the order within each level stays as above
   return flags.sort((a, b) => (a.level === b.level ? 0 : a.level === 'danger' ? -1 : 1));
 }
+
+// "Renews" can mean "renews if". Kept apart from letterFlags: the condition comes from the printed line,
+// which only a letter read by the AI has.
+export function keepingAid(letter) {
+  const tied = letter.aid.filter((a) => GIFT.includes(a.kind) && a.amount > 0 && a.renewable && a.condition);
+  if (!tied.length) return [];
+  const rules = [...new Set(tied.map((a) => a.condition))]; // several awards often share one
+  const says = rules.map((rule) => `for ${names(tied.filter((a) => a.condition === rule))}: "${rule}"`).join(' and ');
+  return [{
+    id: 'aid_condition',
+    level: 'warning',
+    title: 'You can lose some of the free money',
+    detail: `The letter has ${rules.length > 1 ? 'rules' : 'a rule'} ${says}. Miss ${rules.length > 1 ? 'them' : 'it'} and you could lose ${money(sum(tied))} a year.`,
+    question: `What exactly do I need to keep ${names(tied)} every year, like grades and credits? If I miss it one year, can I get it back?`,
+  }];
+}

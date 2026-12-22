@@ -1,5 +1,5 @@
 import { emailLink, emailText } from '/email.js';
-import { bottomLineGap, letterCost, letterFlags, money } from '/flags.js';
+import { bottomLineGap, keepingAid, letterCost, letterFlags, money } from '/flags.js';
 import { lookText, markAmount, openCount, openParts, plain, settle } from '/look.js';
 import { rivals } from '/rivals.js';
 
@@ -237,10 +237,10 @@ function load(data) {
   setStatus('', false, '#plan-status');
   renderTables();
   // the catches land one by one, only for a new letter and not on every edit
-  const catches = $('#flags');
-  [...catches.children].forEach((li, i) => li.style.setProperty('--i', i));
-  catches.classList.add('play');
-  setTimeout(() => catches.classList.remove('play'), 1800);
+  const list = $('#flags');
+  [...list.children].forEach((li, i) => li.style.setProperty('--i', i));
+  list.classList.add('play');
+  setTimeout(() => list.classList.remove('play'), 1800);
   $('#review').scrollIntoView();
   $('#step2').focus({ preventScroll: true });
 }
@@ -306,23 +306,24 @@ async function savedPlan(inputs) {
   }
 }
 
-const unclearAid = () => letter.aid.filter((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.renewable === null && a.amount > 0);
+// free money the letter doesn't promise every year: it says nothing, or "only if"
+const mayStop = () => letter.aid.filter((a) => (a.kind === 'grant' || a.kind === 'scholarship') && a.amount > 0 && (a.renewable === null || (a.renewable && a.condition)));
 
 // what the letter leaves open: the debt if the aid that doesn't say it renews stops after year 1
 function showNoRenewal(base, borrowed) {
-  const unclear = unclearAid();
+  const unsure = mayStop();
   const more = borrowed - base.borrowed;
-  const which = unclear.map((a) => a.label || 'that grant').join(' and ');
-  $('#plan-renewal').textContent = unclear.length && more > 0
-    ? `If ${which} ${unclear.length > 1 ? 'stop' : 'stops'} after the first year, you'd borrow ${money(borrowed)} over 4 years instead: ${money(more)} more.`
+  const which = unsure.map((a) => a.label || 'that grant').join(' and ');
+  $('#plan-renewal').textContent = unsure.length && more > 0
+    ? `If ${which} ${unsure.length > 1 ? 'stop' : 'stops'} after the first year, you'd borrow ${money(borrowed)} over 4 years instead: ${money(more)} more.`
     : '';
 }
 
 // without the four years in the answer, ask GradBuddy for a second plan where that aid stops
 async function checkNoRenewal(id, inputs, base) {
-  const unclear = unclearAid();
-  if (!unclear.length || typeof base.borrowed !== 'number') return;
-  const oneYear = { ...letter, aid: letter.aid.map((a) => (unclear.includes(a) ? { ...a, renewable: false } : a)) };
+  const unsure = mayStop();
+  if (!unsure.length || typeof base.borrowed !== 'number') return;
+  const oneYear = { ...letter, aid: letter.aid.map((a) => (unsure.includes(a) ? { ...a, renewable: false } : a)) };
   try {
     const { ok, body } = await ask('/api/plan', { letter: plain(oneYear), ...inputs, college: collegeOverride });
     if (id !== latestPlan) return;
@@ -396,6 +397,7 @@ function showPlan(view) {
     ...numbers.map(([term, value, className, format = money]) => metric(term, format(value), className)),
   );
   renderYears(view.years ?? []);
+  renderLenders(view.years ?? []);
   const loans = view.years ? [] : (view.loans ?? []); // the years already say where the money comes from
   $('#plan-loans').replaceChildren(...loans.map((l) => el('li', `${l.name}: ${money(l.borrowed)}`)));
   $('#plan-loans-box').hidden = !loans.length;
@@ -450,10 +452,32 @@ function renderYears(years) {
   }));
   $('#plan-years').classList.remove('play');
   if (total) whenSeen($('#plan-years .pile'), () => $('#plan-years').classList.add('play'));
-  const federal = add(years.map((y) => y.federal));
-  $('#plan-federal').textContent = total > federal
-    ? `As a dependent student, you can cover at most ${money(federal)} of this with federal loans in your own name. The other ${money(total - federal)} would take Parent PLUS or private loans.`
-    : 'Federal loans in your own name can cover all of this.';
+}
+
+// who would lend it: federal limits decide how much, and what they leave takes private loans
+function renderLenders(years) {
+  const sum = (key) => years.reduce((t, y) => t + y[key], 0);
+  const [total, own, parent] = [sum('borrow'), sum('federal'), sum('parent')];
+  const rest = total - own - parent;
+  const shares = [['own', 'Federal student loans', own], ['parent', 'Parent PLUS loans', parent], ['rest', 'Private loans', rest]]
+    .filter(([, , value]) => value > 0);
+  $('#lenders').hidden = shares.length < 2;
+  const bar = $('#lender-bar');
+  bar.replaceChildren(...shares.map(([part, , value], i) => {
+    const span = Object.assign(document.createElement('span'), { className: part });
+    span.style.flexGrow = value / total;
+    span.style.setProperty('--i', i);
+    return span;
+  }));
+  bar.classList.remove('play');
+  if (shares.length > 1) whenSeen(bar, () => bar.classList.add('play'));
+  $('#lender-list').replaceChildren(...shares.map(([part, name, value]) => metric(name, money(value), part)));
+  $('#plan-federal').textContent = !total ? ''
+    : rest > 0
+      ? "That's as far as federal loans go for a dependent student. Since July 2026, parents can borrow at most $20,000 a year and $65,000 in total for one student. Private loans usually need a co-signer."
+      : parent > 0
+        ? "You can't borrow more than that yourself as a dependent student. Your parents can borrow at most $20,000 a year and $65,000 in total for one student."
+        : 'Federal loans in your own name can cover all of this.';
 }
 
 function planNotes(view) {
@@ -897,8 +921,10 @@ function whenSeen(target, then) {
   io.observe(target);
 }
 
+const catches = () => [...letterFlags(letter), ...keepingAid(letter)];
+
 function renderFlags() {
-  const flags = letterFlags(letter);
+  const flags = catches();
   const n = flags.length;
   $('#flags-title').textContent = n ? `${n} ${n === 1 ? 'catch' : 'catches'} in this letter` : 'Catches in this letter';
   $('#flags').replaceChildren(
@@ -925,7 +951,7 @@ function renderFlags() {
   $('#copy-status').textContent = '';
 }
 
-const letterQuestions = () => letterFlags(letter).map((f) => f.question);
+const letterQuestions = () => catches().map((f) => f.question);
 
 async function copyEmail() {
   try {

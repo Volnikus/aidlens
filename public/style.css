@@ -627,6 +627,21 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
 #plan-years .sum { margin-top: auto; border-top: 2px dashed var(--rule); }
 #plan-years .sum dt { color: var(--ink); font-weight: 650; }
 #plan-years .sum dd { color: var(--loan-ink); font-weight: 750; }
+/* who lends it: the whole debt lying on its side, cut where each lender stops */
+#lenders { --deep-x: 16px; --deep-y: 11px; margin-top: 34px; }
+#lender-bar { position: relative; display: flex; height: 50px; margin: calc(18px + var(--deep-y)) var(--deep-x) 0 0; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .35)); }
+#lender-bar span { --face: #ff7468; --lid: #ffa79d; --end: #a83c34; position: relative; flex: 1 1 0; min-width: 3px; background: linear-gradient(rgba(255, 255, 255, .16), transparent 45%, rgba(40, 0, 0, .18)), var(--face); }
+#lender-bar .parent { --face: #cf5047; --lid: #e98077; --end: #83291f; }
+#lender-bar .rest { --face: #8f2a24; --lid: #b9574f; --end: #571712; background: var(--hatch), var(--face); }
+#lender-bar span::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--deep-y); background: var(--lid); transform: skewX(-55.5deg); transform-origin: 0 100%; }
+#lender-bar span:last-child::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--deep-x); background: var(--end); transform: skewY(-34.5deg); transform-origin: 0 0; }
+#lender-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 14px 28px; margin-top: 20px; }
+#lender-list div { display: grid; align-content: start; padding-left: 24px; position: relative; }
+#lender-list div::before { content: ""; position: absolute; left: 0; top: .34em; width: 13px; height: 13px; border-radius: 3px; background: #ff7468; }
+#lender-list .parent::before { background: #cf5047; }
+#lender-list .rest::before { background: var(--hatch), #8f2a24; }
+#lender-list dt { color: var(--soft); }
+#lender-list dd { color: var(--text); font-size: 1.5rem; font-weight: 800; letter-spacing: -.012em; }
 #plan-federal { margin-top: 24px; max-width: 74ch; font-size: 1.1rem; }
 #plan-fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; }
 .fix { padding: 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
@@ -691,6 +706,7 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
   .flags.play .flag { animation: slap .55s var(--spring) calc(var(--i, 0) * .09s) backwards; }
   #plan-years.play .pile { animation: pile-up .7s var(--out) calc(var(--i) * .16s) backwards; }
   #plan-years.play .pile span { animation: slab .5s var(--spring) calc(var(--i) * .16s + .25s) backwards; }
+  #lender-bar.play span { animation: slab .5s var(--spring) calc(var(--i) * .16s) backwards; }
   .doubt { animation: unfold .5s var(--out) backwards; }
   .strip { animation: unfold .45s var(--out) backwards; }
   #compare:not([hidden]) .table-wrap { animation: rise .6s var(--out) backwards; }
@@ -944,6 +960,12 @@ th { color: var(--soft); font-size: .92rem; font-weight: 550; }
   #plan-numbers div:nth-child(n) dd { font-size: 1.36rem; }
   #plan-years-box { margin-bottom: 18px; }
   #plan-years-box h4 { font-size: 1.16rem; }
+  #lenders { --deep-x: 9px; --deep-y: 6px; margin-top: 20px; }
+  #lender-bar { height: 34px; margin-top: calc(10px + var(--deep-y)); }
+  #lender-list { grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+  #lender-list div { grid-template-columns: 1fr auto; gap: 12px; padding-left: 21px; }
+  #lender-list dt { font-size: .94rem; line-height: 1.4; }
+  #lender-list dd { font-size: 1rem; line-height: 1.4; }
   #plan-federal { margin-top: 14px; font-size: .95rem; }
   /* four years side by side on one receipt: the first column carries the names of the lines */
   #plan-years { --name: clamp(64px, 20vw, 86px); grid-template-columns: calc(var(--name) + (100% - var(--name)) / 4) repeat(3, minmax(0, 1fr)); gap: 0; }
