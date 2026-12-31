@@ -58,7 +58,7 @@ We independently recomputed the three saved sample plans with standard loan form
 ## How it works
 
 1. **Browser.** Plain HTML, CSS and JavaScript run without a build step. [Mozilla pdf.js](https://mozilla.github.io/pdf.js/) renders PDFs locally. The browser resizes the pages before sending them.
-2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs, totals mistaken for balances and subtotals that would be counted twice. They also find the rule for keeping a grant in its printed line. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
+2. **Extraction.** The Rust function [`/api/extract`](api/extract.rs) sends page images to [xAI Grok](https://docs.grok.com/) with a JSON schema and `store: false`. It asks [twice at the same time](src/read.rs), and the second request also copies the printed line behind each amount. [Rust checks](src/tidy.rs) handle federal program names, refund signs, totals mistaken for balances and subtotals that would be counted twice. They also find the rule for keeping a grant in its printed line. [Another step](src/compare.rs) lines up the two readings, uses a printed total to settle an amount when it can, and leaves the rest as questions for the student. A request that stays silent for five seconds is sent once more. If only one reading arrives, the page uses it without claiming a second look. Students can cover their name and ID before uploading, then review the extracted figures before requesting a plan.
 3. **Review.** [JavaScript rules](public/flags.js) calculate the price, identify issues and generate questions in the browser. Editing an amount does not send the letter back to Grok.
 4. **Planning.** [`/api/plan`](api/plan.rs) sends the checked financial details, school, state, major and family contribution to GradBuddy. The [mapping](src/plan.rs) supplies the grants from the letter and a fixed placeholder for the API’s required income field. AidLens does not ask for household income. [Our own calculation](src/years.rs) splits the plan into years. If GradBuddy doesn't answer, it also makes the estimate, and the page says so. For the Minnesota sample, its total debt is within 1% of GradBuddy's and its monthly payment within 6%.
 
@@ -80,7 +80,7 @@ Open [localhost:8765](http://localhost:8765/). This serves the interface and sav
 
 ## Tests
 
-Run the 60 Rust tests and 15 Node tests from the repository root.
+Run the 63 Rust tests and 15 Node tests from the repository root.
 
 ```sh
 cargo test

@@ -18,7 +18,9 @@ pub const MAX_PAGE_LEN: usize = 1_400_000;
 const GROK_TIMEOUT: Duration = Duration::from_secs(45);
 /// how long the reading that finished waits for the other one
 const WAIT_FOR_FIRST: Duration = Duration::from_secs(20);
-const WAIT_FOR_SECOND: Duration = Duration::from_secs(20);
+const WAIT_FOR_SECOND: Duration = Duration::from_secs(10);
+/// A reading takes 2 to 4 seconds, but now and then a request hangs. After this long the same one goes out again.
+const ASK_AGAIN: Duration = Duration::from_secs(5);
 
 /// Why a letter couldn't be read. Each reason needs a different thing from the student.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,7 +195,8 @@ pub fn check_pages(pages: &[String]) -> Result<(), String> {
 pub async fn extract(client: &reqwest::Client, key: &str, pages: &[String]) -> Result<AwardLetter, ReadError> {
     let (scored, quoting) = (grok_request(pages, false), grok_request(pages, true));
     let url = grok_url();
-    let (first, second) = (ask(client, &url, key, &scored), ask(client, &url, key, &quoting));
+    let first = with_backup(|| ask(client, &url, key, &scored), ASK_AGAIN);
+    let second = with_backup(|| ask(client, &url, key, &quoting), ASK_AGAIN);
     let letter = combine(first, second, WAIT_FOR_FIRST, WAIT_FOR_SECOND).await?;
     if letter.is_blank() {
         return Err(ReadError::NotALetter);
@@ -202,6 +205,25 @@ pub async fn extract(client: &reqwest::Client, key: &str, pages: &[String]) -> R
         return Err(ReadError::NoAmounts);
     }
     Ok(letter)
+}
+
+/// Sends the request a second time if the first try is still silent after `patience`, and takes the first good answer.
+async fn with_backup<F>(send: impl Fn() -> F, patience: Duration) -> Result<AwardLetter, ReadError>
+where
+    F: Future<Output = Result<AwardLetter, ReadError>>,
+{
+    let try_one = send();
+    tokio::pin!(try_one);
+    if let Ok(answer) = tokio::time::timeout(patience, &mut try_one).await {
+        return answer;
+    }
+    eprintln!("a reading is taking long, asking again");
+    let try_two = send();
+    tokio::pin!(try_two);
+    tokio::select! {
+        a = &mut try_one => if a.is_ok() { a } else { try_two.await },
+        b = &mut try_two => if b.is_ok() { b } else { try_one.await },
+    }
 }
 
 /// Runs both readings at once and settles for one if the other fails or lags too far behind.
@@ -307,6 +329,41 @@ mod tests {
 
     fn sample(n: usize) -> AwardLetter {
         serde_json::from_str(SAMPLES[n - 1]).unwrap()
+    }
+
+    /// Runs `with_backup` where each try takes (milliseconds, works); returns the answer and how many tries went out.
+    async fn tries(plan: [(u64, bool); 2]) -> (Result<AwardLetter, ReadError>, usize) {
+        let sent = std::cell::Cell::new(0);
+        let send = || {
+            let n = sent.get();
+            sent.set(n + 1);
+            let (ms, works) = plan[n];
+            async move {
+                tokio::time::sleep(Duration::from_millis(ms)).await;
+                if works { Ok(sample(n + 1)) } else { Err(ReadError::Busy) }
+            }
+        };
+        let answer = tokio::time::timeout(Duration::from_secs(2), with_backup(send, Duration::from_millis(40))).await;
+        (answer.expect("should not wait for a hung request"), sent.get())
+    }
+
+    #[tokio::test]
+    async fn a_hung_request_is_sent_again() {
+        let (answer, sent) = tries([(60_000, true), (1, true)]).await;
+        assert_eq!((answer.unwrap().college_name, sent), (sample(2).college_name, 2));
+    }
+
+    #[tokio::test]
+    async fn a_quick_answer_is_asked_for_once() {
+        assert_eq!(tries([(1, true), (1, true)]).await.1, 1);
+        let (answer, sent) = tries([(1, false), (1, true)]).await;
+        assert_eq!((answer.err(), sent), (Some(ReadError::Busy), 1));
+    }
+
+    #[tokio::test]
+    async fn a_slow_answer_still_counts_if_the_backup_fails() {
+        let (answer, sent) = tries([(150, true), (1, false)]).await;
+        assert_eq!((answer.unwrap().college_name, sent), (sample(1).college_name, 2));
     }
 
     #[test]
