@@ -91,4 +91,4 @@ Two additional Rust tests call external services and are skipped by default. Run
 
 ## Credits
 
-The sample letters and evaluation cases are fictional. The named universities did not issue them. AidLens uses [GradBuddy](https://uat.gradbuddy.io/developers), [xAI](https://docs.grok.com/), [pdf.js under Apache 2.0](public/vendor/pdfjs/LICENSE) and the Rust libraries listed in [Cargo.toml](Cargo.toml).
+AidLens is open source under the [MIT License](LICENSE). The sample letters and evaluation cases are fictional. The named universities did not issue them. AidLens uses [GradBuddy](https://uat.gradbuddy.io/developers), [xAI](https://docs.grok.com/), [pdf.js under Apache 2.0](public/vendor/pdfjs/LICENSE) and the Rust libraries listed in [Cargo.toml](Cargo.toml).
