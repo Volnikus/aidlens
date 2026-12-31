@@ -18,7 +18,7 @@ pub const MAX_PAGE_LEN: usize = 1_400_000;
 const GROK_TIMEOUT: Duration = Duration::from_secs(45);
 /// how long the reading that finished waits for the other one
 const WAIT_FOR_FIRST: Duration = Duration::from_secs(20);
-const WAIT_FOR_SECOND: Duration = Duration::from_secs(10);
+const WAIT_FOR_SECOND: Duration = Duration::from_secs(20);
 
 /// Why a letter couldn't be read. Each reason needs a different thing from the student.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
