@@ -1,6 +1,6 @@
 # How well AidLens reads aid letters
 
-Run on 2026-12-20 against https://aidlens-three.vercel.app/api/extract (the same path a student uses).
+Run on 2026-12-31 against https://aidlens-three.vercel.app/api/extract (the same path a student uses).
 
 The 24 test letters are fictional SAMPLE letters made by `eval/make-cases.mjs` with a fixed random seed.
 They mix tables, plain paragraphs and per-term columns that must be added up, three two-page letters,
@@ -17,6 +17,9 @@ from the same spec that draws each letter, not from the AI's output.
 | Letters with exactly the right red flags | 100% | 24 of 24 |
 | Letters with everything right | 100% | 24 of 24 |
 | Invented lines (not on the letter) | 0 |  |
+| Letters where both readings came back | 83% | 20 of 24 |
+| Letters where the page asks the student to check something | 0% | 0 of 24, 0 questions |
+| Letters with a mistake and no question | 0 |  |
 
 ## Each letter
 

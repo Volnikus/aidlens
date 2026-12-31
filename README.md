@@ -27,14 +27,14 @@ AidLens is for high school seniors comparing offers, especially students who are
 
 ## What it does
 
-- **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. The AI reads every letter twice. Where the two readings differ, the page asks the student which one is right, and it can show the line it read each amount from. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
+- **Read and check a letter.** Upload a photo, screenshot or PDF of up to three pages, or enter the figures by hand. The AI is asked to read every letter twice. Where the two readings differ, the page asks the student which one is right, and it can show the line it read each amount from. Adjust the college, costs, aid types, amounts and renewal terms. The summary and warnings update as you edit.
 - **Explain the price.** AidLens subtracts grants and scholarships from the listed costs. When loans and work-study account for the gap, a bar shows the breakdown. It also flags missing living costs, one-year awards, parent loans and inconsistent totals. If a grant only renews under a rule, such as a 3.0 GPA, it shows the letter's own words and what losing the grant would cost.
 - **Estimate borrowing.** The [GradBuddy Plan API](https://uat.gradbuddy.io/developers) estimates four years of debt, monthly payments and total repayment. AidLens shows what each year adds to the debt and who could lend it. Federal loans cover only part of it, because [parents can borrow at most $20,000 a year and $65,000 in total](https://studentaid.gov/announcements-events/big-updates) for one student since July 2026. The rest would take private loans. When aid may not renew, it also shows the debt if that aid ends after the first year.
 - **Compare up to four offers.** Plans within budget appear first, then lower debt. Different states, majors or family contributions trigger a warning and suppress the lowest-debt label. The list lasts only while the page stays open.
 
 ## How well does it read letters?
 
-On December 20, 2026, **all 24 fictional letters** passed every scored check through the live extraction endpoint. Earlier runs passed 21 and 23. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
+On December 31, 2026, **all 24 fictional letters** passed every scored check through the live extraction endpoint, as they did on December 20. Earlier runs passed 21 and 23. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
 
 | Check | Matches |
 | --- | ---: |
@@ -47,7 +47,7 @@ On December 20, 2026, **all 24 fictional letters** passed every scored check thr
 
 Earlier runs missed semester sums by $40 to $160, so the reader now copies each term's amount and Rust adds them. Results still vary between runs: one run read a work-study line from a photo as a scholarship, and another misread a printed total. Check the figures against the original before relying on a plan.
 
-These scores come from a single reading. AidLens now adds a second one and compares the two. The first still sends the request that was scored, but the pair has not been scored on the live endpoint yet.
+The December 31 run scored both readings together. The second one arrived in time for 20 of the 24 letters. The other four used the first reading alone. The two never disagreed, so the page had no question to ask, and this run doesn't show how well the second reading catches a mistake.
 
 The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. The renewal rules AidLens quotes from a letter are newer and not part of these scores. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 

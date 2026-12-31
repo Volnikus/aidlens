@@ -14,7 +14,7 @@ const family = (kind) => (kind === 'grant' || kind === 'scholarship' ? 'gift' : 
 const pct = (right, total) => (total ? `${Math.round((100 * right) / total)}%` : '—');
 
 const ids = readdirSync(DIR).filter((f) => f.endsWith('.expected.json')).map((f) => f.replace('.expected.json', '')).sort();
-const t = { lines: 0, found: 0, typed: 0, gifts: 0, renew: 0, invented: 0, totals: 0, totalsOk: 0, bottoms: 0, bottomsOk: 0, perfect: 0, flagsOk: 0, letters: 0 };
+const t = { lines: 0, found: 0, typed: 0, gifts: 0, renew: 0, invented: 0, totals: 0, totalsOk: 0, bottoms: 0, bottomsOk: 0, perfect: 0, flagsOk: 0, letters: 0, twice: 0, asks: 0, asked: 0, silent: 0 };
 const rows = [];
 
 for (const id of ids) {
@@ -70,10 +70,18 @@ for (const id of ids) {
   if ((want.bottom_line?.amount ?? null) === (got.bottom_line?.amount ?? null)) t.bottomsOk++;
   else misses.push(`bottom line ${got.bottom_line?.amount ?? 'none'}`);
 
+  // where the two readings disagree the page asks the student, so a mistake with a question is one they get to see
+  const questions = [...got.costs, ...got.aid].filter((x) => x.other).length
+    + (got.check?.extra_costs?.length ?? 0) + (got.check?.extra_aid?.length ?? 0) + (got.check && 'bottom_line' in got.check ? 1 : 0);
+  if (got.check?.reads === 2) t.twice++;
+  t.asks += questions;
+  if (questions) t.asked++;
+
   const flagIds = (letter) => letterFlags(letter).map((f) => f.id).sort().join(',');
   if (flagIds(want) === flagIds(got)) t.flagsOk++;
   else misses.push(`flags: ${flagIds(got)}`);
   if (!misses.length) t.perfect++;
+  else if (!questions) t.silent++;
   rows.push(`| ${id} | ${kind} | ${misses.length ? misses.join('; ') : 'all right'} |`);
   console.log(id, misses.length ? misses.join('; ') : 'all right');
   await sleep(PAUSE_MS);
@@ -88,6 +96,9 @@ const summary = [
   ['Letters with exactly the right red flags', pct(t.flagsOk, t.letters), `${t.flagsOk} of ${t.letters}`],
   ['Letters with everything right', pct(t.perfect, t.letters), `${t.perfect} of ${t.letters}`],
   ['Invented lines (not on the letter)', String(t.invented), ''],
+  ['Letters where both readings came back', pct(t.twice, t.letters), `${t.twice} of ${t.letters}`],
+  ['Letters where the page asks the student to check something', pct(t.asked, t.letters), `${t.asked} of ${t.letters}, ${t.asks} questions`],
+  ['Letters with a mistake and no question', String(t.silent), ''],
 ];
 const report = `# How well AidLens reads aid letters
 
