@@ -34,7 +34,7 @@ AidLens is for high school seniors comparing offers, especially students who are
 
 ## How well does it read letters?
 
-On December 31, 2026, **all 24 fictional letters** passed every scored check through the live extraction endpoint, as they did on December 20. Earlier runs passed 21 and 23. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
+On January 2, 2027, **all 24 fictional letters** passed every scored check through the live extraction endpoint, as they did on December 20 and 31. Earlier runs passed 21 and 23. The set includes tables, paragraphs, semester columns, three letters spanning two pages and eight simulated phone photos.
 
 | Check | Matches |
 | --- | ---: |
@@ -47,7 +47,7 @@ On December 31, 2026, **all 24 fictional letters** passed every scored check thr
 
 Earlier runs missed semester sums by $40 to $160, so the reader now copies each term's amount and Rust adds them. Results still vary between runs: one run read a work-study line from a photo as a scholarship, and another misread a printed total. Check the figures against the original before relying on a plan.
 
-The December 31 run scored both readings together. The second one arrived in time for 20 of the 24 letters. The other four used the first reading alone. The two never disagreed, so the page had no question to ask, and this run doesn't show how well the second reading catches a mistake.
+The January 2 run scored both readings together. The second one arrived in time for 23 of the 24 letters, up from 20 on December 31. One simulated phone photo used the first reading alone, as it has in every run since the second reading was added. The two never disagreed, so the page had no question to ask, and this run doesn't show how well the second reading catches a mistake.
 
 The [scorer](eval/score.mjs) matches lines by amount within costs or aid and groups grants and scholarships together. It does not check the college name or exact wording. The warning check runs the same rules on expected and extracted data. The renewal rules AidLens quotes from a letter are newer and not part of these scores. These results describe this generated set. They do not establish performance on letters from real students. [Full results and method](eval/RESULTS.md)
 
